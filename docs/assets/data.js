@@ -8,22 +8,22 @@ window.HBMZZ_DATA = {
     "fullName": "HBMZZ — DFC 监控屏 / 机器控制面板 / 制式枪械",
     "tagline": "给 HBM 的核科技装一块真的显示器",
     "description": "面向 HBM 的核科技社区版（NTM:CE）及 Leafia 诅咒版附属的 Minecraft 1.12.2 Forge 模组：DFC 实时监控屏、可自由编排的机器控制面板、移植自诅咒版的节点图控制台，外加制式枪械与线圈/喷气背包。",
-    "repo": "https://github.com/ysb-discowave/HBMZZ-MOD",
-    "site": "https://ysb-discowave.github.io/HBMZZ-MOD/",
+    "repo": "https://github.com/YSB-NOYB/HBMZZ-MOD",
+    "site": "https://YSB-NOYB.github.io/HBMZZ-MOD/",
     "license": "GPL-3.0-only",
     "author": "Yang Sibo",
-    "authorHandle": "ysb-discowave"
+    "authorHandle": "YSB-NOYB"
   },
   "downloads": [
     {
       "label": "下载最新版",
-      "href": "https://github.com/ysb-discowave/HBMZZ-MOD/releases/latest",
+      "href": "https://github.com/YSB-NOYB/HBMZZ-MOD/releases/latest",
       "kind": "primary",
       "note": "GitHub Releases"
     },
     {
       "label": "查看源码",
-      "href": "https://github.com/ysb-discowave/HBMZZ-MOD",
+      "href": "https://github.com/YSB-NOYB/HBMZZ-MOD",
       "kind": "ghost",
       "note": "仓库"
     },
@@ -232,15 +232,15 @@ window.HBMZZ_DATA = {
       "links": [
         {
           "label": "GitHub 仓库",
-          "href": "https://github.com/ysb-discowave/HBMZZ-MOD"
+          "href": "https://github.com/YSB-NOYB/HBMZZ-MOD"
         },
         {
           "label": "Releases",
-          "href": "https://github.com/ysb-discowave/HBMZZ-MOD/releases"
+          "href": "https://github.com/YSB-NOYB/HBMZZ-MOD/releases"
         },
         {
           "label": "问题反馈",
-          "href": "https://github.com/ysb-discowave/HBMZZ-MOD/issues"
+          "href": "https://github.com/YSB-NOYB/HBMZZ-MOD/issues"
         },
         {
           "label": "从源码构建",

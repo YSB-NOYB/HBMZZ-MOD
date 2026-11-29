@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| 镜像仓库 | `https://github.com/ysb-discowave/HBMZZ-MOD-mirror`（私有） |
+| 镜像仓库 | `https://github.com/YSB-NOYB/HBMZZ-MOD-mirror`（私有） |
 | 方向 | 主仓库 → 镜像，**单向**，没有反向 |
 | 触发 | **只在仓库所有者明确同意后**，由人执行 `--push --yes` |
 
@@ -44,7 +44,7 @@ python tools/mirror/mirror.py --push --yes --prune   # 顺带删掉镜像上主�
 ## 主仓库没了，怎么恢复
 
 ```bash
-git clone https://github.com/ysb-discowave/HBMZZ-MOD-mirror.git HBMZZ-MOD
+git clone https://github.com/YSB-NOYB/HBMZZ-MOD-mirror.git HBMZZ-MOD
 cd HBMZZ-MOD
 git remote set-url origin <新的主仓库地址>
 git push origin --all

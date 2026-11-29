@@ -29,7 +29,7 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-MIRROR_URL = "https://github.com/ysb-discowave/HBMZZ-MOD-mirror.git"
+MIRROR_URL = "https://github.com/YSB-NOYB/HBMZZ-MOD-mirror.git"
 MIRROR_REMOTE = "mirror"
 
 

@@ -1,3 +1,9 @@
 {
-  "parent": "block/block"
+  "parent": "block/block",
+  "textures": {
+    "particle": "hbmzz:blocks/vault_body",
+    "frame": "hbmzz:blocks/vault_frame",
+    "body": "hbmzz:blocks/vault_body",
+    "side": "hbmzz:blocks/vault_body_side"
+  }
 }

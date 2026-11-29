@@ -254,7 +254,7 @@ public class RenderVault extends TileEntitySpecialRenderer<TileEntityVault> {
 
     /** The static frame: jambs, lintel, sill. */
     private void drawFrame(Frame f) {
-        TextureAtlasSprite frame = sprite("hbmzz:blocks/vault_frame");
+        TextureAtlasSprite frame = sprite(VaultTextures.FRAME);
         BufferBuilder buf = texBuf();
         boxTex(buf, f, 0.0D, 0.0D, 0.0D, 0.5D, 0.5D, 6.0D, 1.0D, frame, frame);     // left jamb
         boxTex(buf, f, 0.0D, 4.5D, 0.0D, 0.5D, 5.0D, 6.0D, 1.0D, frame, frame);     // right jamb
@@ -265,7 +265,7 @@ public class RenderVault extends TileEntitySpecialRenderer<TileEntityVault> {
 
     /** Two hinge barrels on the leaf's left edge; they swing with the leaf. */
     private void drawHingePosts(Frame f, double theta) {
-        TextureAtlasSprite frame = sprite("hbmzz:blocks/vault_frame");
+        TextureAtlasSprite frame = sprite(VaultTextures.FRAME);
         BufferBuilder buf = texBuf();
         boxTex(buf, f, theta, 0.52D, 0.35D, 0.603D, 0.72D, 0.90D, 0.68D, frame, frame);
         boxTex(buf, f, theta, 0.52D, 4.60D, 0.603D, 0.72D, 5.15D, 0.68D, frame, frame);
@@ -281,9 +281,9 @@ public class RenderVault extends TileEntitySpecialRenderer<TileEntityVault> {
      * forged door rather than a slab.
      */
     private void drawLeaf(Frame f, double theta) {
-        TextureAtlasSprite body = sprite("hbmzz:blocks/vault_body");
-        TextureAtlasSprite side = sprite("hbmzz:blocks/vault_body_side");
-        TextureAtlasSprite rim = sprite("hbmzz:blocks/vault_frame");
+        TextureAtlasSprite body = sprite(VaultTextures.BODY);
+        TextureAtlasSprite side = sprite(VaultTextures.SIDE);
+        TextureAtlasSprite rim = sprite(VaultTextures.FRAME);
         BufferBuilder buf = texBuf();
         boxTex(buf, f, theta, P_A0, P_B0, P_C0, P_A1, P_B1, P_C1, body, side);
         // Raised rim strips, a hair proud of the front face.
@@ -303,7 +303,7 @@ public class RenderVault extends TileEntitySpecialRenderer<TileEntityVault> {
      * into the jamb. The length is recomputed from the animation every frame.
      */
     private void drawBolts(Frame f, double theta, double out) {
-        TextureAtlasSprite metal = sprite("hbmzz:blocks/vault_frame");
+        TextureAtlasSprite metal = sprite(VaultTextures.FRAME);
         BufferBuilder buf = texBuf();
         double len = BOLT_IN + (BOLT_OUT - BOLT_IN) * out;
         for (double b : BOLT_B) {
@@ -324,7 +324,7 @@ public class RenderVault extends TileEntitySpecialRenderer<TileEntityVault> {
      * axis, which is the leaf's normal.
      */
     private void drawWheel(Frame f, double theta, double spin) {
-        TextureAtlasSprite metal = sprite("hbmzz:blocks/vault_frame");
+        TextureAtlasSprite metal = sprite(VaultTextures.FRAME);
         BufferBuilder buf = texBuf();
         // Ring: outer wall, inner wall, front annulus, back annulus.
         bandAB(buf, f, theta, W_A, W_B, W_R_OUT, W_C0, W_C1, spin, RING_SEGS, metal);
@@ -351,7 +351,7 @@ public class RenderVault extends TileEntitySpecialRenderer<TileEntityVault> {
 
     /** Bezel on the lintel plus an untextured emissive quad in the facility colour. */
     private void drawStatusLight(Frame f, float cr, float cg, float cb, double openP) {
-        TextureAtlasSprite frame = sprite("hbmzz:blocks/vault_frame");
+        TextureAtlasSprite frame = sprite(VaultTextures.FRAME);
         BufferBuilder buf = texBuf();
         boxTex(buf, f, 0.0D, 2.10D, 5.56D, 0.98D, 2.90D, 5.94D, 1.04D, frame, frame);
         Tessellator.getInstance().draw();

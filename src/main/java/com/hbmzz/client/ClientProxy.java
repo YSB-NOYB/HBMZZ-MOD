@@ -57,6 +57,9 @@ public class ClientProxy extends CommonProxy {
         com.rsaudio.formats.FormatsBootstrap.init(event);
         MinecraftForge.EVENT_BUS.register(new ClientEvents());
         MinecraftForge.EVENT_BUS.register(new MonitorHud());
+        // 金库门那几张只被 TESR 直接引用的贴图：1.12 的方块图集只收模型 JSON
+        // 引用过的贴图，不在这里缝一次，运行时 getAtlasSprite 会静默拿到 missingno（紫黑块）。
+        MinecraftForge.EVENT_BUS.register(com.hbmzz.vault.VaultTextures.class);
         // Blast feedback: camera roll, hotbar displacement, ground ring. Driven
         // by ShakeMessage, ticked here so the animation costs one client tick
         // per frame instead of a particle packet per point.

@@ -398,6 +398,7 @@ public final class RbmkSurge {
             List<int[]> entries = new ArrayList<int[]>();
             List<String> textures = new ArrayList<String>();
 
+            int dominantLid = 0;
             for (BlockPos pos : this.columns) {
                 if (!world.isBlockLoaded(pos)) {
                     continue;
@@ -407,19 +408,12 @@ public final class RbmkSurge {
                     continue;
                 }
                 Block columnBlock = world.getBlockState(pos).getBlock();
-                if (RbmkParts.hasOwnLid(columnBlock)) {
-                    // Control rods draw their own lid as part of the rod; there
-                    // is no plate to take off, and pretending otherwise would
-                    // leave a rod floating over an open channel.
-                    continue;
-                }
-                // The lid type is metadata on the core, not on the block above
-                // it. See RbmkParts.lidMeta - this is the line that 2.7.x got
-                // wrong, and the reason a reactor with a full set of lids
-                // produced an empty plate.
+                // 控制棒柱（hasOwnLid）以前在这里被整根跳过 —— 结果拼出来的
+                // "一整块顶盖"只剩有盖的格子，没盖的位置是个洞，看起来像一张网。
+                // 现在它们也参与排版，只是盖型先用 0 占位，稍后用主导盖型补满。
                 int lid = RbmkParts.lidType(RbmkParts.lidMeta(te));
-                if (lid <= 0) {
-                    continue;
+                if (lid > 0 && dominantLid == 0) {
+                    dominantLid = lid;
                 }
                 // Where the plate sits is a different question: the lid is drawn
                 // on the top block of the column, which is also where the base
@@ -432,10 +426,11 @@ public final class RbmkSurge {
                 int index = textures.indexOf(texture);
                 if (index < 0) {
                     if (textures.size() >= 8) {
-                        continue;
+                        index = 0;
+                    } else {
+                        index = textures.size();
+                        textures.add(texture);
                     }
-                    index = textures.size();
-                    textures.add(texture);
                 }
                 entries.add(new int[]{pos.getX(), pos.getZ(), lid, index});
                 minX = Math.min(minX, pos.getX());
@@ -443,6 +438,17 @@ public final class RbmkSurge {
                 minZ = Math.min(minZ, pos.getZ());
                 maxZ = Math.max(maxZ, pos.getZ());
                 topY = Math.max(topY, lidPos.getY());
+            }
+            // 补满空洞：没有任何盖的格子借用主导盖型，这样抛出去是一整块实心板。
+            if (dominantLid > 0) {
+                for (int[] entry : entries) {
+                    if (entry[2] <= 0) {
+                        entry[2] = dominantLid;
+                    }
+                }
+            } else {
+                // 整台反应堆一个盖都没有：保持原来的行为（没有板可掀，直接炸核心）。
+                entries.clear();
             }
 
             if (entries.isEmpty()) {

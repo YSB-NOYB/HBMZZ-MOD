@@ -306,7 +306,7 @@ public class EntityRbmkLid extends Entity implements IEntityAdditionalSpawnData 
             // The plate hits the core and the core answers. This is the big one:
             // a hydrogen-bomb-sized charge (rbmk.lidBlastPower, default 30)
             // rather than the handful of TNT the plate would carry on its own.
-            nuclearBlast(HBMZZConfig.rbmkLidBlast, 8);
+            com.hbmzz.rbmk.RbmkSurge.onLidImpact(this, HBMZZConfig.rbmkLidBlast, 8);
             this.motionY = RbmkTiming.launchVy(true);
             // A sideways component as well as the lift: a plate that goes
             // straight back up lands on the same crater and the shot reads as a
@@ -329,7 +329,7 @@ public class EntityRbmkLid extends Entity implements IEntityAdditionalSpawnData 
         // throw the steam up, not a second crater - the crater is already there
         // and a second full-size blast would just erase the evidence of the
         // first one.
-        nuclearBlast(Math.max(4.0F, HBMZZConfig.rbmkLidBlast * 0.22F), 2);
+        com.hbmzz.rbmk.RbmkSurge.onLidImpact(this, Math.max(4.0F, HBMZZConfig.rbmkLidBlast * 0.22F), 2);
         // After this one the tether lets go: whatever is left of the plate
         // should stay where it fell, not drift back toward the wreck.
         this.released = true;
@@ -363,6 +363,14 @@ public class EntityRbmkLid extends Entity implements IEntityAdditionalSpawnData 
      * for the shake packet, and it draws the parts of a nuclear detonation that
      * are not the explosion itself.</p>
      */
+    /**
+     * 由 RbmkSurge 去重后回调：每台反应堆的第一发/第二发只放一次，
+     * 不管顶盖被拆成几块、哪一块先落地。
+     */
+    public void fireBlastExternal(float power, int debris) {
+        nuclearBlast(power, debris);
+    }
+
     private void nuclearBlast(float power, int debris) {
         // blast() is the one that calls createExplosion; flash() only draws the
         // light, so these two are safe to call in sequence and a single crater

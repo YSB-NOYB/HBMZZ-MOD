@@ -81,6 +81,23 @@ public final class RbmkSurge {
     /** Plates in flight, so the settling one can find its reactor back. */
     private static final Map<Integer, Tracked> PLATES = new HashMap<Integer, Tracked>();
 
+    /**
+     * 顶盖落地回调。核爆不再由"哪一块落地"决定，而是按<b>相位</b>发放：
+     * 第一发只放一次、第二发只放一次。顶盖被撕成两半时两块各自落地，
+     * 一次事故也只会炸两回，不会翻倍。
+     */
+    public static void onLidImpact(EntityRbmkLid lid, float power, int debris) {
+        if (lid == null || lid.world == null || lid.world.isRemote) {
+            return;
+        }
+        Tracked surge = PLATES.get(Integer.valueOf(lid.getEntityId()));
+        if (surge == null || surge.blastPhase >= 2) {
+            return;
+        }
+        surge.blastPhase++;
+        lid.fireBlastExternal(power, debris);
+    }
+
     /** Set once, the first time another mod is found driving the same accident. */
     private static Boolean rival;
 
@@ -388,6 +405,14 @@ public final class RbmkSurge {
          * the core, and to clear it the same way its own lid-drop does. Nothing
          * is deleted: the columns stay, open.</p>
          */
+        /** 这台反应堆已经放出去几发核爆（0/1/2）。两块盖子共用一个计数器。 */
+        private int blastPhase;
+
+        /**
+         * 顶盖落地回调。核爆不再由"哪一块落地"决定，而是按<b>相位</b>发放：
+         * 第一发只放一次、第二发只放一次，所以顶盖就算被拆成两半（两块实体），
+         * 一次事故也只会炸两回，不会翻倍。
+         */
         private void launch(World world) {
             int height = RbmkParts.columnHeight(world);
             int minX = Integer.MAX_VALUE;
@@ -492,14 +517,42 @@ public final class RbmkSurge {
             // 轰空的坑；燃料碎块也在这里趁柱子还活着从柱子上甩出去。
             wreckBody(world);
 
-            String layout = RbmkLayout.encode(packed, textures);
             // +1.0: the plate is the top face of the column, and an entity's
             // origin is its feet, so spawning at the block's Y would bury the
             // plate a quarter block inside the reactor it is leaving.
             double plateY = topY + 1.0D;
-            EntityRbmkLid plate = new EntityRbmkLid(world, centreX, plateY, centreZ, layout);
-            world.spawnEntity(plate);
-            PLATES.put(Integer.valueOf(plate.getEntityId()), this);
+            // 沿中线把顶盖撕成两半，各自带一点反向初速，飞起来是两块板而不是一张。
+            // 核爆由 onLidImpact 按相位去重，两块各自落地也只会炸两回，不会翻倍。
+            List<int[]> halfA = new ArrayList<int[]>();
+            List<int[]> halfB = new ArrayList<int[]>();
+            for (int[] entry : packed) {
+                if (entry[0] < 0) {
+                    halfA.add(entry);
+                } else {
+                    halfB.add(entry);
+                }
+            }
+            List<EntityRbmkLid> plates = new ArrayList<EntityRbmkLid>(2);
+            if (halfA.isEmpty() || halfB.isEmpty()) {
+                EntityRbmkLid whole = new EntityRbmkLid(world, centreX, plateY, centreZ,
+                        RbmkLayout.encode(packed, textures));
+                world.spawnEntity(whole);
+                plates.add(whole);
+            } else {
+                EntityRbmkLid left = new EntityRbmkLid(world, centreX - 0.30D, plateY, centreZ,
+                        RbmkLayout.encode(halfA, textures));
+                EntityRbmkLid right = new EntityRbmkLid(world, centreX + 0.30D, plateY, centreZ,
+                        RbmkLayout.encode(halfB, textures));
+                left.motionX -= 0.16D;
+                right.motionX += 0.16D;
+                world.spawnEntity(left);
+                world.spawnEntity(right);
+                plates.add(left);
+                plates.add(right);
+            }
+            for (EntityRbmkLid plate : plates) {
+                PLATES.put(Integer.valueOf(plate.getEntityId()), this);
+            }
 
             RbmkEffects.nuclear(world, centreX, plateY, centreZ, HBMZZConfig.rbmkSurgePower, true);
             // 蒸汽爆炸传感器：掀盖起爆的瞬间显式上报。起爆点在反应堆顶部 plateY，

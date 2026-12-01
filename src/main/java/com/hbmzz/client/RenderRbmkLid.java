@@ -94,13 +94,23 @@ public class RenderRbmkLid extends Render<EntityRbmkLid> {
             buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_LMAP_COLOR);
             begun = true;
 
+            // 变型：飞在天上时整块板子往下塌成一个浅碗，越快塌得越狠；落地
+            // 静止后回平成一块硬板。纯视觉偏移，不碰物理，也不影响落地判定。
+            float speed = (float) Math.min(1.6D,
+                    Math.abs(entity.motionY) + Math.abs(entity.motionX) + Math.abs(entity.motionZ));
+            float sag = Math.min(0.55F, speed * 0.28F);
+            float wobble = (float) Math.sin((entity.ticksExisted + partialTicks) * 0.30F) * 0.045F;
+
             for (int[] lid : lids) {
                 String texture = lid[3] >= 0 && lid[3] < textures.size() ? textures.get(lid[3]) : "";
                 TextureAtlasSprite sprite = spriteFor(texture, lid[2]);
                 // Offsets are stored doubled: half-block precision on a string.
                 float dx = lid[0] / 2.0F;
                 float dz = lid[1] / 2.0F;
-                box(buffer, sprite, dx, 0.0F, dz, dx + 1.0F, THICKNESS, dz + 1.0F);
+                // 碗形塌陷：离中心越远掉得越多，外加一点整体起伏。
+                float r2 = (dx * dx + dz * dz) / 36.0F;
+                float dy = -sag * Math.min(1.0F, r2) + wobble;
+                box(buffer, sprite, dx, dy, dz, dx + 1.0F, dy + THICKNESS, dz + 1.0F);
             }
         } catch (Throwable broken) {
             // A plate that cannot be textured is a cosmetic problem. Taking the

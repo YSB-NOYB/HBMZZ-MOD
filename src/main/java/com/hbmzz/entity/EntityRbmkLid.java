@@ -240,6 +240,26 @@ public class EntityRbmkLid extends Entity implements IEntityAdditionalSpawnData 
                     this.posZ + (this.rand.nextDouble() - 0.5D) * 3.0D,
                     0.0D, 0.05D, 0.0D);
         }
+        // 切伦科夫辐射：裸露燃料通道的蓝色辉光，从下面沿着敞开的柱子往上渗。
+        // SPELL_MOB 的前三个速度分量就是 RGB，所以这里给的是颜色不是速度。
+        if (this.age % 2 == 0) {
+            double cx = this.posX + (this.rand.nextDouble() - 0.5D) * 4.5D;
+            double cz = this.posZ + (this.rand.nextDouble() - 0.5D) * 4.5D;
+            double cy = this.posY - 0.5D - this.rand.nextDouble() * 2.5D;
+            this.world.spawnParticle(EnumParticleTypes.SPELL_MOB, cx, cy, cz,
+                    0.12D, 0.38D, 1.0D);
+        }
+        // 石墨着火：盖口下面的石墨砖在烧，火舌一股一股往上舔。
+        if (this.age % 3 == 0) {
+            double fx = this.posX + (this.rand.nextDouble() - 0.5D) * 3.5D;
+            double fz = this.posZ + (this.rand.nextDouble() - 0.5D) * 3.5D;
+            this.world.spawnParticle(EnumParticleTypes.FLAME, fx, this.posY - 1.2D, fz,
+                    0.0D, 0.09D + this.rand.nextDouble() * 0.08D, 0.0D);
+            if (this.rand.nextInt(3) == 0) {
+                this.world.spawnParticle(EnumParticleTypes.LAVA, fx, this.posY - 1.0D, fz,
+                        0.0D, 0.12D, 0.0D);
+            }
+        }
 
         if (this.age > RbmkTiming.FLIGHT_LIMIT) {
             land();
@@ -276,6 +296,8 @@ public class EntityRbmkLid extends Entity implements IEntityAdditionalSpawnData 
      * the initial blast that had to lift it against gravity alone.</p>
      */
     private void land() {
+        // 落地瞬间的下坠速度（正数）。决定这次是"平躺"还是"竖着扎进地里"。
+        double impact = -this.motionY;
         this.motionX = 0.0D;
         this.motionY = 0.0D;
         this.motionZ = 0.0D;
@@ -315,7 +337,18 @@ public class EntityRbmkLid extends Entity implements IEntityAdditionalSpawnData 
         this.settling = true;
         this.settledFor = 0;
         this.dataManager.set(SETTLED, Boolean.TRUE);
-        this.rotationPitch = 0.0F;
+        // 砸得狠：整块板子立起来插进地里（像被甩出去的舱盖）；砸得轻：平躺。
+        if (impact > 1.15D) {
+            this.rotationPitch = 72.0F + this.rand.nextFloat() * 14.0F;
+            this.rotationYaw = this.rand.nextFloat() * 360.0F;
+            this.posY = Math.max(0.0D, this.posY - 0.2D);
+            this.world.spawnParticle(EnumParticleTypes.BLOCK_CRACK,
+                    this.posX, this.posY + 0.1D, this.posZ,
+                    0.0D, 0.15D, 0.0D, net.minecraft.block.Block.getStateId(
+                            net.minecraft.init.Blocks.STONE.getDefaultState()));
+        } else {
+            this.rotationPitch = 0.0F;
+        }
         syncPose();
         com.hbmzz.rbmk.RbmkSurge.onLidSettled(this);
     }

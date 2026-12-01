@@ -1,28 +1,28 @@
 {
   "variants": {
     "facing=north,open=false": {
-      "model": "hbmzz:block/vault_door"
+      "model": "hbmzz:vault_door"
     },
     "facing=north,open=true": {
-      "model": "hbmzz:block/vault_door"
+      "model": "hbmzz:vault_door"
     },
     "facing=south,open=false": {
-      "model": "hbmzz:block/vault_door"
+      "model": "hbmzz:vault_door"
     },
     "facing=south,open=true": {
-      "model": "hbmzz:block/vault_door"
+      "model": "hbmzz:vault_door"
     },
     "facing=east,open=false": {
-      "model": "hbmzz:block/vault_door"
+      "model": "hbmzz:vault_door"
     },
     "facing=east,open=true": {
-      "model": "hbmzz:block/vault_door"
+      "model": "hbmzz:vault_door"
     },
     "facing=west,open=false": {
-      "model": "hbmzz:block/vault_door"
+      "model": "hbmzz:vault_door"
     },
     "facing=west,open=true": {
-      "model": "hbmzz:block/vault_door"
+      "model": "hbmzz:vault_door"
     }
   }
 }

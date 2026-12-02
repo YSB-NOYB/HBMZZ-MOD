@@ -521,38 +521,11 @@ public final class RbmkSurge {
             // origin is its feet, so spawning at the block's Y would bury the
             // plate a quarter block inside the reactor it is leaving.
             double plateY = topY + 1.0D;
-            // 沿中线把顶盖撕成两半，各自带一点反向初速，飞起来是两块板而不是一张。
-            // 核爆由 onLidImpact 按相位去重，两块各自落地也只会炸两回，不会翻倍。
-            List<int[]> halfA = new ArrayList<int[]>();
-            List<int[]> halfB = new ArrayList<int[]>();
-            for (int[] entry : packed) {
-                if (entry[0] < 0) {
-                    halfA.add(entry);
-                } else {
-                    halfB.add(entry);
-                }
-            }
-            List<EntityRbmkLid> plates = new ArrayList<EntityRbmkLid>(2);
-            if (halfA.isEmpty() || halfB.isEmpty()) {
-                EntityRbmkLid whole = new EntityRbmkLid(world, centreX, plateY, centreZ,
-                        RbmkLayout.encode(packed, textures));
-                world.spawnEntity(whole);
-                plates.add(whole);
-            } else {
-                EntityRbmkLid left = new EntityRbmkLid(world, centreX - 0.30D, plateY, centreZ,
-                        RbmkLayout.encode(halfA, textures));
-                EntityRbmkLid right = new EntityRbmkLid(world, centreX + 0.30D, plateY, centreZ,
-                        RbmkLayout.encode(halfB, textures));
-                left.motionX -= 0.16D;
-                right.motionX += 0.16D;
-                world.spawnEntity(left);
-                world.spawnEntity(right);
-                plates.add(left);
-                plates.add(right);
-            }
-            for (EntityRbmkLid plate : plates) {
-                PLATES.put(Integer.valueOf(plate.getEntityId()), this);
-            }
+            // 一整块板：拆成两半看着乱，退回单块（核爆仍由 onLidImpact 按相位去重）。
+            EntityRbmkLid plate = new EntityRbmkLid(world, centreX, plateY, centreZ,
+                    RbmkLayout.encode(packed, textures));
+            world.spawnEntity(plate);
+            PLATES.put(Integer.valueOf(plate.getEntityId()), this);
 
             RbmkEffects.nuclear(world, centreX, plateY, centreZ, HBMZZConfig.rbmkSurgePower, true);
             // 蒸汽爆炸传感器：掀盖起爆的瞬间显式上报。起爆点在反应堆顶部 plateY，

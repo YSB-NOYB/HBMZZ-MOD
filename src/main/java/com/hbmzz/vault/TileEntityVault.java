@@ -65,18 +65,58 @@ public class TileEntityVault extends TileEntity implements ITickable {
     /** Whether the leaf is open as the door last saw it. -1 until first read. */
     private int lastOpen = -1;
 
+    /**
+     * Manual override. -1 = facility-driven (the original behaviour), 0 = held
+     * shut by hand, 1 = held open by hand. A plain right-click flips this so a
+     * player can actually work the door without raising the facility alarm;
+     * sneak + right-click clears it and hands control back to the facility
+     * code. Without an override the poll would undo a manual open within one
+     * second, which is why it has to be remembered rather than just applied.
+     */
+    private int manualOverride = -1;
+
     private int timer;
 
     public int getOpenCondition() {
         return this.openCondition;
     }
 
+    public boolean isManual() {
+        return this.manualOverride >= 0;
+    }
+
     /** Re-tunes the open condition; clamped to the eight codes. */
     public void setOpenCondition(int level) {
         this.openCondition = Math.max(0, Math.min(AlertCode.count() - 1, level));
-        // A new condition may mean the door should move now; force the next
-        // poll to re-evaluate rather than waiting out the edge.
+        // Re-tuning the condition means the player wants the facility code to
+        // drive the door again, so drop any manual override and force a fresh
+        // evaluation on the next poll.
+        this.manualOverride = -1;
         this.lastOpen = -1;
+    }
+
+    /**
+     * Plain right-click: flip the leaf by hand. Reads the state from the world
+     * so two rapid clicks still alternate even though the poll has not run in
+     * between. Applies the move immediately (not on the next poll).
+     *
+     * @return the new open state
+     */
+    public boolean toggleManual(World world, BlockPos origin, EnumFacing facing) {
+        net.minecraft.block.state.IBlockState state = world.getBlockState(origin);
+        boolean open = state.getBlock() instanceof BlockVault && state.getValue(BlockVault.OPEN);
+        boolean next = !open;
+        this.manualOverride = next ? 1 : 0;
+        this.lastOpen = next ? 1 : 0;
+        BlockVault.applyOpen(world, origin, facing, next);
+        return next;
+    }
+
+    /** Sneak + right-click: hand control back to the facility code. */
+    public void clearManual(World world, BlockPos origin, EnumFacing facing) {
+        this.manualOverride = -1;
+        this.lastOpen = -1;
+        check(world, origin);
     }
 
     @Override
@@ -96,11 +136,18 @@ public class TileEntityVault extends TileEntity implements ITickable {
         if (world == null || world.isRemote) {
             return;
         }
-        FacilityState state = FacilityState.get(world);
-        int severity = state == null ? 0 : state.alert().severity();
-        // The door is open at or above its condition. Condition 0 (GREEN) means
-        // it is always open, which is the "leave it ajar" setting, not a bug.
-        int desired = severity >= this.openCondition ? 1 : 0;
+        int desired;
+        if (this.manualOverride >= 0) {
+            // A hand-held door ignores the facility code entirely: that is the
+            // whole point of the override. Sneak-click clears it.
+            desired = this.manualOverride;
+        } else {
+            FacilityState state = FacilityState.get(world);
+            int severity = state == null ? 0 : state.alert().severity();
+            // The door is open at or above its condition. Condition 0 (GREEN)
+            // means it is always open, which is the "leave it ajar" setting.
+            desired = severity >= this.openCondition ? 1 : 0;
+        }
         if (desired == this.lastOpen) {
             return;
         }
@@ -121,6 +168,11 @@ public class TileEntityVault extends TileEntity implements ITickable {
             this.openCondition = AlertCode.RED.id();
         }
         this.lastOpen = nbt.getInteger("lastOpen");
+        this.manualOverride = nbt.hasKey("manualOverride")
+                ? nbt.getInteger("manualOverride") : -1;
+        if (this.manualOverride < -1 || this.manualOverride > 1) {
+            this.manualOverride = -1;
+        }
         this.timer = 0;
     }
 
@@ -128,6 +180,7 @@ public class TileEntityVault extends TileEntity implements ITickable {
     public NBTTagCompound writeToNBT(NBTTagCompound nbt) {
         nbt.setInteger("openCondition", this.openCondition);
         nbt.setInteger("lastOpen", this.lastOpen);
+        nbt.setInteger("manualOverride", this.manualOverride);
         return nbt;
     }
 }

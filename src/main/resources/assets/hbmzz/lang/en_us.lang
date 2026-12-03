@@ -129,7 +129,9 @@ hbmzz.msg.gate_blocked=Cannot place: the cell at %1$s is in the way. The gate ne
 tile.hbmzz.vault_door.name=Bank Vault Door
 tile.hbmzz.vault_door_part.name=Bank Vault Door Frame Block
 hbmzz.msg.vault_blocked=Cannot place: the cell at %1$s, %2$s, %3$s is in the way. The vault door needs a clear 5x6.
-hbmzz.msg.vault_condition=Vault door: opens when the facility code reaches %1$s.
+hbmzz.msg.vault_condition=Vault door: opens when the facility code reaches %1$s (axe = adjust, sneak+click = auto).
+hbmzz.msg.vault_manual_open=Vault door: opened by hand.
+hbmzz.msg.vault_manual_close=Vault door: shut by hand.
 hbmzz.msg.gate_powered=Redstone is holding it; the manual switch is locked
 hbmzz.msg.autoshutdown_on=DFC auto shutdown: armed (cools during collapse, retracts in the last minute)
 hbmzz.msg.autoshutdown_off=DFC auto shutdown: off

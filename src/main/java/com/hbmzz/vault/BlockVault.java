@@ -250,18 +250,43 @@ public class BlockVault extends BlockHorizontal implements ITileEntityProvider {
     // --------------------------------------------------------------- controls
 
     /**
-     * A plain right-click does nothing to this door.
+     * Right-click works the door by hand; the wand keeps its own gesture.
      *
-     * <p>Deliberately a no-op: the leaf is driven by the facility state, and the
-     * only hand gesture that touches it is the axe (handled in
-     * {@link VaultAxeHandler}), which re-tunes the open condition. Giving a bare
-     * click an open/close here would make the facility-state control cosmetic,
-     * which is the exact failure this design is meant to avoid.</p>
+     * <p>The door is normally driven by the facility code, but a player who
+     * just placed it has no way to raise that code from here, so a bare click
+     * used to appear to do nothing at all. Now a plain right-click flips the
+     * leaf and holds it (a manual override in the tile entity), sneak +
+     * right-click hands control back to the facility. A wooden axe is the
+     * mod's wand: it keeps the old job of re-tuning the open condition, done in
+     * {@link VaultAxeHandler} on the interact event, so we leave it alone.</p>
      */
     @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
                                     EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
-        return false;
+        if (world.isRemote) {
+            return true;
+        }
+        // The wand owns the right-click: VaultAxeHandler re-tunes the condition.
+        if (com.rsaudio.util.WandHandler.isWand(player)) {
+            return true;
+        }
+        TileEntity te = world.getTileEntity(pos);
+        if (!(te instanceof TileEntityVault)) {
+            return false;
+        }
+        TileEntityVault vault = (TileEntityVault) te;
+        EnumFacing f = state.getValue(FACING);
+        boolean nowOpen;
+        if (player.isSneaking()) {
+            vault.clearManual(world, pos, f);
+            nowOpen = state.getValue(OPEN);
+        } else {
+            nowOpen = vault.toggleManual(world, pos, f);
+        }
+        te.markDirty();
+        player.sendMessage(new net.minecraft.util.text.TextComponentTranslation(
+                nowOpen ? "hbmzz.msg.vault_manual_open" : "hbmzz.msg.vault_manual_close"));
+        return true;
     }
 
     /**
@@ -292,10 +317,7 @@ public class BlockVault extends BlockHorizontal implements ITileEntityProvider {
                 }
             }
         }
-        world.playSound(null, origin, open
-                        ? net.minecraft.init.SoundEvents.BLOCK_IRON_DOOR_OPEN
-                        : net.minecraft.init.SoundEvents.BLOCK_IRON_DOOR_CLOSE,
-                net.minecraft.util.SoundCategory.BLOCKS, 1.0F, 0.5F);
+        com.hbmzz.gate.GateSounds.play(world, origin, open, 1.0F, 0.5F);
     }
 
     /** The corner cell of whichever vault covers {@code pos}, or null. */

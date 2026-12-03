@@ -60,6 +60,9 @@ public class ClientProxy extends CommonProxy {
         // 金库门那几张只被 TESR 直接引用的贴图：1.12 的方块图集只收模型 JSON
         // 引用过的贴图，不在这里缝一次，运行时 getAtlasSprite 会静默拿到 missingno（紫黑块）。
         MinecraftForge.EVENT_BUS.register(com.hbmzz.vault.VaultTextures.class);
+        // 塔塔鲁斯大门（平躺的 CE 巨型安全门）用的 HBM seal 贴图，同样是 TESR 直接
+        // 按名字取、没有模型 JSON 引用，必须缝一次否则运行时拿到 missingno 紫黑块。
+        MinecraftForge.EVENT_BUS.register(com.hbmzz.gate.GateTextures.class);
         // Blast feedback: camera roll, hotbar displacement, ground ring. Driven
         // by ShakeMessage, ticked here so the animation costs one client tick
         // per frame instead of a particle packet per point.
@@ -100,6 +103,10 @@ public class ClientProxy extends CommonProxy {
         // 画出来（门扇要平滑摆动，方块模型做不到），填充格不画任何东西。
         ClientRegistry.bindTileEntitySpecialRenderer(
                 com.hbmzz.vault.TileEntityVault.class, new com.hbmzz.vault.RenderVault());
+        // 塔塔鲁斯大门：整块 26×26 平躺安全门由角落格子的 TESR 画出（门扇要逐帧
+        // 分开下沉，方块模型做不到），676 个方块格本身不画任何东西。
+        ClientRegistry.bindTileEntitySpecialRenderer(
+                com.hbmzz.gate.TileEntityTartarusGate.class, new com.hbmzz.gate.RenderTartarusGate());
         // The panel that was knocked off its mount: an entity, because blocks
         // are gone and a block cannot swing on a cable.
         net.minecraftforge.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(

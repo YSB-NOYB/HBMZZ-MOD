@@ -1,7 +1,6 @@
 {
-  "parent": "block/cube_all",
+  "parent": "block/block",
   "textures": {
-    "particle": "hbm:blocks/seal_hatch_3",
-    "all": "hbm:blocks/seal_hatch_3"
+    "particle": "hbm:blocks/seal_frame"
   }
 }

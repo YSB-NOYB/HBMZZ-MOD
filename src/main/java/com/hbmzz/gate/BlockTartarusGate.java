@@ -298,10 +298,7 @@ public class BlockTartarusGate extends BlockHorizontal implements ITileEntityPro
                 }
             }
         }
-        world.playSound(null, origin, open
-                        ? net.minecraft.init.SoundEvents.BLOCK_IRON_DOOR_OPEN
-                        : net.minecraft.init.SoundEvents.BLOCK_IRON_DOOR_CLOSE,
-                net.minecraft.util.SoundCategory.BLOCKS, 1.0F, 0.55F);
+        GateSounds.play(world, origin, open, 1.6F, 0.5F);
     }
 
     @Override

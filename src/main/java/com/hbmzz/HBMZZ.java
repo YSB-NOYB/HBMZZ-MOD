@@ -213,6 +213,9 @@ public class HBMZZ {
         // Gamerule DFC-TSTX: a forced three-second orbit the moment a core enters
         // collapse. Separate from zd_tx, which is the finale five seconds out.
         MinecraftForge.EVENT_BUS.register(com.hbmzz.cinematic.DfcTstx.instance());
+        // Gamerule hbmzzModularTurbineSpeedLimit: lift CE Addon's 60 RPS governor
+        // on the modular turbine. Reflective and inert when the addon is absent.
+        MinecraftForge.EVENT_BUS.register(com.hbmzz.turbine.TurbineSpeedRule.instance());
         proxy.preInit(event);
         logger.info("HBMZZ loaded (DFC Monitor + coils + jetpack).");
     }
@@ -262,6 +265,9 @@ public class HBMZZ {
         com.hbmzz.rbmk.RbmkEventWatch.INSTANCE.onServerStopped();
         // An in-flight annihilation wave must not survive into the next save.
         com.hbmzz.alert.NukeAnnihilation.INSTANCE.onServerStopped();
+        // Restore CE Addon's own governor value before the next save starts in
+        // the same JVM (the fields are process-wide statics, not per-world).
+        com.hbmzz.turbine.TurbineSpeedRule.instance().onServerStopped();
         // AI node HTTP worker: stop it so a pending request cannot call back
         // into a world that has already been torn down.
         com.hbmzz.ai.AiClient.shutdown();

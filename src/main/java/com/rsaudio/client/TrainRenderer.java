@@ -238,9 +238,14 @@ public class TrainRenderer extends Render<EntityTrain> {
         TextureAtlasSprite end = sprite(mc, TrainTextures.BODY_END);
         TextureAtlasSprite bogie = sprite(mc, TrainTextures.BOGIE);
         TextureAtlasSprite door = sprite(mc, TrainTextures.DOOR);
+        TextureAtlasSprite metal = sprite(mc, TrainTextures.METAL);
+        TextureAtlasSprite glass = sprite(mc, TrainTextures.WINDOW);
+        TextureAtlasSprite interior = sprite(mc, TrainTextures.INTERIOR);
+        TextureAtlasSprite terminal = sprite(mc, TrainTextures.TERMINAL);
         // ★ 一次性自检：静默渲染故障（没异常、日志干净、玩家只看到"全白/车厢是空气"）
         //   只能靠把关键读数打出来取证。见 diagnose() 的注释。
-        diagnose(entity, st, cars, side, roof, nose, end, bogie, door);
+        diagnose(entity, st, cars, side, roof, nose, end, bogie, door,
+                metal, glass, interior, terminal);
 
         Tessellator tess = Tessellator.getInstance();
         BufferBuilder buf = tess.getBuffer();
@@ -250,16 +255,16 @@ public class TrainRenderer extends Render<EntityTrain> {
         //     车厢之间空出一格多的缝，看起来像"两截不相连的车厢"。
         //     以原点为中心之后，相邻两节的间隙就只剩 CELLS_PER_CAR - CAR_LEN。
         double halfHead = TrainSpec.CAR_LEN * 0.5D;
-        drawCar(buf, side, roof, end, nose, door, bogie,
-                -halfHead, halfHead, true, doorAjar, phase);
+        drawCar(buf, side, roof, nose, end, door, bogie, metal, glass, interior, terminal,
+                -halfHead, halfHead, true, cars <= 0, doorAjar, phase);
 
         // ---- ② 车厢：一节一节往后排
         //   ★ 偏移量来自 TrainSpec.CELLS_PER_CAR —— 和乘客座位、车厢几何同一把尺子。
         //     两边各写一份数字的话，乘客会飘在车厢外面。
         for (int i = 1; i <= cars; i++) {
             double center = -i * TrainSpec.CELLS_PER_CAR;
-            drawCar(buf, side, roof, end, end, door, bogie,
-                    center - halfHead, center + halfHead, false, doorAjar, phase);
+            drawCar(buf, side, roof, nose, end, door, bogie, metal, glass, interior, terminal,
+                    center - halfHead, center + halfHead, false, i == cars, doorAjar, phase);
         }
 
         // ★ 状态复原：进来时关掉的剔除与开的 RescaleNormal 都必须成对还原。
@@ -273,110 +278,369 @@ public class TrainRenderer extends Render<EntityTrain> {
     // ================================================================ 一节车
 
     /**
-     * 画一节车（从车头到车厢都是这一个函数，靠 {@code isHead} 切换首尾贴图）。
+     * 画一节车。车头、车厢、末节都走这一个函数，靠三个布尔量区分：
+     * {@code isHead}（鼻锥 + 风挡 + 前照灯）、{@code isTail}（尾灯）、
+     * 以及车厢才有的车门 / 内饰。
      *
-     * @param z0       车体在局部坐标里的起始 z（车尾端）
-     * @param z1       车体结束 z（车头端）
-     * @param isHead   是不是车头（车头朝前那一面用"风挡"贴图、并且有灯）
-     * @param ajar     车门开度 0..1
-     * @param phase    相位码（门灯颜色要用）
+     * <h3>★ 旧版为什么像"集装箱"</h3>
+     * 旧版是"一个长方体 + 一张贴图糊满四个面"，侧窗只是贴在壳外的一条亮带，
+     * 底下两个方盒子算转向架。现在：
+     * <ul>
+     *   <li>截面是<b>下窄上宽的梯形</b>，侧面真的是斜的；</li>
+     *   <li>车顶有<b>弧肩 + 平顶 + 走道 + 空调机组 + 通风口</b>；</li>
+     *   <li>侧窗是<b>凹进去的窗框 + 玻璃</b>（4 扇/侧），车门有门框与踏板；</li>
+     *   <li>车头有<b>前伸的鼻锥、目的地牌、前照灯</b>，末节有尾灯；</li>
+     *   <li>车底有<b>设备箱、车钩、贯通道风挡</b>；</li>
+     *   <li>转向架有<b>侧架 + 8 个轮盘 + 轴箱</b>；</li>
+     *   <li>车厢内部有地板 / 内壁 / 隔墙 / 座椅 / 扶手 / 顶灯 / 墙上终端。</li>
+     * </ul>
+     * <p>
+     * 尺寸仍全部来自 {@link TrainSpec}（车宽 / 车高 / 车长 / 座位 / 节距）——
+     * 渲染器和 {@code EntityTrain.updatePassenger} / {@code isInsideCabin}
+     * 是同一把尺子，任何一处另写数字都会让人"坐在车厢外面"。
      */
     private void drawCar(BufferBuilder buf, TextureAtlasSprite side, TextureAtlasSprite roof,
-                         TextureAtlasSprite back, TextureAtlasSprite front, TextureAtlasSprite door,
-                         TextureAtlasSprite bogie, double z0, double z1,
-                         boolean isHead, float ajar, int phase) {
+                         TextureAtlasSprite front, TextureAtlasSprite end,
+                         TextureAtlasSprite door, TextureAtlasSprite bogie,
+                         TextureAtlasSprite metal, TextureAtlasSprite glass,
+                         TextureAtlasSprite interior, TextureAtlasSprite terminal,
+                         double z0, double z1, boolean isHead, boolean isTail,
+                         float ajar, int phase) {
         double hw = TrainSpec.CAR_W * 0.5D;
+        double hwBot = hw - 0.05D;
         double y0 = TrainSpec.CAR_Y0;
         double y1 = TrainSpec.CAR_Y0 + TrainSpec.CAR_H;
+        double roofTop = y1 + ROOF_RISE;
+        double roofHalf = hw - 0.34D;
+        double zc = (z0 + z1) * 0.5D;
 
-        // ---- ① 车身：左右两侧 + 车顶 + 车底 + 前后端面
+        // ---- ① 壳体：梯形截面 + 弧肩车顶
         buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-        // 右侧（+X）
-        faceQuad(buf, side, hw, y0, z1, hw, y1, z1, hw, y1, z0, hw, y0, z0, LIT_SIDE);
-        // 左侧（-X）
-        faceQuad(buf, side, -hw, y0, z0, -hw, y1, z0, -hw, y1, z1, -hw, y0, z1, LIT_SIDE);
-        // 车顶（+Y）
-        faceQuad(buf, roof, -hw, y1, z1, hw, y1, z1, hw, y1, z0, -hw, y1, z0, LIT_TOP);
-        // 车底（-Y）
-        faceQuad(buf, bogie, -hw, y0, z0, hw, y0, z0, hw, y0, z1, -hw, y0, z1, LIT_GEAR);
-        // 前端面（+Z）—— 车头是风挡，车厢是端面
-        faceQuad(buf, front, -hw, y0, z1, hw, y0, z1, hw, y1, z1, -hw, y1, z1, LIT_FRONT);
-        // 后端面（-Z）
-        //   ★ 车尾（编组里最后一节）用同一张贴图。曾想给车尾单独画一张"带尾灯"的端面，
-        //     但那需要第二张贴图 + 一个"我是不是最后一节"的额外参数传递；
-        //     而尾灯本来就在车头正面那一套里画了（停车时转成红色）。
-        //     少一张贴图、少一个参数，观感没有实质损失。
-        faceQuad(buf, back, -hw, y0, z0, -hw, y1, z0, hw, y1, z0, hw, y0, z0, LIT_SIDE);
-        // ---- 车顶弧面：车顶两侧各一块斜板，让顶不是一块平砖
-        roofShoulder(buf, roof, hw, y1, z0, z1, +1);
-        roofShoulder(buf, roof, hw, y1, z0, z1, -1);
+        faceQuad(buf, side, hwBot, y0, z1, hw, y1, z1, hw, y1, z0, hwBot, y0, z0, LIT_SIDE);
+        faceQuad(buf, side, -hwBot, y0, z0, -hw, y1, z0, -hw, y1, z1, -hwBot, y0, z1, LIT_SIDE);
+        faceQuad(buf, roof, -roofHalf, roofTop, z0, roofHalf, roofTop, z0,
+                roofHalf, roofTop, z1, -roofHalf, roofTop, z1, LIT_TOP);
+        faceQuad(buf, roof, hw, y1, z1, hw, y1, z0, roofHalf, roofTop, z0,
+                roofHalf, roofTop, z1, 0.94F);
+        faceQuad(buf, roof, -hw, y1, z0, -hw, y1, z1, -roofHalf, roofTop, z1,
+                -roofHalf, roofTop, z0, 0.94F);
+        faceQuad(buf, metal, -hwBot, y0, z0, hwBot, y0, z0, hwBot, y0, z1,
+                -hwBot, y0, z1, LIT_BOTTOM);
+        // 后端面（贯通道那一头）
+        faceQuad(buf, end, -hwBot, y0, z0, -hw, y1, z0, hw, y1, z0,
+                hwBot, y0, z0, LIT_SIDE);
         Tessellator.getInstance().draw();
 
-        // ---- ② 车窗带：两侧各一条提亮的横带（画在侧板之上一点点，制造凹凸）
-        buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-        double wy0 = y0 + WIN_BOT;
-        double wy1 = y0 + WIN_TOP;
-        double inset = 0.22D;          // 窗带两端留出的车头/车尾余量
-        double eps = 0.006D;           // 浮出侧板一点点，避免 z-fighting
-        // 右窗
-        faceQuad(buf, side, hw + eps, wy0, z0 + inset, hw + eps, wy1, z0 + inset,
-                hw + eps, wy1, z1 - inset, hw + eps, wy0, z1 - inset, LIT_WINDOW);
-        // 左窗
-        faceQuad(buf, side, -hw - eps, wy0, z1 - inset, -hw - eps, wy1, z1 - inset,
-                -hw - eps, wy1, z0 + inset, -hw - eps, wy0, z0 + inset, LIT_WINDOW);
-        Tessellator.getInstance().draw();
-
-        // ---- ③ 车门：两片，按开度沿着纵向滑开（开度 1 = 完全缩进车体看不见）
-        if (ajar < 0.999F && !isHead) {
+        // ---- ② 车头鼻锥 / 车厢前端面
+        if (isHead) {
+            drawNose(buf, front, metal, hw, y0, y1, z1, phase);
+        } else {
             buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-            drawDoorLeaf(buf, door, hw, y0, z0, z1, ajar, +1);
-            drawDoorLeaf(buf, door, -hw, y0, z0, z1, ajar, -1);
+            faceQuad(buf, end, -hwBot, y0, z1, hwBot, y0, z1, hw, y1, z1,
+                    -hw, y1, z1, LIT_FRONT);
             Tessellator.getInstance().draw();
         }
 
-        // ---- ④ 门开时从门洞里透出的车内灯光
-        if (ajar > 0.05F && !isHead) {
-            drawCabinGlow(buf, door, hw, y0, y1, z0, z1, ajar);
-        }
+        // ---- ③ 侧窗（真实窗框 + 玻璃）
+        drawSideWindows(buf, metal, glass, hw, y0, z0, z1, isHead);
 
-        // ---- ④b 车厢内部：地板 / 内壁 / 座椅 / 扶手 / 顶灯 / 墙上的控制终端
-        //   ★ 只有车厢有内部（车头是驾驶室，玩家进不去，见 EntityTrain.isInsideCabin）。
-        //   这一层画在车身之后、走行部之前：不透明面，深度测试会处理遮挡，
-        //   从外面看只多花几块三角形（6 节车厢 = 几百个面，几乎看不出来）。
+        // ---- ④ 车门 / 门框 / 踏板（车厢才有）+ 车厢内部
         if (!isHead) {
-            drawInterior(buf, side, roof, door, bogie, hw, y0, y1, z0, z1);
+            drawDoorFrame(buf, metal, hw, y0, y1, zc);
+            if (ajar < 0.999F) {
+                buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
+                drawDoorLeaf(buf, door, hw, y0, z0, z1, ajar, +1);
+                drawDoorLeaf(buf, door, hw, y0, z0, z1, ajar, -1);
+                Tessellator.getInstance().draw();
+            }
+            if (ajar > 0.05F) {
+                drawCabinGlow(buf, door, hw, y0, y1, z0, z1, ajar);
+            }
+            drawInterior(buf, interior, roof, terminal, metal, hw, y0, y1, z0, z1);
         }
 
-        // ---- ⑤ 走行部：下裙 + 两端转向架（画在最后，免得被车身的面压住）
+        // ---- ⑤ 车顶设备 / 车底设备
+        drawRoofGear(buf, metal, roofTop, zc);
+        drawUnderframe(buf, metal, hw, y0, z0, z1);
+
+        // ---- ⑥ 走行部（下裙 + 转向架 + 轮对）
+        drawBogies(buf, bogie, metal, hw, z0, z1);
+
+        // ---- ⑦ 贯通道 + 灯
+        drawGangway(buf, metal, hw, y0, y1, z0);
+        if (isTail) {
+            drawGangway(buf, metal, hw, y0, y1, z1);
+            drawTailLights(buf, glass, hw, y0, z1);
+        }
+        if (!isHead) {
+            drawMarkerLights(buf, glass, hw, y0, z1);
+        }
+    }
+
+    // ---------------------------------------------------------------- 车头
+
+    /**
+     * 车头鼻锥：向前伸出 0.42 格的一截驾驶室。
+     * <p>
+     * ★ 前照灯必须画在<b>鼻锥正面</b>（{@code z1 + 0.42}）——画在车身端面上会被
+     * 鼻锥整个挡住，夜里就是"车头前面一片黑"。
+     */
+    private void drawNose(BufferBuilder buf, TextureAtlasSprite front, TextureAtlasSprite metal,
+                          double hw, double y0, double y1, double z1, int phase) {
+        double noseLen = 0.42D;
+        double fz = z1 + noseLen;
+        double nhw = hw - 0.10D;
+        double ny0 = y0 + 0.02D;
+        double ny1 = y1 - 0.06D;
+
         buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-        drawRunningGear(buf, bogie, hw, z0, z1);
+        // 正面（风挡 / 目的地牌 / 前照灯都画在这张贴图上）
+        faceQuad(buf, front, -nhw, ny0, fz, nhw, ny0, fz, nhw, ny1, fz, -nhw, ny1, fz, LIT_FRONT);
+        // 两侧过渡面（车宽收到鼻锥宽）
+        faceQuad(buf, front, -hw, y1, z1, -nhw, ny1, fz, nhw, ny1, fz, hw, y1, z1, 0.86F);
+        faceQuad(buf, metal, hw, y0, z1, -hw, y0, z1, -nhw, ny0, fz, nhw, ny0, fz, LIT_BOTTOM);
+        // 鼻锥两侧的封闭面（不补的话从侧面能直接看进驾驶室里）
+        faceQuad(buf, metal, hw, y0, z1, hw, y1, z1, nhw, ny1, fz, nhw, ny0, fz, LIT_SIDE);
+        faceQuad(buf, metal, -hw, y0, z1, -nhw, ny0, fz, -nhw, ny1, fz, -hw, y1, z1, LIT_SIDE);
+        // 前缘整流罩 + 排障器
+        box(buf, metal, -nhw + 0.05D, nhw - 0.05D, ny1, ny1 + 0.10D, z1 - 0.10D, fz, 0.72F);
+        box(buf, metal, -0.30D, 0.30D, y0 - 0.16D, y0 + 0.30D, fz, fz + 0.30D, LIT_GEAR);
         Tessellator.getInstance().draw();
 
-        // ---- ⑥ 前照灯 / 尾灯（只有车头有）
-        if (isHead) {
-            drawLamps(buf, front, hw, y0, z1, phase);
+        // 前照灯：两盏，贴在鼻锥正面外 6 毫米
+        float[] c = (phase == TrainSpec.PH_DWELL || phase == TrainSpec.PH_DOOR_OPENING
+                || phase == TrainSpec.PH_DOOR_CLOSING) ? LAMP_TAIL : LAMP_HEAD;
+        buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
+        double u = (front.getMinU() + front.getMaxU()) * 0.5D;
+        double v = (front.getMinV() + front.getMaxV()) * 0.5D;
+        double ly = y0 + 0.62D;
+        for (int sign = -1; sign <= 1; sign += 2) {
+            double cx = sign * (hw * 0.58D);
+            buf.pos(cx - 0.17D, ly - 0.13D, fz + 0.006D).tex(u, v).color(c[0], c[1], c[2], 1.0F).endVertex();
+            buf.pos(cx + 0.17D, ly - 0.13D, fz + 0.006D).tex(u, v).color(c[0], c[1], c[2], 1.0F).endVertex();
+            buf.pos(cx + 0.17D, ly + 0.13D, fz + 0.006D).tex(u, v).color(c[0], c[1], c[2], 1.0F).endVertex();
+            buf.pos(cx - 0.17D, ly + 0.13D, fz + 0.006D).tex(u, v).color(c[0], c[1], c[2], 1.0F).endVertex();
         }
+        Tessellator.getInstance().draw();
+    }
+
+    // ---------------------------------------------------------------- 侧窗 / 车门
+
+    /** 每侧 4 扇窗：金属窗框 + 凹进去 2 厘米的玻璃。 */
+    private void drawSideWindows(BufferBuilder buf, TextureAtlasSprite metal,
+                                 TextureAtlasSprite glass, double hw, double y0,
+                                 double z0, double z1, boolean isHead) {
+        double zc = (z0 + z1) * 0.5D;
+        double wy = y0 + 1.50D;
+        double halfH = 0.33D;
+        double paneW = 0.46D;
+        double[] offsets = isHead
+                ? new double[] { -1.45D, -0.75D, 0.55D }
+                : new double[] { -1.52D, -0.95D, 0.95D, 1.52D };
+        buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
+        for (int sign = -1; sign <= 1; sign += 2) {
+            // ★ 窗框必须画成"一圈"，不能用一块金属板把整个窗洞盖住 ——
+            //   那样玻璃会被压在板子内侧，从外面看就是一块没有窗的铁皮。
+            double xf0 = hw + 0.006D;
+            double xf1 = hw + 0.020D;
+            double xg = hw + 0.003D;
+            for (double off : offsets) {
+                double za = zc + off - paneW * 0.5D;
+                double zb = zc + off + paneW * 0.5D;
+                double bar = 0.045D;
+                // 上下横档
+                box(buf, metal, sign * xf0, sign * xf1, wy + halfH, wy + halfH + bar,
+                        za - bar, zb + bar, 0.62F);
+                box(buf, metal, sign * xf0, sign * xf1, wy - halfH - bar, wy - halfH,
+                        za - bar, zb + bar, 0.62F);
+                // 左右立档
+                box(buf, metal, sign * xf0, sign * xf1, wy - halfH, wy + halfH,
+                        za - bar, za, 0.62F);
+                box(buf, metal, sign * xf0, sign * xf1, wy - halfH, wy + halfH,
+                        zb, zb + bar, 0.62F);
+                // 玻璃（凹在窗框里 1.7 厘米）
+                tintQuad(buf, glass, sign * xg, wy - halfH, za, sign * xg, wy + halfH, za,
+                        sign * xg, wy + halfH, zb, sign * xg, wy - halfH, zb, 0.92F, 0.96F, 1.0F);
+            }
+        }
+        Tessellator.getInstance().draw();
+    }
+
+    /** 门框 + 门楣 + 踏板（踏板往车外伸 0.22 格，和月台面齐平）。 */
+    private void drawDoorFrame(BufferBuilder buf, TextureAtlasSprite metal,
+                               double hw, double y0, double y1, double zc) {
+        double halfW = DOOR_LEN * 0.5D + 0.07D;
+        buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
+        for (int sign = -1; sign <= 1; sign += 2) {
+            double x0 = Math.min(sign * (hw - 0.02D), sign * (hw + 0.03D));
+            double x1 = Math.max(sign * (hw - 0.02D), sign * (hw + 0.03D));
+            box(buf, metal, x0, x1, y0 + 0.04D, y1 - 0.08D, zc - halfW - 0.06D, zc - halfW, 0.70F);
+            box(buf, metal, x0, x1, y0 + 0.04D, y1 - 0.08D, zc + halfW, zc + halfW + 0.06D, 0.70F);
+            box(buf, metal, x0, x1, y1 - 0.12D, y1 - 0.02D, zc - halfW, zc + halfW, 0.70F);
+            double sx0 = Math.min(sign * (hw - 0.02D), sign * (hw + 0.22D));
+            double sx1 = Math.max(sign * (hw - 0.02D), sign * (hw + 0.22D));
+            box(buf, metal, sx0, sx1, y0 - 0.02D, y0 + 0.05D, zc - halfW, zc + halfW, LIT_GEAR);
+        }
+        Tessellator.getInstance().draw();
+    }
+
+    // ---------------------------------------------------------------- 车顶 / 车底
+
+    /** 车顶设备：走道、空调机组、通风口、天窗盖。 */
+    private void drawRoofGear(BufferBuilder buf, TextureAtlasSprite metal,
+                              double roofTop, double zc) {
+        buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
+        for (int sign = -1; sign <= 1; sign += 2) {
+            box(buf, metal, sign * 0.22D - 0.06D, sign * 0.22D + 0.06D,
+                    roofTop + 0.002D, roofTop + 0.014D, zc - 1.55D, zc + 1.55D, 0.58F);
+        }
+        box(buf, metal, -0.52D, 0.52D, roofTop, roofTop + 0.20D, zc - 0.55D, zc + 0.55D, 0.78F);
+        for (int i = 0; i < 4; i++) {
+            double z = zc - 0.40D + i * 0.26D;
+            tintQuad(buf, metal, -0.44D, roofTop + 0.205D, z, -0.44D, roofTop + 0.205D, z + 0.10D,
+                    0.44D, roofTop + 0.205D, z + 0.10D, 0.44D, roofTop + 0.205D, z,
+                    0.34F, 0.36F, 0.38F);
+        }
+        for (int end = -1; end <= 1; end += 2) {
+            double z = zc + end * 1.30D;
+            box(buf, metal, -0.30D, 0.30D, roofTop, roofTop + 0.09D, z - 0.16D, z + 0.16D, 0.66F);
+        }
+        box(buf, metal, -0.12D, 0.12D, roofTop, roofTop + 0.03D, zc + 1.05D, zc + 1.35D, 0.72F);
+        Tessellator.getInstance().draw();
+    }
+
+    /** 车底设备：设备箱、管路、两端车钩。 */
+    private void drawUnderframe(BufferBuilder buf, TextureAtlasSprite metal,
+                                double hw, double y0, double z0, double z1) {
+        double zc = (z0 + z1) * 0.5D;
+        buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
+        box(buf, metal, -0.62D, 0.62D, y0 - 0.30D, y0 - 0.02D, zc - 1.05D, zc - 0.15D, LIT_GEAR);
+        box(buf, metal, -0.52D, 0.52D, y0 - 0.24D, y0 - 0.02D, zc + 0.20D, zc + 0.95D, LIT_GEAR);
+        box(buf, metal, -hw + 0.12D, hw - 0.12D, y0 - 0.09D, y0 - 0.04D,
+                zc - 1.20D, zc - 1.12D, 0.46F);
+        for (int end = 0; end < 2; end++) {
+            double z = end == 0 ? z0 : z1;
+            double dz = end == 0 ? -0.30D : 0.30D;
+            box(buf, metal, -0.16D, 0.16D, y0 - 0.16D, y0 + 0.02D,
+                    Math.min(z, z + dz), Math.max(z, z + dz), LIT_GEAR);
+        }
+        Tessellator.getInstance().draw();
+    }
+
+    // ---------------------------------------------------------------- 走行部
+
+    /**
+     * 下裙 + 两端转向架 + 轮对。
+     * <p>
+     * ★ 轮子是<b>八边形盘</b>，不是方块：方块轮子从侧面看是方的，一眼露馅。
+     */
+    private void drawBogies(BufferBuilder buf, TextureAtlasSprite bogie, TextureAtlasSprite metal,
+                            double hw, double z0, double z1) {
+        double bw = BOGIE_W * 0.5D;
+        double half = BOGIE_LEN * 0.5D;
+        buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
+        box(buf, metal, -(hw - SKIRT_INSET), hw - SKIRT_INSET, BOGIE_TOP, TrainSpec.CAR_Y0,
+                z0 + 0.04D, z1 - 0.04D, LIT_GEAR);
+        for (int end = 0; end < 2; end++) {
+            double center = (end == 0 ? z0 : z1) + (end == 0 ? half + 0.08D : -half - 0.08D);
+            box(buf, bogie, -bw, bw, BOGIE_TOP - 0.12D, BOGIE_TOP + 0.01D,
+                    center - half, center + half, LIT_GEAR);
+            for (int sign = -1; sign <= 1; sign += 2) {
+                double ax0 = Math.min(sign * bw, sign * (bw + 0.04D));
+                double ax1 = Math.max(sign * bw, sign * (bw + 0.04D));
+                box(buf, metal, ax0, ax1, BOGIE_BOTTOM + 0.10D, BOGIE_BOTTOM + 0.34D,
+                        center - 0.48D, center - 0.20D, 0.52F);
+                box(buf, metal, ax0, ax1, BOGIE_BOTTOM + 0.10D, BOGIE_BOTTOM + 0.34D,
+                        center + 0.20D, center + 0.48D, 0.52F);
+            }
+        }
+        Tessellator.getInstance().draw();
+
+        buf.begin(GL11.GL_TRIANGLES, DefaultVertexFormats.POSITION_TEX_COLOR);
+        for (int end = 0; end < 2; end++) {
+            double center = (end == 0 ? z0 : z1) + (end == 0 ? half + 0.08D : -half - 0.08D);
+            for (int sign = -1; sign <= 1; sign += 2) {
+                double x = sign * (bw + 0.005D);
+                for (int w = 0; w < 2; w++) {
+                    double wz = center + (w == 0 ? -0.30D : 0.30D);
+                    discX(buf, bogie, x, BOGIE_BOTTOM + 0.24D, wz, 0.24D, 0.18F);
+                    discX(buf, bogie, x + sign * 0.012D, BOGIE_BOTTOM + 0.24D, wz, 0.10D, 0.62F);
+                }
+            }
+        }
+        Tessellator.getInstance().draw();
+    }
+
+    /** 朝向 ±X 的八边形圆盘（轮子 / 轮毂）。调用方必须先 begin(GL_TRIANGLES)。 */
+    private void discX(BufferBuilder buf, TextureAtlasSprite tex, double x,
+                       double cy, double cz, double r, float lit) {
+        double u = (tex.getMinU() + tex.getMaxU()) * 0.5D;
+        double v = (tex.getMinV() + tex.getMaxV()) * 0.5D;
+        int seg = 8;
+        for (int i = 0; i < seg; i++) {
+            double a0 = Math.PI * 2.0D * i / seg;
+            double a1 = Math.PI * 2.0D * (i + 1) / seg;
+            buf.pos(x, cy + Math.sin(a0) * r, cz + Math.cos(a0) * r)
+                    .tex(u, v).color(lit, lit, lit, 1.0F).endVertex();
+            buf.pos(x, cy + Math.sin(a1) * r, cz + Math.cos(a1) * r)
+                    .tex(u, v).color(lit, lit, lit, 1.0F).endVertex();
+            buf.pos(x, cy, cz).tex(u, v).color(lit, lit, lit, 1.0F).endVertex();
+        }
+    }
+
+    // ---------------------------------------------------------------- 贯通道 / 灯
+
+    /** 贯通道风挡：三节套在一起的黑色波纹管。 */
+    private void drawGangway(BufferBuilder buf, TextureAtlasSprite metal,
+                             double hw, double y0, double y1, double z) {
+        double w = 0.55D;
+        buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
+        for (int i = 0; i < 3; i++) {
+            double d = 0.07D - i * 0.02D;
+            double shrink = i * 0.05D;
+            box(buf, metal, -w + shrink, w - shrink, y0 + 0.22D + shrink, y1 - 0.20D - shrink,
+                    z - d, z + d, 0.28F);
+        }
+        Tessellator.getInstance().draw();
+    }
+
+    private void drawTailLights(BufferBuilder buf, TextureAtlasSprite glass,
+                                double hw, double y0, double z1) {
+        drawLampPair(buf, glass, hw, y0 + 0.72D, z1, 0.92F, 0.16F, 0.12F);
+    }
+
+    private void drawMarkerLights(BufferBuilder buf, TextureAtlasSprite glass,
+                                  double hw, double y0, double z1) {
+        drawLampPair(buf, glass, hw, y0 + 0.58D, z1, 1.0F, 0.93F, 0.72F);
+    }
+
+    /** 一对贴在 z 面上的小灯（尾灯 / 腰灯）。 */
+    private void drawLampPair(BufferBuilder buf, TextureAtlasSprite tex, double hw,
+                              double y, double z, float r, float g, float b) {
+        double u = (tex.getMinU() + tex.getMaxU()) * 0.5D;
+        double v = (tex.getMinV() + tex.getMaxV()) * 0.5D;
+        buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
+        for (int sign = -1; sign <= 1; sign += 2) {
+            double cx = sign * hw * 0.55D;
+            buf.pos(cx - 0.12D, y - 0.09D, z + 0.006D).tex(u, v).color(r, g, b, 1.0F).endVertex();
+            buf.pos(cx + 0.12D, y - 0.09D, z + 0.006D).tex(u, v).color(r, g, b, 1.0F).endVertex();
+            buf.pos(cx + 0.12D, y + 0.09D, z + 0.006D).tex(u, v).color(r, g, b, 1.0F).endVertex();
+            buf.pos(cx - 0.12D, y + 0.09D, z + 0.006D).tex(u, v).color(r, g, b, 1.0F).endVertex();
+        }
+        Tessellator.getInstance().draw();
     }
 
     // ================================================================ 车厢内部
 
     /**
      * 车厢内部：地板、内壁（带窗）、两端隔墙、座椅、扶手立柱、顶灯、墙上的控制终端。
-     *
-     * <h3>★ 为什么这些面要画在"车身里面"</h3>
-     * 车身那六个面是<b>单层</b>的（{@code disableCull} 让两面都可见），
-     * 于是玩家坐进车厢时看到的是"车身贴图的内侧"—— 平的、没有窗、没有座椅，
-     * 像蹲在一个铁盒子里。这一段把内部补齐：地板抬 0.03、内壁收 0.03，
-     * 保证不和外壳 z-fighting；窗带用偏蓝的暗色画（不需要真的透明，
-     * 从里面看出去是一块深色玻璃，正好）。
-     *
-     * <h3>★ 尺寸全部来自 {@link TrainSpec}</h3>
-     * 座椅位置直接用 {@link TrainSpec#seatLocalX}/{@link TrainSpec#seatLocalZ} ——
-     * 和 {@code EntityTrain.updatePassenger} 是同一组数。各写一份的话，
-     * 玩家会"坐在椅子旁边"，而且没有任何报错。
+     * <p>
+     * 内壁贴图用 {@code train_interior}（浅色板 + 深色下裙），座椅用它、
+     * 地板和立柱用金属，终端屏幕用 {@code train_terminal}。全部尺寸来自
+     * {@link TrainSpec}，和乘客座位是同一组数。
      */
     private void drawInterior(BufferBuilder buf, TextureAtlasSprite wall, TextureAtlasSprite roof,
-                             TextureAtlasSprite door, TextureAtlasSprite gear,
+                             TextureAtlasSprite terminal, TextureAtlasSprite gear,
                              double hw, double y0, double y1, double z0, double z1) {
         double in = hw - 0.03D;
         double fy = y0 + 0.03D;
@@ -387,50 +651,40 @@ public class TrainRenderer extends Render<EntityTrain> {
         double wy1 = Math.min(y1 - 0.08D, y0 + WIN_TOP);
 
         buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-        // ---- 地板 / 顶棚
         faceQuad(buf, gear, -in, fy, zB, in, fy, zB, in, fy, zA, -in, fy, zA, 0.55F);
         faceQuad(buf, roof, -in, cy, zA, in, cy, zA, in, cy, zB, -in, cy, zB, 0.58F);
-        // ---- 两侧内壁：窗下墙 / 窗上墙 / 窗（深色、略偏蓝）
         for (int s = -1; s <= 1; s += 2) {
             double x = s * in;
-            faceQuad(buf, wall, x, y0, zA, x, wy0, zA, x, wy0, zB, x, y0, zB, 0.50F);
-            faceQuad(buf, wall, x, wy1, zA, x, y1, zA, x, y1, zB, x, wy1, zB, 0.50F);
+            faceQuad(buf, wall, x, y0, zA, x, wy0, zA, x, wy0, zB, x, y0, zB, 0.84F);
+            faceQuad(buf, wall, x, wy1, zA, x, y1, zA, x, y1, zB, x, wy1, zB, 0.84F);
             tintQuad(buf, wall, x, wy0, zA, x, wy1, zA, x, wy1, zB, x, wy0, zB,
                     0.30F, 0.36F, 0.44F);
         }
-        // ---- 两端隔墙：中间留一道贯通道门，两侧是墙板
         for (int end = 0; end < 2; end++) {
             double z = end == 0 ? zA : zB;
             for (int s = -1; s <= 1; s += 2) {
                 double xa = s * in;
                 double xb = s * 0.45D;
                 faceQuad(buf, wall, Math.min(xa, xb), y0, z, Math.max(xa, xb), y0, z,
-                        Math.max(xa, xb), y1, z, Math.min(xa, xb), y1, z, 0.46F);
+                        Math.max(xa, xb), y1, z, Math.min(xa, xb), y1, z, 0.78F);
             }
-            // 门楣
             faceQuad(buf, wall, -0.45D, y1 - 0.42D, z, 0.45D, y1 - 0.42D, z,
-                    0.45D, y1, z, -0.45D, y1, z, 0.46F);
-            // 贯通道门（深色，读起来是"通下一节"）
-            tintQuad(buf, door, -0.44D, y0, z, -0.44D, y1 - 0.44D, z,
+                    0.45D, y1, z, -0.45D, y1, z, 0.78F);
+            tintQuad(buf, gear, -0.44D, y0, z, -0.44D, y1 - 0.44D, z,
                     0.44D, y1 - 0.44D, z, 0.44D, y0, z, 0.16F, 0.18F, 0.22F);
         }
-        // ---- 座椅：每节车厢 4 个座（坐垫 + 靠背 + 两条腿）
         int seats = Math.max(1, TrainSpec.CAPACITY_PER_CAR);
         for (int i = 0; i < seats; i++) {
             double sx = TrainSpec.seatLocalX(i);
             double sz = TrainSpec.seatLocalZ(i);
-            // 坐垫
-            box(buf, door, sx - 0.26D, sx + 0.26D, y0 + 0.40D, y0 + 0.50D,
-                    sz - 0.22D, sz + 0.22D, 0.60F);
-            // 靠背：朝过道的那一侧留空，靠背在外侧
+            box(buf, wall, sx - 0.26D, sx + 0.26D, y0 + 0.40D, y0 + 0.50D,
+                    sz - 0.22D, sz + 0.22D, 0.80F);
             double b0 = sx < 0.0D ? sx - 0.28D : sx + 0.20D;
             double b1 = sx < 0.0D ? sx - 0.20D : sx + 0.28D;
-            box(buf, door, b0, b1, y0 + 0.50D, y0 + 0.98D, sz - 0.22D, sz + 0.22D, 0.60F);
-            // 座椅腿
+            box(buf, wall, b0, b1, y0 + 0.50D, y0 + 0.98D, sz - 0.22D, sz + 0.22D, 0.80F);
             box(buf, gear, sx - 0.18D, sx + 0.18D, y0 + 0.06D, y0 + 0.40D,
                     sz - 0.16D, sz + 0.16D, 0.40F);
         }
-        // ---- 扶手立柱：门两侧各一根
         double poleZ0 = (zA + zB) * 0.5D + 0.85D;
         double poleZ1 = (zA + zB) * 0.5D - 0.85D;
         for (int s = -1; s <= 1; s += 2) {
@@ -443,7 +697,7 @@ public class TrainRenderer extends Render<EntityTrain> {
         }
         Tessellator.getInstance().draw();
 
-        // ---- 顶灯灯带（自发光感：亮色顶点色，不用混合）
+        // 顶灯灯带
         buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
         double lz0 = zA + 0.30D;
         double lz1 = zB - 0.30D;
@@ -452,100 +706,36 @@ public class TrainRenderer extends Render<EntityTrain> {
                 LAMP_CABIN[0], LAMP_CABIN[1], LAMP_CABIN[2]);
         Tessellator.getInstance().draw();
 
-        // ---- 墙上的控制终端：两侧各一块，屏幕自发光
-        drawWallTerminal(buf, gear, roof, hw, y0, z0, z1);
+        drawWallTerminal(buf, gear, terminal, hw, y0, z0, z1);
     }
 
     /**
-     * 贴在车厢内壁上的控制终端：外壳 + 发亮的屏幕 + 一排按键。
+     * 贴在车厢内壁上的控制终端：外壳 + 屏幕（贴图自带标题条 / 线路折线 / 按键排）。
      * <p>
-     * 它<b>不是方块</b>（车厢是纯渲染的，墙里没有方块位置），而是一块画在墙上的面板 ——
-     * 玩家右键车体时服务端按"人在不在车厢里"判断能不能开界面
-     * （见 {@code EntityTrain.processInitialInteract}）。
-     * 所以这里画得清楚可读就行：一块深色壳体 + 亮青色的屏幕。
+     * 它不是方块（车厢是纯渲染的），而是一块画在墙上的面板 ——
+     * 玩家右键车体时服务端按"人在不在车厢里"决定能不能开界面。
      */
     private void drawWallTerminal(BufferBuilder buf, TextureAtlasSprite gear,
                                   TextureAtlasSprite screen, double hw, double y0,
                                   double z0, double z1) {
-        double ty0 = y0 + 1.02D;
-        double ty1 = y0 + 1.50D;
-        // 门在车厢中央：终端贴在门旁边（+z 侧）
+        double ty0 = y0 + 0.98D;
+        double ty1 = y0 + 1.56D;
         double tz = (z0 + z1) * 0.5D + 1.05D;
         buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
         for (int s = -1; s <= 1; s += 2) {
             double xOuter = s * (hw - 0.02D);
-            double xInner = s * (hw - 0.11D);
-            double xa = Math.min(xOuter, xInner);
-            double xb = Math.max(xOuter, xInner);
-            // 壳体
-            box(buf, gear, xa, xb, ty0, ty1, tz - 0.34D, tz + 0.34D, 0.55F);
-            // 屏幕（比壳体再往车厢里凸 4 毫米，避免 z-fighting）
-            double xs = s * (hw - 0.115D);
-            tintQuad(buf, screen, xs, ty0 + 0.08D, tz - 0.26D, xs, ty1 - 0.08D, tz - 0.26D,
-                    xs, ty1 - 0.08D, tz + 0.26D, xs, ty0 + 0.08D, tz + 0.26D,
-                    0.35F, 0.95F, 0.85F);
-            // 按键条（屏幕下方一条暖色）
-            tintQuad(buf, screen, xs, ty0 + 0.02D, tz - 0.26D, xs, ty0 + 0.06D, tz - 0.26D,
-                    xs, ty0 + 0.06D, tz + 0.26D, xs, ty0 + 0.02D, tz + 0.26D,
-                    0.95F, 0.75F, 0.30F);
+            double xInner = s * (hw - 0.12D);
+            box(buf, gear, Math.min(xOuter, xInner), Math.max(xOuter, xInner),
+                    ty0, ty1, tz - 0.36D, tz + 0.36D, 0.55F);
+            double xs = s * (hw - 0.125D);
+            tintQuad(buf, screen, xs, ty0 + 0.06D, tz - 0.30D, xs, ty1 - 0.06D, tz - 0.30D,
+                    xs, ty1 - 0.06D, tz + 0.30D, xs, ty0 + 0.06D, tz + 0.30D,
+                    1.0F, 1.0F, 1.0F);
         }
         Tessellator.getInstance().draw();
     }
 
-    /** 带 RGB 三色的四边形（{@link #faceQuad} 只能给一个灰度亮度） */
-    private static void tintQuad(BufferBuilder buf, TextureAtlasSprite tex,
-                                 double ax, double ay, double az,
-                                 double bx, double by, double bz,
-                                 double cx, double cy, double cz,
-                                 double dx, double dy, double dz,
-                                 float r, float g, float b) {
-        double u0 = tex.getMinU(), u1 = tex.getMaxU();
-        double v0 = tex.getMinV(), v1 = tex.getMaxV();
-        buf.pos(ax, ay, az).tex(u0, v1).color(r, g, b, 1.0F).endVertex();
-        buf.pos(bx, by, bz).tex(u1, v1).color(r, g, b, 1.0F).endVertex();
-        buf.pos(cx, cy, cz).tex(u1, v0).color(r, g, b, 1.0F).endVertex();
-        buf.pos(dx, dy, dz).tex(u0, v0).color(r, g, b, 1.0F).endVertex();
-    }
-
     // ================================================================ 零件
-
-    /**
-     * 车顶肩：车顶两侧各一块向内倾斜的窄板，把"平顶砖"变成"弧顶车厢"。
-     * <p>
-     * 这是性价比很高的一招 —— 只需要两块四边形，车厢的截面立刻从
-     * 方形变成梯形，远看就是"火车"而不是"集装箱"。
-     */
-    private void roofShoulder(BufferBuilder buf, TextureAtlasSprite tex,
-                              double hw, double y1, double z0, double z1, int sign) {
-        double x0 = sign * hw;
-        double x1 = sign * (hw - 0.34D);
-        double yTop = y1 + ROOF_RISE;
-        // 外侧下沿 → 内侧上沿，形成一个斜切面
-        faceQuad(buf, tex, x0, y1, z1, x0, y1, z0, x1, yTop, z0, x1, yTop, z1, 0.94F);
-    }
-
-    /**
-     * 走行部：车底下面的机器层（下裙）+ 一节车厢两端的转向架。
-     * <p>
-     * ★ 车底离地 0.875 格（= 和石板月台面齐平），这一段空档必须有东西填上，
-     * 否则车厢看起来是<b>浮在轨道上方</b>的。所以这里画两层：
-     * 一层是几乎和车一样宽的下裙（把车底和转向架之间的空隙填满），
-     * 一层是两端更窄更低的转向架（读起来是"轮子在下面"）。
-     */
-    private void drawRunningGear(BufferBuilder buf, TextureAtlasSprite tex,
-                                 double hw, double z0, double z1) {
-        // ---- 下裙：从车底一直垂到转向架顶
-        double sw = hw - SKIRT_INSET;
-        box(buf, tex, -sw, sw, BOGIE_TOP, TrainSpec.CAR_Y0, z0 + 0.05D, z1 - 0.05D, LIT_GEAR);
-        // ---- 两端转向架：更窄、更短、垂到轮面
-        double bw = BOGIE_W * 0.5D;
-        double half = BOGIE_LEN * 0.5D;
-        for (int end = 0; end < 2; end++) {
-            double center = (end == 0 ? z0 : z1) + (end == 0 ? half + 0.10D : -half - 0.10D);
-            box(buf, tex, -bw, bw, BOGIE_BOTTOM, BOGIE_TOP,
-                    center - half, center + half, LIT_GEAR);
-        }
-    }
 
     /**
      * 一个轴对齐的方盒（六个面）。
@@ -640,37 +830,19 @@ public class TrainRenderer extends Render<EntityTrain> {
         GlStateManager.disableBlend();
     }
 
-    /**
-     * 车头的前照灯和尾灯。
-     * <p>
-     * ★ 用相位决定颜色：停在站里（门开着）时前照灯转成尾灯的暗红，
-     * 表示"这车现在是停靠状态"。这是个很小的细节，但它让
-     * "车停着"和"车在跑"在<b>不用看速度表</b>的情况下就能分辨。
-     * <p>
-     * ★ 和 {@link #drawCabinGlow} 同一个理由，UV 取车头贴图中心而不是 (0.5,0.5)。
-     */
-    private void drawLamps(BufferBuilder buf, TextureAtlasSprite tex, double hw,
-                           double y0, double z1, int phase) {
-        float[] c = (phase == TrainSpec.PH_DWELL || phase == TrainSpec.PH_DOOR_OPENING
-                || phase == TrainSpec.PH_DOOR_CLOSING) ? LAMP_TAIL : LAMP_HEAD;
-        double y = y0 + 0.55D;
-        double eps = 0.012D;
-        double u = (tex.getMinU() + tex.getMaxU()) * 0.5D;
-        double v = (tex.getMinV() + tex.getMaxV()) * 0.5D;
-        buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-        for (int sign = -1; sign <= 1; sign += 2) {
-            double cx = sign * (hw * 0.55D);
-            double x0 = cx - 0.18D;
-            double x1 = cx + 0.18D;
-            double ya = y - 0.16D;
-            double yb = y + 0.16D;
-            double zz = z1 + eps;
-            buf.pos(x0, ya, zz).tex(u, v).color(c[0], c[1], c[2], 1.0F).endVertex();
-            buf.pos(x1, ya, zz).tex(u, v).color(c[0], c[1], c[2], 1.0F).endVertex();
-            buf.pos(x1, yb, zz).tex(u, v).color(c[0], c[1], c[2], 1.0F).endVertex();
-            buf.pos(x0, yb, zz).tex(u, v).color(c[0], c[1], c[2], 1.0F).endVertex();
-        }
-        Tessellator.getInstance().draw();
+    /** 带 RGB 三色的四边形（{@link #faceQuad} 只能给一个灰度亮度）。 */
+    private static void tintQuad(BufferBuilder buf, TextureAtlasSprite tex,
+                                 double ax, double ay, double az,
+                                 double bx, double by, double bz,
+                                 double cx, double cy, double cz,
+                                 double dx, double dy, double dz,
+                                 float r, float g, float b) {
+        double u0 = tex.getMinU(), u1 = tex.getMaxU();
+        double v0 = tex.getMinV(), v1 = tex.getMaxV();
+        buf.pos(ax, ay, az).tex(u0, v1).color(r, g, b, 1.0F).endVertex();
+        buf.pos(bx, by, bz).tex(u1, v1).color(r, g, b, 1.0F).endVertex();
+        buf.pos(cx, cy, cz).tex(u1, v0).color(r, g, b, 1.0F).endVertex();
+        buf.pos(dx, dy, dz).tex(u0, v0).color(r, g, b, 1.0F).endVertex();
     }
 
     // ================================================================ 画一个四边形
@@ -744,7 +916,9 @@ public class TrainRenderer extends Render<EntityTrain> {
     private static void diagnose(EntityTrain entity, int[] st, int cars,
                                  TextureAtlasSprite side, TextureAtlasSprite roof,
                                  TextureAtlasSprite nose, TextureAtlasSprite end,
-                                 TextureAtlasSprite bogie, TextureAtlasSprite door) {
+                                 TextureAtlasSprite bogie, TextureAtlasSprite door,
+                                 TextureAtlasSprite metal, TextureAtlasSprite glass,
+                                 TextureAtlasSprite interior, TextureAtlasSprite terminal) {
         Integer id = Integer.valueOf(entity.getEntityId());
 
         // ---- ② 读数包还没到：★ 每帧都重判，直到真收到为止。
@@ -774,8 +948,11 @@ public class TrainRenderer extends Render<EntityTrain> {
             return;
         }
         String[] names = {TrainTextures.BODY_SIDE, TrainTextures.BODY_ROOF, TrainTextures.BODY_NOSE,
-                TrainTextures.BODY_END, TrainTextures.BOGIE, TrainTextures.DOOR};
-        TextureAtlasSprite[] sprites = {side, roof, nose, end, bogie, door};
+                TrainTextures.BODY_END, TrainTextures.BOGIE, TrainTextures.DOOR,
+                TrainTextures.METAL, TrainTextures.WINDOW, TrainTextures.INTERIOR,
+                TrainTextures.TERMINAL};
+        TextureAtlasSprite[] sprites = {side, roof, nose, end, bogie, door,
+                metal, glass, interior, terminal};
         StringBuilder bad = new StringBuilder();
         for (int i = 0; i < sprites.length; i++) {
             String how = describe(sprites[i]);

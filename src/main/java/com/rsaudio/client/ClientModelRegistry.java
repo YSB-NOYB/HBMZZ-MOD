@@ -79,6 +79,10 @@ public class ClientModelRegistry {
         event.getMap().registerSprite(new ResourceLocation(TrainTextures.BODY_END));
         event.getMap().registerSprite(new ResourceLocation(TrainTextures.BOGIE));
         event.getMap().registerSprite(new ResourceLocation(TrainTextures.DOOR));
+        event.getMap().registerSprite(new ResourceLocation(TrainTextures.METAL));
+        event.getMap().registerSprite(new ResourceLocation(TrainTextures.WINDOW));
+        event.getMap().registerSprite(new ResourceLocation(TrainTextures.INTERIOR));
+        event.getMap().registerSprite(new ResourceLocation(TrainTextures.TERMINAL));
     }
 
     public static void register() {
@@ -147,6 +151,8 @@ public class ClientModelRegistry {
         registerItem(ModBlocks.TRAIN_STATION, "train_station");
         // 站台呼叫按钮：FACING(4) × LIT(2) 八个变体，物品栏一份
         registerItem(ModBlocks.TRAIN_CALL_BUTTON, "train_call_button");
+        // 「列车」物品（右键轨道放车）。和上面同一条死线：漏一行 = 手上/物品栏紫黑块。
+        registerItem(ModBlocks.TRAIN_PLACER, "train_placer");
         // 装饰组三件（巨大管道 / 排风扇 / 巨大标志牌）。
         //   ★ 三块都有 ItemBlock，所以三行都要有 —— 少一行就是"方块放得出来、
         //     手上和物品栏里是紫黑块"（本项目已在 F9、电梯上各踩过一次）。
@@ -161,6 +167,13 @@ public class ClientModelRegistry {
         registerItem(ModBlocks.TRUCK_PAD, "truck_pad");
         // 纪念挂画（彩蛋）。同一条死线：漏这一行 = 手上/物品栏里是紫黑块。
         registerItem(ModBlocks.HUANG_POSTER, "huang_poster");
+    }
+
+    private static void registerItem(Item item, String name) {
+        if (item != null) {
+            ModelLoader.setCustomModelResourceLocation(item, 0,
+                    new ModelResourceLocation(RsAudio.MODID + ":" + name, "inventory"));
+        }
     }
 
     private static void registerItem(Block block, String name) {

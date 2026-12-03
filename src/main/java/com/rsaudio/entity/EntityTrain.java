@@ -303,6 +303,10 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
             if (player.startRiding(this)) {
                 core.setWaiting(core.getWaiting() + 1);
                 boarded++;
+                // 上车提示：这是玩家第一次知道"车厢里有终端"的地方。
+                // 不提示的话，绝大多数人坐进来只会看着窗外，不会想到右键。
+                player.sendStatusMessage(new TextComponentString(
+                        I18n.translateToLocal("chat.rsaudio.train.boarded")), true);
             }
         }
     }
@@ -974,6 +978,11 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
                 core.getRequestedStation(), musicName, musicLoop, musicReasim,
                 core.passengers(), core.capacity(), core.getPhase(), core.getFail(),
                 core.getSpeed()), (EntityPlayerMP) player);
+        // ★ 终端打开必须留一行日志：它走的是网络包，不是方块右键，
+        //   失败时（比如没上车）客户端只会"什么都没发生"，日志里必须看得出
+        //   是"没请求"还是"请求了但被服务端拒了"。
+        RsAudio.log("[列车] 打开终端：%s @ %s（站台 %d 座，当前请求 %d）",
+                player.getName(), where(), Integer.valueOf(n), Integer.valueOf(core.getRequestedStation()));
     }
 
     /**

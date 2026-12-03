@@ -295,36 +295,51 @@ public class BlockTrainRail extends Block {
         if (!(worldIn.getBlockState(pos).getBlock() instanceof BlockTrainRail)) {
             return false;
         }
-        // 查重：附近 4 格内已经有车就别再造
-        List<EntityTrain> near = worldIn.getEntitiesWithinAABB(EntityTrain.class,
-                new AxisAlignedBB(pos).grow(4.0D));
-        if (!near.isEmpty()) {
-            RsAudio.log("[列车] 放车被拒（4 格内已有车 %d 台）：%s @ %d,%d,%d",
-                    Integer.valueOf(near.size()), playerIn.getName(),
-                    Integer.valueOf(pos.getX()), Integer.valueOf(pos.getY()), Integer.valueOf(pos.getZ()));
+        EntityTrain train = spawnTrain(worldIn, pos, playerIn.getName());
+        if (train == null) {
             playerIn.sendStatusMessage(new TextComponentString(
                     I18n.translateToLocal("chat.rsaudio.train.already_here")), true);
             return true;
         }
-        EntityTrain train = new EntityTrain(worldIn);
-        // 放在这一格轨道的中心偏上一点（轨道只有 1/8 格高）
-        train.setPosition(pos.getX() + 0.5D, pos.getY() + TrainSpec.RAIL_RIDE_HEIGHT,
-                pos.getZ() + 0.5D);
-        worldIn.spawnEntity(train);
-        // ★ 内核要先把世界读进去才知道自己踩在哪条线上，所以造出来立刻重扫一次。
-        //   不然第一 tick 它会以为四周没有轨道，直接报"脱轨"。
-        train.rescanNow();
-        // ★ 必须有一条"车确实生成了"的日志。这台机器的整条链路（放置 -> 首次 rebase ->
-        //   找站台）全在实体内部，静默失败时玩家只会说"列车没有"，而日志里空无一物。
-        //   2026-09-20 那次排查就是靠"debug.log 里一条 [列车] 都没有"才断定
-        //   放车动作<b>从未触发</b>（而不是触发后失败）。
-        RsAudio.log("[列车] 放车：%s @ %d,%d,%d -> 实体 #%d（轨道方块在 %d,%d,%d）",
-                playerIn.getName(), Integer.valueOf(pos.getX()), Integer.valueOf(pos.getY()),
-                Integer.valueOf(pos.getZ()), Integer.valueOf(train.getEntityId()),
-                Integer.valueOf(pos.getX()), Integer.valueOf(pos.getY()), Integer.valueOf(pos.getZ()));
         playerIn.sendStatusMessage(new TextComponentString(
                 I18n.translateToLocal("chat.rsaudio.train.spawned")), true);
         return true;
+    }
+
+    /**
+     * 在世界里放一列车。轨道方块的"潜行右键"和物品「列车」共用这一条路径。
+     * <p>
+     * ★ 日志必须留：这台机器的整条链路（放置 -> 首次 rebase -> 找站台）全在实体内部，
+     * 静默失败时玩家只会说"列车没有"，而日志里空无一物。2026-09-20 那次排查
+     * 就是靠"debug.log 里一条 [列车] 都没有"才断定放车动作从未触发。
+     *
+     * @return 放出来的车；{@code null} = 4 格内已经有一台，拒绝
+     */
+    public static EntityTrain spawnTrain(World world, BlockPos pos, String who) {
+        if (world == null || pos == null || world.isRemote) {
+            return null;
+        }
+        // 查重：附近 4 格内已经有车就别再造
+        List<EntityTrain> near = world.getEntitiesWithinAABB(EntityTrain.class,
+                new AxisAlignedBB(pos).grow(4.0D));
+        if (!near.isEmpty()) {
+            RsAudio.log("[列车] 放车被拒（4 格内已有车 %d 台）：%s @ %d,%d,%d",
+                    Integer.valueOf(near.size()), who,
+                    Integer.valueOf(pos.getX()), Integer.valueOf(pos.getY()), Integer.valueOf(pos.getZ()));
+            return null;
+        }
+        EntityTrain train = new EntityTrain(world);
+        // 放在这一格轨道的中心偏上一点（轨道只有 1/8 格高）
+        train.setPosition(pos.getX() + 0.5D, pos.getY() + TrainSpec.RAIL_RIDE_HEIGHT,
+                pos.getZ() + 0.5D);
+        world.spawnEntity(train);
+        // ★ 内核要先把世界读进去才知道自己踩在哪条线上，所以造出来立刻重扫一次。
+        train.rescanNow();
+        RsAudio.log("[列车] 放车：%s @ %d,%d,%d -> 实体 #%d（轨道方块在 %d,%d,%d）",
+                who, Integer.valueOf(pos.getX()), Integer.valueOf(pos.getY()),
+                Integer.valueOf(pos.getZ()), Integer.valueOf(train.getEntityId()),
+                Integer.valueOf(pos.getX()), Integer.valueOf(pos.getY()), Integer.valueOf(pos.getZ()));
+        return train;
     }
 
     // ------------------------------------------------------------------ 查询接口

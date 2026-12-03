@@ -220,6 +220,15 @@ public final class ModBlocks {
      */
     public static final Block TRAIN_CALL_BUTTON = new BlockTrainCallButton();
 
+    /**
+     * 「列车」物品：右键轨道直接放出一列（和轨道方块的"潜行右键"同一条路径）。
+     * <p>
+     * 它不是方块 —— 放在这里是借用本类的 {@code registerItems} 事件，
+     * 避免为了一个物品再开一套注册类。{@link #verifyRegistered()} 只检查方块，
+     * 所以它不会被误报。
+     */
+    public static final Item TRAIN_PLACER = new com.rsaudio.item.ItemTrainPlacer();
+
     /*
      * 装饰组三件：巨大管道 / 排风扇 / 巨大标志牌。
      *
@@ -359,6 +368,7 @@ public final class ModBlocks {
         registry.register(makeItemBlock(TRAIN_RAIL));
         registry.register(makeItemBlock(TRAIN_STATION));
         registry.register(makeItemBlock(TRAIN_CALL_BUTTON));
+        registry.register(TRAIN_PLACER);
         // ★ 装饰组三块全都要有物品：它们都是"玩家拿在手上摆"的装饰件。
         //   （对照：电梯轿厢 / 防爆门门板 / 塔塔鲁斯舱盖格是"只有机器能生成"的，
         //     那三种故意不注册，见各自的类注释。）

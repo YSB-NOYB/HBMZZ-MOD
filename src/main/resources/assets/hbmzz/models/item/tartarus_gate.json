@@ -1,3 +1,6 @@
 {
-  "parent": "hbmzz:block/tartarus_gate"
+  "parent": "block/cube_all",
+  "textures": {
+    "all": "hbmzz:blocks/tartarus_gate_item"
+  }
 }

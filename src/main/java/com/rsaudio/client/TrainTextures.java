@@ -34,4 +34,12 @@ public final class TrainTextures {
     public static final String BOGIE = "rsaudio:blocks/train_bogie";
     /** 车门（开合时单独画的那两片） */
     public static final String DOOR = "rsaudio:blocks/train_door";
+    /** 车底 / 走行部 / 门框 / 车顶设备的通用钢板 */
+    public static final String METAL = "rsaudio:blocks/train_metal";
+    /** 车窗玻璃（侧窗、尾灯、腰灯都从它取色） */
+    public static final String WINDOW = "rsaudio:blocks/train_window";
+    /** 车厢内壁贴面（浅色板 + 深色下裙） */
+    public static final String INTERIOR = "rsaudio:blocks/train_interior";
+    /** 车厢内墙上的控制终端屏幕 */
+    public static final String TERMINAL = "rsaudio:blocks/train_terminal";
 }

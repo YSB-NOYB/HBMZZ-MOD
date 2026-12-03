@@ -788,6 +788,7 @@ train.fail.door_jammed=Doors jammed (someone in the doorway)
 train.fail.no_car=No carriages coupled - cannot carry anyone
 #   Spawning a train (sneak + right-click a rail)
 chat.rsaudio.train.spawned=Train placed - right-click to board; sneak + right-click for status
+chat.rsaudio.train.boarded=On board - right-click the terminal on the wall to call stations or play music; use "Get off" in the terminal to leave
 chat.rsaudio.train.already_here=This stretch of track already has a train (move the existing one first)
 chat.rsaudio.train.removed=Train removed (rails and stations are kept)
 chat.rsaudio.train.gone=The train vanished from the world - the game log records why (search for the line containing the train removal)
@@ -795,6 +796,12 @@ chat.rsaudio.train.gone=The train vanished from the world - the game log records
 #   Not optional polish: without this key the UI shows the raw key
 #   entity.rsaudio.train.name.
 entity.rsaudio.train.name=Train
+
+item.rsaudio.train_placer.name=Train
+tooltip.rsaudio.train_placer.1=Right-click a rail to release a train (no sneaking needed)
+tooltip.rsaudio.train_placer.2=The train loops along the line; a closed loop runs forever, a straight line turns around at the ends
+tooltip.rsaudio.train_placer.3=To board, wait for the doors to open and simply walk into a carriage; right-click the terminal on the wall to call stations and play music
+chat.rsaudio.train.placer_need_rail=Right-click a rail (this item releases trains)
 
 # ---------------------------------------------------------------- Station call button / on-board terminal
 tile.rsaudio.train_call_button.name=Station Call Button

@@ -788,12 +788,19 @@ train.fail.door_jammed=车门卡住了（门口有人）
 train.fail.no_car=没挂车厢，载不了人
 #   放车（潜行右键轨道）
 chat.rsaudio.train.spawned=列车已就位 —— 右键上车；潜行右键可以看车况
+chat.rsaudio.train.boarded=已上车 —— 右键车厢内墙上的终端，可以叫站、放音乐；下车点终端里的「下车」
 chat.rsaudio.train.already_here=这段轨道上已经有一列车了（先把那一列开走或移走）
 chat.rsaudio.train.removed=车头已拆除（轨道和站台都留着）
 chat.rsaudio.train.gone=车头从这个世界上消失了 —— 游戏日志里有成因（搜「车头消失」那一行）
 #   实体显示名。F3 的实体列表、聊天的"XX 死了"、名字标签都用它。
 #   ★ 不是可选装饰：没有这个键，界面上显示的是原始键名 entity.rsaudio.train.name。
 entity.rsaudio.train.name=列车
+
+item.rsaudio.train_placer.name=列车
+tooltip.rsaudio.train_placer.1=右键轨道，直接放出一列车（不用潜行）
+tooltip.rsaudio.train_placer.2=放出来的车会沿这条线自动循环；铺成环线就是环线运行，铺成直线就到头折返
+tooltip.rsaudio.train_placer.3=上车：等车门打开后直接走进车厢；右键车厢内墙上的终端可以叫站与放音乐
+chat.rsaudio.train.placer_need_rail=请右键轨道（手里这个物品是放列车用的）
 
 # ---------------------------------------------------------------- 站台呼叫按钮 / 车厢控制终端
 tile.rsaudio.train_call_button.name=站台呼叫按钮

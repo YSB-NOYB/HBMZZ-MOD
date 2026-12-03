@@ -115,7 +115,7 @@ public class PacketTrainAction implements IMessage {
                             train.sendTerminalData(player);
                             break;
                         case ACT_DISMOUNT:
-                            train.dismountPlayer(player);
+                            train.leaveTrain(player);
                             break;
                         case ACT_MUSIC:
                             train.setMusic(message.soundName, message.loop, message.reasim);

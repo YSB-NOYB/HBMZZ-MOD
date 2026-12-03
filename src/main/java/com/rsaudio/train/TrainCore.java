@@ -174,6 +174,15 @@ public final class TrainCore {
 
     /** 编组：车厢数（不含车头） */
     private int cars;
+
+    /**
+     * 这条线是不是倒挂式单轨。由 MC 层扫描完世界后灌进来（{@link #setHanging}）。
+     * <p>
+     * ★ 只记一个布尔量，不逐格记：一列车只能整条线同一种安装方式。
+     * 落地轨和倒挂轨在方块层就<b>互不连接</b>（见 {@code BlockTrainRail.connectsTo}），
+     * 所以一张能跑通的轨道图里不可能混着两种。
+     */
+    private boolean hanging;
     /** 车上现有乘客数 */
     private int passengers;
 
@@ -331,6 +340,24 @@ public final class TrainCore {
     /** 测试 / 调试用：车头当前所在轨道的下标 */
     public int debugCellIndex() {
         return node;
+    }
+
+    /** MC 层扫描完世界后告诉内核：这条线是落地还是倒挂 */
+    public void setHanging(boolean value) {
+        this.hanging = value;
+    }
+
+    public boolean isHanging() {
+        return hanging;
+    }
+
+    /**
+     * 车头原点相对轨格底面的高度偏移。落地 = 走行面；倒挂 = 梁下沿再减去车高。
+     */
+    private double rideOffset() {
+        return hanging
+                ? TrainSpec.HANG_BEAM_BOTTOM - TrainSpec.carRoofOffset()
+                : TrainSpec.RAIL_RIDE_HEIGHT;
     }
 
     /** 测试 / 调试用：某个下标的轨道格坐标，"x,y,z"；没有则 "n/a" */
@@ -833,7 +860,9 @@ public final class TrainCore {
             int[][] cands = {
                     {0, -1, 0}, {0, 0, 0},
                     {1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1},
-                    {0, -2, 0},
+                    // ★ 倒挂线的月台在车底板高度，离轨道方块大约 3 格：
+                    //   不把 {0,-3,0} 收进来，倒挂线的站台会全部"贴不到轨道"。
+                    {0, -2, 0}, {0, -3, 0},
                     {1, -1, 0}, {-1, -1, 0}, {0, -1, 1}, {0, -1, -1},
             };
             for (int[] c : cands) {
@@ -1964,9 +1993,9 @@ public final class TrainCore {
         int b = heading > 0 ? a.next : a.prev;
         Rail nb = railAt(b);
         if (nb == null) {
-            return a.y + TrainSpec.RAIL_RIDE_HEIGHT;
+            return a.y + rideOffset();
         }
-        return a.y + TrainSpec.RAIL_RIDE_HEIGHT + (nb.y - a.y) * t;
+        return a.y + rideOffset() + (nb.y - a.y) * t;
     }
 
     public double worldZ() {
@@ -2244,6 +2273,8 @@ public final class TrainCore {
         // 站台呼叫请求：+1 存，0 表示"没有请求"。
         // ★ 这一格在旧存档里恒为 0 —— 正好就是"没有请求"，所以不需要升 SAVE_VERSION。
         s[TrainSpec.SLOT_REQUEST] = request + 1;
+        // 36：倒挂。旧存档这一格是 0（落地），天然兼容。
+        s[TrainSpec.SLOT_HANGING] = hanging ? 1 : 0;
         return s;
     }
 
@@ -2284,6 +2315,7 @@ public final class TrainCore {
         doorTimer = Math.max(0, s[25]);
         // ★ 读档时 route 还没重建（轨道/站台是世界的状态，下一 tick 才扫），
         //   所以这里只做一个"不越界"的夹取；真正的合法性由 requestStation 再验一次。
+        hanging = s[TrainSpec.SLOT_HANGING] != 0;
         int req = s[TrainSpec.SLOT_REQUEST] - 1;
         request = (req >= 0 && route.size() > 0 && req < route.size()) ? req : -1;
         // 位置一律夹在合法区间，且绝不放 NaN 出去

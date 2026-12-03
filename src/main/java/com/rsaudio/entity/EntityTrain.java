@@ -115,7 +115,7 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
     private static final int[][] STATION_SLOT_OFFSETS = {
             {0, 1, 0}, {0, 0, 0},
             {-1, 0, 0}, {1, 0, 0}, {0, 0, -1}, {0, 0, 1},
-            {0, 2, 0},
+            {0, 2, 0}, {0, 3, 0},
             {-1, 1, 0}, {1, 1, 0}, {0, 1, -1}, {0, 1, 1},
     };
 
@@ -212,6 +212,9 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
     /** 这次扫描有没有发现任何变化 */
     private boolean scanDirty = true;
 
+    /** 混挂提示只打一次（每次扫描都打会刷屏） */
+    private boolean mixedMountWarned;
+
     public EntityTrain(World worldIn) {
         super(worldIn);
         // 碰撞箱跟车厢几何对齐（渲染是 CAR_W 宽、CAR_Y0+CAR_H 高）——
@@ -267,49 +270,189 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
         core.tick();
         applyCorePosition();
         flushEvents();
-        maybeBoardWalkIns();
+        carryWalkers();
         syncToClients();
     }
 
     /**
-     * 走进车厢就上车。
+     * 把车厢里的人<b>带着走</b>，并且像墙一样挡住他们。
+     *
+     * <h3>★ 为什么不再骑马一样"骑"上去</h3>
+     * 之前的做法是 {@code startRiding}，人被钉在座位上、镜头跟着实体 ——
+     * 玩家的体感是"我骑在一团空气上"，因为车厢没有碰撞、也走不进去。
+     * 现在改成"移动的房间"：玩家自己走进车厢，服务端每 tick 做两件事：
+     * <ol>
+     *   <li><b>搬到车上</b>：把车这一 tick 的位移（和转角）原样加到玩家坐标上；</li>
+     *   <li><b>挡住墙</b>：把玩家的车厢局部坐标夹在内壁以内（地板也钉在车底板上），
+     *       除非他正站在<b>开着的车门</b>那一段 —— 那时候放行，让他走出去。</li>
+     * </ol>
+     * 于是"走进去 / 在车里走动 / 从车门走出去"都是真的在走，不是在骑。
      * <p>
-     * "玩家可直接走入车厢内部"这条要求的落点：车厢是纯渲染的，没有自己的碰撞箱，
-     * 所以服务端只能靠几何判据 —— 玩家的脚落在某节车厢内部（{@link #isInsideCabin}）
-     * 且车门开着，就把他挂到这辆车上（和右键上车走的是同一条
-     * {@code startRiding}）。
+     * ★ 只处理<b>上一 tick 在车厢里</b>的人：车开过去时站在轨道边的玩家不会被吸进来，
+     * 也不会被莫名其妙地搬一段。
      * <p>
-     * ★ 只在 {@code core.doorOpen()} 时判：车在跑、门关着的时候玩家不可能"走进来"，
-     * 否则站在轨道旁边的月台上就会被路过的车吸走。
-     * <p>
-     * ★ 和右键上车一样，把人数记进 {@code setWaiting}：内核的乘客数是
-     * "这一趟要装多少人"的口径，不是"现在实体里坐着几个"，两边分别计数会打架。
+     * ★ 必须用 {@code setPositionAndUpdate}：玩家位置是客户端权威的，
+     * 直接改服务端坐标不会同步回客户端，客户端下一帧就把它抹掉了（表现为"车开走了，人留在原地"）。
      */
-    private void maybeBoardWalkIns() {
-        if (!core.doorOpen() || core.passengers() >= core.capacity()) {
+    private void carryWalkers() {
+        if (world.isRemote || world.playerEntities.isEmpty()) {
             return;
         }
-        int boarded = 0;
+        double dx = posX - prevPosX;
+        double dy = posY - prevPosY;
+        double dz = posZ - prevPosZ;
+        float dyaw = rotationYaw - prevRotationYaw;
+        boolean moved = dx * dx + dy * dy + dz * dz > 1.0e-10D || Math.abs(dyaw) > 1.0e-4F;
         for (EntityPlayer player : world.playerEntities) {
-            if (player.getRidingEntity() != null || player.isSpectator() || player.isDead) {
+            if (player.isDead || player.isSpectator() || player.getRidingEntity() != null) {
                 continue;
             }
-            if (core.passengers() + boarded >= core.capacity()) {
-                break;
-            }
-            if (!isInsideCabin(player)) {
+            // 用"上一 tick 的姿态"判他刚才在不在车里
+            double[] before = cabinLocal(player.posX, player.posY, player.posZ, true);
+            if (before == null) {
+                // ★ 不在车里、但身体插进了车体：推出去。
+                //   不做这件事的话，从外面可以直接穿过车壳走进来 ——
+                //   玩家对这台车的评价就是"明明就是空气"。
+                pushOutOfSolid(player);
                 continue;
             }
-            if (player.startRiding(this)) {
-                core.setWaiting(core.getWaiting() + 1);
-                boarded++;
-                // 上车提示：这是玩家第一次知道"车厢里有终端"的地方。
-                // 不提示的话，绝大多数人坐进来只会看着窗外，不会想到右键。
-                player.sendStatusMessage(new TextComponentString(
-                        I18n.translateToLocal("chat.rsaudio.train.boarded")), true);
+            double nx = player.posX + dx;
+            double ny = player.posY + dy;
+            double nz = player.posZ + dz;
+            double[] after = cabinLocal(nx, ny, nz, false);
+            if (after == null) {
+                // 已经跨出车厢（从开着的门走出去）：放行，不再搬
+                if (moved) {
+                    player.setPositionAndUpdate(nx, player.posY + dy, nz);
+                }
+                continue;
+            }
+            int car = (int) after[3];
+            double innerW = TrainSpec.CAR_W * 0.5D - 0.30D;
+            double innerL = TrainSpec.CAR_LEN * 0.5D - 0.30D;
+            double center = -car * TrainSpec.CELLS_PER_CAR;
+            // 门开着、人正在门洞那一段：不夹，让他能走出去
+            boolean atDoor = core.doorOpen()
+                    && Math.abs(after[2] - center) <= DOOR_LEN * 0.5D + 0.10D
+                    && Math.abs(after[0]) >= innerW - 0.02D;
+            double lx = after[0];
+            double lz = after[2];
+            if (!atDoor) {
+                lx = clamp(lx, -innerW, innerW);
+                lz = clamp(lz, center - innerL, center + innerL);
+            }
+            double rad = Math.toRadians(rotationYaw);
+            double cos = Math.cos(rad);
+            double sin = Math.sin(rad);
+            double wx = posX + lx * cos - lz * sin;
+            double wz = posZ + lx * sin + lz * cos;
+            double wy = posY + TrainSpec.CAR_FLOOR_Y;
+            if (Math.abs(wx - player.posX) > 1.0e-4D
+                    || Math.abs(wy - player.posY) > 1.0e-4D
+                    || Math.abs(wz - player.posZ) > 1.0e-4D) {
+                player.setPositionAndUpdate(wx, wy, wz);
             }
         }
     }
+
+    /**
+     * 把"插进车壳里"的玩家推到车外（只推横向，不抬高）。
+     * <p>
+     * ★ 车门开着、而且人正对着门洞时<b>不推</b>：那是在正常上下车。
+     */
+    private void pushOutOfSolid(EntityPlayer player) {
+        double[] hit = solidLocal(player.posX, player.posY, player.posZ);
+        if (hit == null) {
+            return;
+        }
+        int car = (int) hit[3];
+        double center = -car * TrainSpec.CELLS_PER_CAR;
+        boolean atDoor = core.doorOpen()
+                && Math.abs(hit[2] - center) <= DOOR_LEN * 0.5D + 0.10D;
+        if (atDoor) {
+            return;
+        }
+        double sign = hit[0] >= 0.0D ? 1.0D : -1.0D;
+        double lx = sign * (TrainSpec.CAR_W * 0.5D + 0.45D);
+        double rad = Math.toRadians(rotationYaw);
+        double cos = Math.cos(rad);
+        double sin = Math.sin(rad);
+        double wx = posX + lx * cos - hit[2] * sin;
+        double wz = posZ + lx * sin + hit[2] * cos;
+        double wy = Math.max(player.posY, posY + TrainSpec.CAR_FLOOR_Y);
+        player.setPositionAndUpdate(wx, wy, wz);
+    }
+
+    /** 世界坐标在不在车壳（外轮廓）里，返回 {lx,ly,lz,car}；不在返回 null */
+    private double[] solidLocal(double wx, double wy, double wz) {
+        double dx = wx - posX;
+        double dz = wz - posZ;
+        double rad = Math.toRadians(rotationYaw);
+        double cos = Math.cos(rad);
+        double sin = Math.sin(rad);
+        double lx = dx * cos + dz * sin;
+        double lz = -dx * sin + dz * cos;
+        double floor = posY + TrainSpec.CAR_FLOOR_Y;
+        double top = posY + TrainSpec.CAR_Y0 + TrainSpec.CAR_H;
+        if (wy < floor - 0.3D || wy > top + 0.2D) {
+            return null;
+        }
+        int cars = core.cars();
+        double halfW = TrainSpec.CAR_W * 0.5D;
+        double halfL = TrainSpec.CAR_LEN * 0.5D;
+        for (int i = 1; i <= cars; i++) {
+            double center = -i * TrainSpec.CELLS_PER_CAR;
+            if (Math.abs(lx) <= halfW && Math.abs(lz - center) <= halfL) {
+                return new double[] { lx, wy - posY, lz, i };
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 世界坐标 -> 车厢局部坐标。不在任何一节车厢的<b>内部</b>就返回 null。
+     * <p>
+     * 返回 {@code {lx, ly(相对车头原点的 y), lz, 车厢序号(1 起)}}。
+     *
+     * @param previous true = 用上一 tick 的位置/朝向判断（"他刚才在不在车里"）
+     */
+    private double[] cabinLocal(double wx, double wy, double wz, boolean previous) {
+        double baseX = previous ? prevPosX : posX;
+        double baseY = previous ? prevPosY : posY;
+        double baseZ = previous ? prevPosZ : posZ;
+        float yaw = previous ? prevRotationYaw : rotationYaw;
+        double dx = wx - baseX;
+        double dz = wz - baseZ;
+        double rad = Math.toRadians(yaw);
+        double cos = Math.cos(rad);
+        double sin = Math.sin(rad);
+        double lx = dx * cos + dz * sin;
+        double lz = -dx * sin + dz * cos;
+        double floor = baseY + TrainSpec.CAR_FLOOR_Y;
+        double top = baseY + TrainSpec.CAR_Y0 + TrainSpec.CAR_H;
+        if (wy < floor - 0.80D || wy > top) {
+            return null;
+        }
+        int cars = core.cars();
+        // 判定范围比车体略宽一点：站在门洞边缘（半个身子在外面）也算"在车上"，
+        // 否则跨门槛那一 tick 会掉出去。
+        double halfW = TrainSpec.CAR_W * 0.5D + 0.15D;
+        double halfL = TrainSpec.CAR_LEN * 0.5D + 0.15D;
+        for (int i = 1; i <= cars; i++) {
+            double center = -i * TrainSpec.CELLS_PER_CAR;
+            if (Math.abs(lx) <= halfW && Math.abs(lz - center) <= halfL) {
+                return new double[] { lx, wy - baseY, lz, i };
+            }
+        }
+        return null;
+    }
+
+    private static double clamp(double v, double lo, double hi) {
+        return v < lo ? lo : (v > hi ? hi : v);
+    }
+
+    /** 门的半宽（渲染层 DOOR_LEN/2，判定走出来时用的是同一个宽度） */
+    private static final double DOOR_LEN = 1.30D;
 
     /** 定期重扫世界（见类注释里"为什么整份重扫"） */
     private void tickScanTimer() {
@@ -350,6 +493,23 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
         //   玩家拿着它根本不知道该去动哪一格 —— 于是结论就是"轨道长了也不能用"。
         //   这里替他把"补哪一格"算出来。
         reportTerminusGaps(seenRails);
+
+        // ★ 安装方式先灌给内核：worldY 每 tick 都要用它。
+        //   混挂（同一张图里既有落地又有倒挂）在方块层就接不上，
+        //   所以这里按"是不是全都倒挂"取，出现混挂只可能是一条图被拼坏了 —— 打一条 warn。
+        boolean allHanging = !seenRails.isEmpty();
+        boolean anyHanging = false;
+        for (RailRec r : seenRails.values()) {
+            boolean h = (r.code & 0x200) != 0;
+            allHanging &= h;
+            anyHanging |= h;
+        }
+        if (anyHanging && !allHanging && !mixedMountWarned) {
+            mixedMountWarned = true;
+            RsAudio.warn("[列车] 这条线同时有落地轨和倒挂轨 @ 车头 %s —— "
+                    + "两种梁互不连接，请把其中一段改掉", where());
+        }
+        core.setHanging(allHanging);
 
         boolean railsChanged = railsDiffer(seenRails);
         if (railsChanged) {
@@ -516,7 +676,11 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
         int dir = TrainSpec.dirFromShape(BlockTrainRail.shapeOf(
                 st.getBlock().getActualState(st, world, p)));
         boolean slope = isSlope(x, y, z);
-        return new RailRec(x, y, z, (dir & 0xFF) | (slope ? 0x100 : 0));
+        // 0x200 = 倒挂。★ 必须进 code：它参与 railsDiffer 的比对，
+        // 玩家把一段落地轨改成倒挂（或反过来）时才会触发重建。
+        boolean hanging = BlockTrainRail.hangingOf(
+                st.getBlock().getActualState(st, world, p));
+        return new RailRec(x, y, z, (dir & 0xFF) | (slope ? 0x100 : 0) | (hanging ? 0x200 : 0));
     }
 
     /** 上一次扫到的站台（轨道图重建时要拿它重挂一次） */
@@ -841,11 +1005,15 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
     // ================================================================ 交互
 
     /**
-     * 右键 = 上车 / 下车。
+     * 右键 = 打开车厢里的控制终端（人已经在车厢里时）。
+     *
+     * <h3>★ 不再"右键上车"</h3>
+     * 火车不是马。上车的方式是<b>等车门开了，直接走进车厢</b> ——
+     * 服务端每 tick 会把车里的人跟着车一起搬（{@link #carryWalkers}），
+     * 也会像墙一样把人夹在内壁之间。站到车厢里再右键，才是在操作这台车的终端。
      * <p>
-     * ★ 前提是内核认为"门是开的"（{@code core.doorOpen()}）。这不是刁难玩家 ——
-     * 它就是列车这个玩法的核心约束：你得等车停稳、门开了才能上。
-     * 门关着的时候右键会明确告诉玩家"现在上不去"，而不是默默失败。
+     * 人不在车里时右键只会给一句提示（"先走进车厢" / "车门还没开"），
+     * 而不是把人吸到座位上 —— 那正是玩家说的"骑在一团空气上"。
      */
     @Override
     public boolean processInitialInteract(EntityPlayer player, EnumHand hand) {
@@ -857,35 +1025,18 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
             player.sendStatusMessage(new TextComponentString(describe()), true);
             return true;
         }
-        if (player.getRidingEntity() == this) {
-            // ★ 已经在车上：右键 = 打开贴在车厢墙上的控制终端。
-            //   下车改由终端里的「下车」按钮 —— 之前"右键就下车"和"右键开终端"
-            //   是同一个手势，只能留一个（潜行右键仍然是看车况）。
+        if (isInsideCabin(player)) {
             sendTerminalData(player);
             return true;
         }
         if (!core.doorOpen()) {
             player.sendStatusMessage(new TextComponentString(
-                    I18n.translateToLocalFormatted("chat.rsaudio.train.door_closed",
+                    I18n.translateToLocalFormatted("chat.rsaudio.train.door_closed_board",
                             I18n.translateToLocal(phaseKey(core.getPhase())))), true);
             return true;
         }
-        if (core.passengers() >= core.capacity()) {
-            player.sendStatusMessage(new TextComponentString(
-                    I18n.translateToLocal("chat.rsaudio.train.full")), true);
-            return true;
-        }
-        if (!core.isLoop() && core.getFail() != TrainSpec.FAIL_NONE
-                && TrainCore.isFatal(core.getFail())) {
-            player.sendStatusMessage(new TextComponentString(
-                    I18n.translateToLocalFormatted("chat.rsaudio.train.fail",
-                            I18n.translateToLocal(failKey(core.getFail())),
-                            core.getFailDetail())), true);
-            return true;
-        }
-        // 上车
-        player.startRiding(this);
-        core.setWaiting(core.getWaiting() + 1);
+        player.sendStatusMessage(new TextComponentString(
+                I18n.translateToLocal("chat.rsaudio.train.walk_in")), true);
         return true;
     }
 
@@ -955,8 +1106,7 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
      * 骑乘只是它成功之后的状态。
      */
     public boolean isPlayerAboard(EntityPlayer player) {
-        return player != null && !player.isDead
-                && (player.getRidingEntity() == this || isInsideCabin(player));
+        return player != null && !player.isDead && isInsideCabin(player);
     }
 
     /**
@@ -976,7 +1126,7 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
         }
         PacketHandler.INSTANCE.sendTo(new PacketTrainTerminal(getEntityId(), names,
                 core.getRequestedStation(), musicName, musicLoop, musicReasim,
-                core.passengers(), core.capacity(), core.getPhase(), core.getFail(),
+                aboardCount(), core.capacity(), core.getPhase(), core.getFail(),
                 core.getSpeed()), (EntityPlayerMP) player);
         // ★ 终端打开必须留一行日志：它走的是网络包，不是方块右键，
         //   失败时（比如没上车）客户端只会"什么都没发生"，日志里必须看得出
@@ -1008,6 +1158,17 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
                         this.posX, this.posY, this.posZ, 160.0D));
     }
 
+    /** 现在真站在车厢里的玩家数（不是内核的"计划载客数"） */
+    public int aboardCount() {
+        int n = 0;
+        for (EntityPlayer p : world.playerEntities) {
+            if (!p.isDead && isInsideCabin(p)) {
+                n++;
+            }
+        }
+        return n;
+    }
+
     public String getMusicName() {
         return musicName;
     }
@@ -1021,26 +1182,26 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
     }
 
     /**
-     * 把乘客放下去，落点选车厢两侧"站得下人"的那一边。
+     * 把车里的人从<b>车门那一侧</b>放到车外（终端上的「下车」按钮）。
      * <p>
-     * ★ 不能直接 {@code dismountRidingEntity()} 了事：乘客的坐标是座位（车厢内部），
-     * 而车厢地板只是渲染出来的 —— 人一落地就掉到轨道上，看起来像"穿地板"。
-     * 这里先在两侧各找一个实心地面 + 两格净空的落点，再把人放过去。
-     * 两侧都站不下（比如车贴着墙）就退回原版的下车行为。
+     * ★ 他不"骑"在车上，所以没有 dismount 这回事：直接找一个车门外、
+     * 站得下人（脚下实心、头部两格空气）的位置放过去。
+     * 两个方向都找不到位置（车贴着墙）就原地不动 —— 总比夹进墙里好。
      */
-    public void dismountPlayer(EntityPlayer player) {
+    public void leaveTrain(EntityPlayer player) {
         if (player == null || world.isRemote) {
             return;
         }
+        double[] loc = cabinLocal(player.posX, player.posY, player.posZ, false);
+        if (loc == null) {
+            return;
+        }
+        int car = (int) loc[3];
         double yawRad = Math.toRadians(this.rotationYaw);
         double cos = Math.cos(yawRad);
         double sin = Math.sin(yawRad);
-        // 第一节点车厢（门）的门中心在局部 z = -CELLS_PER_CAR
-        double doorZ = -TrainSpec.CELLS_PER_CAR;
+        double doorZ = -car * TrainSpec.CELLS_PER_CAR;
         double out = TrainSpec.CAR_W * 0.5D + 1.0D;
-        if (player.getRidingEntity() == this) {
-            player.dismountRidingEntity();
-        }
         for (int sign = 1; sign >= -1; sign -= 2) {
             double lx = sign * out;
             double wx = this.posX + lx * cos - doorZ * sin;
@@ -1048,8 +1209,6 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
             int bx = (int) Math.floor(wx);
             int bz = (int) Math.floor(wz);
             int by = (int) Math.floor(this.posY + TrainSpec.CAR_FLOOR_Y);
-            // ★ 竖直方向要扫一小段：月台顶面通常比车厢地板高一格（0.9375），
-            //   只试"和地板同高"那一层会落在月台方块内部，人就被留在车里。
             for (int dy = 0; dy <= 2; dy++) {
                 BlockPos feet = new BlockPos(bx, by + dy, bz);
                 if (!world.isAirBlock(feet) || !world.isAirBlock(feet.up())) {
@@ -1090,7 +1249,7 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
     public String describe() {
         StringBuilder sb = new StringBuilder();
         sb.append(I18n.translateToLocalFormatted("chat.rsaudio.train.status",
-                core.cars(), core.passengers(), core.capacity()));
+                core.cars(), aboardCount(), core.capacity()));
         sb.append(" · ").append(I18n.translateToLocal(phaseKey(core.getPhase())));
         sb.append(String.format(java.util.Locale.ROOT, " · %.2f 格/刻", core.getSpeed()));
         if (core.getFail() != TrainSpec.FAIL_NONE) {
@@ -1247,6 +1406,13 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
                         + "（只有玩家能拆车，机器不吃环境伤害）",
                         source.getDamageType(), Float.valueOf(amount), where());
             }
+            return false;
+        }
+        // ★ 必须潜行 + 左键才拆：2026-12 实测玩家随手左键想"看看这是什么"，
+        //   整列车当场没了（日志里只有"车头被玩家拆除"），体感就是"车是空气"。
+        if (!attacker.isSneaking()) {
+            attacker.sendStatusMessage(new TextComponentString(
+                    I18n.translateToLocal("chat.rsaudio.train.remove_hint")), true);
             return false;
         }
         removalReason = "被玩家 " + attacker.getName() + " 拆除";

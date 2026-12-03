@@ -744,11 +744,12 @@ gui.rsaudio.tartarus.done=Done
 #     must be spelled out -- otherwise players hunt for a "make it a curve" switch, which we
 #     deliberately did not add because it would inevitably disagree with the real shape once
 #     one cell is broken.
-tile.rsaudio.train_rail.name=Train Rail
-tooltip.rsaudio.train_rail.1=A rail you just lay on the ground; straight runs, curves and slopes are all inferred from neighbours, no shape to pick
-tooltip.rsaudio.train_rail.2=Just keep laying it: join the two ends for a loop, or lay a straight line (the train turns around at the end)
-tooltip.rsaudio.train_rail.3=Only 1/8 of a block tall, so it will not step you up
-tooltip.rsaudio.train_rail.4=Sneak + right-click the rail to release a train (empty hand or not, both work; refused if one is within 4 blocks)
+tile.rsaudio.train_rail.name=Monorail
+tooltip.rsaudio.train_rail.1=A monorail beam: lay it cell by cell; straights, curves and slopes are inferred from neighbours
+tooltip.rsaudio.train_rail.2=Place against a ceiling's underside to hang it - the train runs underneath. On the floor the wheels ride on top
+tooltip.rsaudio.train_rail.3=The beam is only 6/16 tall (the hanging one occupies the upper half), so it does not block walking
+tooltip.rsaudio.train_rail.4=Sneak + right-click the rail to release a train, or use the Train item on it
+tooltip.rsaudio.train_rail.5=Floor rails and hanging rails do not connect: one line must use a single mounting style
 tile.rsaudio.train_station.name=Train Station
 tooltip.rsaudio.train_station.1=Lay it out cell by cell on a 3x3 for one station; the train stops here, opens the doors and waits for passengers
 tooltip.rsaudio.train_station.2=Bare right-click to see its name, dwell time and anchor; sneak + right-click with a wooden axe to rename it and set the dwell
@@ -788,6 +789,9 @@ train.fail.door_jammed=Doors jammed (someone in the doorway)
 train.fail.no_car=No carriages coupled - cannot carry anyone
 #   Spawning a train (sneak + right-click a rail)
 chat.rsaudio.train.spawned=Train placed - right-click to board; sneak + right-click for status
+chat.rsaudio.train.door_closed_board=The doors are not open yet (%s) - wait for the train to stop and the doors to slide open
+chat.rsaudio.train.walk_in=Just walk into the carriage while the doors are open; then right-click the terminal on the wall
+chat.rsaudio.train.remove_hint=Sneak + left-click to remove a train (a plain left-click only warns)
 chat.rsaudio.train.boarded=On board - right-click the terminal on the wall to call stations or play music; use "Get off" in the terminal to leave
 chat.rsaudio.train.already_here=This stretch of track already has a train (move the existing one first)
 chat.rsaudio.train.removed=Train removed (rails and stations are kept)

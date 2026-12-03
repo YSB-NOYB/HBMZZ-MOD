@@ -744,11 +744,12 @@ gui.rsaudio.tartarus.done=完成
 #   ★ 名字和 tooltip 都是玩家第一眼要读到的东西。"形状由邻居自动决定"这句必须写出来 ——
 #     否则玩家会去找"怎么变成弯轨"的开关（我们刻意没做那个开关，因为它必然和
 #     拆一格之后的实际形状对不上）。
-tile.rsaudio.train_rail.name=列车轨道
-tooltip.rsaudio.train_rail.1=铺在地上就能跑车的轨道；直行、转弯、上坡全靠邻居自动判断，不用手动选形状
-tooltip.rsaudio.train_rail.2=只管一路铺下去：尽头接回头就是环线，铺成一条直线也行（车到终点会自己倒回来）
-tooltip.rsaudio.train_rail.3=轨道只有 1/8 格高，走上去不会把你垫起来
-tooltip.rsaudio.train_rail.4=潜行 + 右键轨道：放出一列车（空手、手里拿着东西都行；附近 4 格已有车会被拒绝）
+tile.rsaudio.train_rail.name=列车单轨
+tooltip.rsaudio.train_rail.1=单轨梁：一段段铺，直行/转弯/上坡全靠邻居自动判断，不用选形状
+tooltip.rsaudio.train_rail.2=贴天花板底面放 = 倒挂式单轨，车会挂在梁下面跑；贴地面放 = 落地式，车轮压在梁上
+tooltip.rsaudio.train_rail.3=梁只有 6/16 格高（倒挂梁占上半格），不挡人；落地轨可以直接走上去
+tooltip.rsaudio.train_rail.4=潜行 + 右键轨道放车；或者直接拿「列车」物品右键轨道
+tooltip.rsaudio.train_rail.5=落地轨和倒挂轨互不连接：一段线只能用同一种安装方式
 tile.rsaudio.train_station.name=列车站台
 tooltip.rsaudio.train_station.1=3×3 一格一块地铺出来就是一座站台；车会在这里停靠、开门、等乘客
 tooltip.rsaudio.train_station.2=空手右键看它叫什么、停多久、锚点在哪；手持木斧潜行右键可以改站名和停站时间
@@ -788,6 +789,9 @@ train.fail.door_jammed=车门卡住了（门口有人）
 train.fail.no_car=没挂车厢，载不了人
 #   放车（潜行右键轨道）
 chat.rsaudio.train.spawned=列车已就位 —— 右键上车；潜行右键可以看车况
+chat.rsaudio.train.door_closed_board=车门还没开（当前：%s）—— 等车停稳、门滑开后再走进去
+chat.rsaudio.train.walk_in=直接走进车厢就行（车门开着的时候）；进去后右键墙上的终端
+chat.rsaudio.train.remove_hint=潜行 + 左键才能拆掉列车（普通左键只是提示）
 chat.rsaudio.train.boarded=已上车 —— 右键车厢内墙上的终端，可以叫站、放音乐；下车点终端里的「下车」
 chat.rsaudio.train.already_here=这段轨道上已经有一列车了（先把那一列开走或移走）
 chat.rsaudio.train.removed=车头已拆除（轨道和站台都留着）

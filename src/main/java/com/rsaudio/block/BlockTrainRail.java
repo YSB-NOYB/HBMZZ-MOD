@@ -6,6 +6,7 @@ import com.rsaudio.entity.EntityTrain;
 import com.rsaudio.train.TrainSpec;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
+import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.properties.PropertyInteger;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
@@ -60,10 +61,26 @@ public class BlockTrainRail extends Block {
     public static final PropertyInteger SHAPE =
             PropertyInteger.create("shape", 0, TrainSpec.SHAPE_MAX);
 
-    /** 轨面高度：一格方块的底部往上 1/8 格（和原版铁轨一样的高度感） */
-    public static final float RAIL_HEIGHT = 0.125F;
-    private static final AxisAlignedBB RAIL_BB =
-            new AxisAlignedBB(0.0, 0.0, 0.0, 1.0, RAIL_HEIGHT, 1.0);
+    /**
+     * 倒挂：梁贴在天花板上，车挂在梁下面。
+     * <p>
+     * 放置时看<b>点的是哪一面</b>：点方块底面（{@code EnumFacing.DOWN}）= 倒挂，
+     * 其余情况 = 落地。这样玩家不需要拿任何工具切换，也不会"想挂天花板却挂成了地板"。
+     * <p>
+     * ★ 倒挂轨和落地轨<b>互不连接</b>（见 {@link #connectsTo}）：两种梁的走行面
+     * 高度差了一格多，接在一起列车会在接缝处瞬移，而且形状位也表达不了三维修正。
+     */
+    public static final PropertyBool HANGING = PropertyBool.create("hanging");
+
+    /** 落地梁的高度：走行面 = 6/16 格 */
+    public static final float BEAM_TOP = (float) TrainSpec.RAIL_RIDE_HEIGHT;
+    /** 倒挂梁占的高度范围（梁体在 10/16..1 格） */
+    public static final float HANG_BOTTOM = (float) TrainSpec.HANG_BEAM_BOTTOM;
+
+    private static final AxisAlignedBB BEAM_BB =
+            new AxisAlignedBB(0.0, 0.0, 0.0, 1.0, BEAM_TOP, 1.0);
+    private static final AxisAlignedBB HANG_BB =
+            new AxisAlignedBB(0.0, HANG_BOTTOM, 0.0, 1.0, 1.0, 1.0);
 
     public BlockTrainRail() {
         super(Material.IRON);
@@ -73,25 +90,40 @@ public class BlockTrainRail extends Block {
         setHardness(2.0F);
         setResistance(30.0F);
         setSoundType(net.minecraft.block.SoundType.METAL);
-        setDefaultState(this.blockState.getBaseState().withProperty(SHAPE, 0));
+        setDefaultState(this.blockState.getBaseState()
+                .withProperty(SHAPE, 0)
+                .withProperty(HANGING, Boolean.FALSE));
     }
 
     // ------------------------------------------------------------------ 状态
 
     @Override
     protected BlockStateContainer createBlockState() {
-        return new BlockStateContainer(this, SHAPE);
+        return new BlockStateContainer(this, SHAPE, HANGING);
     }
 
     /** meta 只是形状的缓存，真正的值每次渲染由 getActualState 现算 */
+    /** meta 低 4 位 = 形状，第 5 位 = 倒挂 */
     @Override
     public IBlockState getStateFromMeta(int meta) {
-        return getDefaultState().withProperty(SHAPE, meta & TrainSpec.SHAPE_MAX);
+        return getDefaultState()
+                .withProperty(SHAPE, meta & TrainSpec.SHAPE_MAX)
+                .withProperty(HANGING, (meta & 16) != 0);
     }
 
     @Override
     public int getMetaFromState(IBlockState state) {
-        return state.getValue(SHAPE) & TrainSpec.SHAPE_MAX;
+        int meta = state.getValue(SHAPE) & TrainSpec.SHAPE_MAX;
+        if (state.getValue(HANGING)) {
+            meta |= 16;
+        }
+        return meta;
+    }
+
+    /** 这一格轨道是不是倒挂的（方块层与实体扫描层共用这一条判据） */
+    public static boolean hangingOf(IBlockState state) {
+        return state != null && state.getBlock() instanceof BlockTrainRail
+                && Boolean.TRUE.equals(state.getValue(HANGING));
     }
 
     /**
@@ -158,7 +190,12 @@ public class BlockTrainRail extends Block {
      * 格子本身已经能看出它上下有东西）。
      */
     private static boolean connectsTo(IBlockAccess world, BlockPos pos, EnumFacing f) {
-        return isRail(world, pos.offset(f));
+        BlockPos n = pos.offset(f);
+        if (!isRail(world, n)) {
+            return false;
+        }
+        // ★ 落地轨和倒挂轨不互连：走行面差一格多，接上就是"车在接缝处瞬移"。
+        return hangingOf(world.getBlockState(n)) == hangingOf(world.getBlockState(pos));
     }
 
     private static boolean isRail(IBlockAccess world, BlockPos p) {
@@ -178,13 +215,13 @@ public class BlockTrainRail extends Block {
     @Override
     @SuppressWarnings("deprecation")
     public AxisAlignedBB getCollisionBoundingBox(IBlockState state, IBlockAccess worldIn, BlockPos pos) {
-        return RAIL_BB.offset(pos);
+        return (state.getValue(HANGING) ? HANG_BB : BEAM_BB).offset(pos);
     }
 
     @Override
     @SuppressWarnings("deprecation")
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-        return RAIL_BB;
+        return state.getValue(HANGING) ? HANG_BB : BEAM_BB;
     }
 
     /** 不是完整方块：不遮挡、能透光、能看见下面的东西 */
@@ -262,7 +299,9 @@ public class BlockTrainRail extends Block {
     @Override
     public IBlockState getStateForPlacement(World worldIn, BlockPos pos, EnumFacing facing, float hitX, float hitY,
                                             float hitZ, int meta, EntityLivingBase placer) {
-        return getDefaultState();
+        // ★ 点方块底面 = 倒挂。玩家搭一段天花板、拿轨道往上一贴就挂住了，
+        //   不需要额外工具或潜行键去切换"安装面"。
+        return getDefaultState().withProperty(HANGING, facing == EnumFacing.DOWN);
     }
 
     // ------------------------------------------------------------------ 放车
@@ -329,8 +368,11 @@ public class BlockTrainRail extends Block {
             return null;
         }
         EntityTrain train = new EntityTrain(world);
-        // 放在这一格轨道的中心偏上一点（轨道只有 1/8 格高）
-        train.setPosition(pos.getX() + 0.5D, pos.getY() + TrainSpec.RAIL_RIDE_HEIGHT,
+        // ★ 高度按这一格的安装方式算：落地 = 走行面；倒挂 = 梁下沿往下让出车高。
+        //   这里必须和 {@code TrainCore.worldY()} 用同一个函数（TrainSpec.rideY），
+        //   否则车放下去的瞬间会被内核拽一下。
+        boolean hanging = hangingOf(world.getBlockState(pos));
+        train.setPosition(pos.getX() + 0.5D, TrainSpec.rideY(pos.getY(), hanging),
                 pos.getZ() + 0.5D);
         world.spawnEntity(train);
         // ★ 内核要先把世界读进去才知道自己踩在哪条线上，所以造出来立刻重扫一次。

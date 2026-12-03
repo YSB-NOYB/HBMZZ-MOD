@@ -101,10 +101,12 @@ public final class TrainSpec {
      * 而方块层"把车放在这一格"时也要用同一个高度 —— 两边各写一个数字的话，
      * 车会在落到轨道的瞬间跳一下（放下去是 0.2，下一 tick 内核把它拽到 0.0625）。
      * <p>
-     * 取 1/16 格：轨面本身是 1/8 格高（{@code BlockTrainRail.RAIL_HEIGHT}），
-     * 车头贴在轨面上方一点点，视觉上"压在轨上"而不是"悬在轨上"。
+     * ★ 2026-12 改成单轨之后，走行面抬到了 6/16 格（0.375）——单轨梁要有真实的
+     * 翼缘与腹板厚度，1/16 的薄板撑不起"单轨"的样子。同时 {@link #CAR_Y0}
+     * 相应减掉 0.3125，车底板依然和月台面（0.9375）齐平：
+     * {@code 0.375 + 0.5625 = 0.9375}。
      */
-    public static final double RAIL_RIDE_HEIGHT = 0.0625D;
+    public static final double RAIL_RIDE_HEIGHT = 0.375D;
 
     // ------------------------------------------------------------ 轨道方块的形状
     /** 轨道的形状属性用 4 个 bit 表示四个方向有没有接上 */
@@ -116,16 +118,21 @@ public final class TrainSpec {
     public static final int SHAPE_MAX = 15;
 
     // ------------------------------------------------------------ 乘客与车厢规格
-    /** 车厢能坐的人数（不含司机位） */
-    public static final int SEATS_PER_CAR = 4;
+    /**
+     * 车厢能坐的人数（不含司机位）。
+     * <p>
+     * ★ 2026-12 从 4 提到 8：这是"设施通勤"而不是观光小火车 —— 一座园区几十号人，
+     * 一列只装 24 个（4×6）等于每趟都要排队。现在一列 3 节 = 48 个座位 + 24 个站位。
+     */
+    public static final int SEATS_PER_CAR = 8;
     /** 一节车厢能站的人数（超载区） */
-    public static final int STANDING_PER_CAR = 2;
+    public static final int STANDING_PER_CAR = 8;
     /** 一节车厢的总容量 = 座位 + 站位 */
     public static final int CAPACITY_PER_CAR = SEATS_PER_CAR + STANDING_PER_CAR;
     /** 车头（自己也算一节车厢的位置，但装不下人 —— 驾驶室） */
     public static final int HEAD_CAPACITY = 0;
     /** 编组最多能挂几节车厢（不含车头） */
-    public static final int MAX_CARS = 6;
+    public static final int MAX_CARS = 8;
     /**
      * 编组的<b>硬</b>下限：车头自己单独也算一个合法编组。
      * <p>
@@ -147,7 +154,7 @@ public final class TrainSpec {
     public static final int USABLE_CARS = 1;
 
     /** 一节车厢占的轨道格数。车头与车厢之间靠这个保持间距 */
-    public static final int CELLS_PER_CAR = 4;
+    public static final int CELLS_PER_CAR = 5;
 
     // ---------------------------------------------------------------- 车厢几何
     // ★ 这一组数字是**渲染器与乘客座位共用的唯一一份**。
@@ -158,22 +165,50 @@ public final class TrainSpec {
     //   验不变量（车厢不能比它的格距还长、座位必须落在车厢内）。
 
     /** 车厢长（格，沿轨道方向） */
-    public static final double CAR_LEN = 3.80D;
+    public static final double CAR_LEN = 4.60D;
     /** 车厢外宽（格，垂直于轨道） */
-    public static final double CAR_W = 2.00D;
+    public static final double CAR_W = 2.60D;
     /** 车厢净高（车底到车顶，不含弧顶）（格） */
-    public static final double CAR_H = 2.40D;
+    public static final double CAR_H = 3.00D;
     /**
      * 车底离<b>车头原点</b>的高度（格）。
      * <p>
-     * ★ 0.875 不是随手写的：车头原点在 {@code 轨格 y + RAIL_RIDE_HEIGHT} = y + 1/16，
-     * 而站台方块（石板月台）顶面是 0.9375，于是 {@code 0.9375 - 0.0625 = 0.875} ——
-     * <b>车厢地板正好和月台面齐平</b>，上下车不用跨台阶。
+     * ★ 0.5625 = 0.9375 - 0.375：车头原点在走行面（{@link #RAIL_RIDE_HEIGHT}），
+     * 站台方块顶面是 0.9375，所以车底到原点的距离正好让
+     * <b>车厢地板和月台面齐平</b>，上下车不用跨台阶。
      * 车底到轨面之间那一段由转向架（车身下裙）填满，看起来就是"车厢架在转向架上"。
      */
-    public static final double CAR_Y0 = 0.875D;
+    public static final double CAR_Y0 = 0.5625D;
     /** 车顶弧面比车顶再高出来的量（格） */
     public static final double ROOF_RISE = 0.16D;
+
+    // ------------------------------------------------------------ 倒挂式单轨
+    /**
+     * 倒挂轨的梁<b>下沿</b>离轨格底面的高度（格）。
+     * <p>
+     * 倒挂时梁贴着天花板（模型里梁在 10..15 像素），车厢挂在梁下：
+     * 车头顶面正好贴住这个高度，所以车头原点 = {@code 梁下沿 - 车顶到原点的距离}。
+     * 见 {@link #rideY(int, boolean)}。
+     */
+    public static final double HANG_BEAM_BOTTOM = 0.625D;
+
+    /** 车顶（含弧顶）到车头原点的距离 —— 倒挂时用它把车顶对齐到梁下沿 */
+    public static double carRoofOffset() {
+        return CAR_Y0 + CAR_H + ROOF_RISE;
+    }
+
+    /**
+     * 车头原点该放在哪一格轨道的什么高度。
+     * <p>
+     * ★ 落地轨和倒挂轨<b>只差这一个高度</b>：车体几何、座位、上下车判定全部
+     * 还是"以原点为基准往上长"，倒挂只是把原点挪到梁下面去，
+     * 于是整列车自然挂在梁下。不要再为倒挂写第二套几何 —— 那一定会和座位偏移分叉。
+     */
+    public static double rideY(int railBlockY, boolean hanging) {
+        return railBlockY + (hanging
+                ? HANG_BEAM_BOTTOM - carRoofOffset()
+                : RAIL_RIDE_HEIGHT);
+    }
     /** 乘客脚底相对车头原点的高度 —— 就是车厢地板 */
     public static final double CAR_FLOOR_Y = CAR_Y0;
 
@@ -487,6 +522,8 @@ public final class TrainSpec {
      * 旧存档这一格是 0（int[] 初始值），正好等于"没有请求"，天然向后兼容。
      */
     public static final int SLOT_REQUEST = 35;
+    /** 存档槽 36：1 = 倒挂式单轨。旧存档这一格是 0（落地）。 */
+    public static final int SLOT_HANGING = 36;
     /** 存档版本号。改槽位含义时必须一起改，读档时对不上就整份丢弃 */
     public static final int SAVE_VERSION = 1;
 

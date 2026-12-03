@@ -73,4 +73,9 @@ public final class ClientTrainState {
     public static int fail(int[] s) {
         return s == null || s.length < 15 ? 0 : s[14];
     }
+
+    /** 这条线是不是倒挂式单轨（槽 36，见 TrainSpec.SLOT_HANGING） */
+    public static boolean hanging(int[] s) {
+        return s != null && s.length > 36 && s[36] != 0;
+    }
 }

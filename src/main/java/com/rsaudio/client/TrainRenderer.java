@@ -88,16 +88,18 @@ public class TrainRenderer extends Render<EntityTrain> {
     /** 转向架：一节车厢两端各一个 */
     private static final double BOGIE_LEN = 1.10D;
     private static final double BOGIE_W = 1.62D;
-    /** 转向架底（= 轮子贴着轨面的高度）。轨面在原点上方 1/16，再留 1/128 的空隙 */
-    private static final double BOGIE_BOTTOM = 0.070D;
-    /** 转向架顶 = 车底下的那条下裙收边 */
+    /** 转向架底（= 轮子贴着单轨走行面的高度）。原点就在走行面上，所以是 0 */
+    private static final double BOGIE_BOTTOM = 0.0D;
+    /** 转向架顶 = 轮子上方那道侧架的上沿（车底在 0.5625） */
     private static final double BOGIE_TOP = 0.46D;
+    /** 轮盘半径：0.20 格。轮顶 0.40，仍低于车底 0.5625，不会插进车体 */
+    private static final double WHEEL_R = 0.20D;
     /** 下裙（车底到转向架顶之间的机器层），比车厢略窄 */
     private static final double SKIRT_INSET = 0.16D;
 
-    /** 车窗带：相对车底的高度 */
-    private static final double WIN_BOT = 1.15D;
-    private static final double WIN_TOP = 1.90D;
+    /** 车窗带：相对车底的高度（车厢加高到 3.0 之后窗带跟着上移） */
+    private static final double WIN_BOT = 1.30D;
+    private static final double WIN_TOP = 2.20D;
 
     /** 车门在车体侧面上占的纵向宽度（视觉上门的开合靠这片的显隐） */
     private static final double DOOR_LEN = 1.30D;
@@ -210,6 +212,8 @@ public class TrainRenderer extends Render<EntityTrain> {
             cars = entity.getCore().cars();
             phase = entity.getCore().getPhase();
         }
+        // 倒挂式单轨：车挂在梁下面（车体不变，只是原点挪到梁下沿）
+        boolean hanging = ClientTrainState.hanging(st);
         // 门正在开/关的过程中，给一个 0..1 的开度，让门扇连续滑动而不是突然出现
         float doorAjar = doorAjar(phase);
 
@@ -256,7 +260,7 @@ public class TrainRenderer extends Render<EntityTrain> {
         //     以原点为中心之后，相邻两节的间隙就只剩 CELLS_PER_CAR - CAR_LEN。
         double halfHead = TrainSpec.CAR_LEN * 0.5D;
         drawCar(buf, side, roof, nose, end, door, bogie, metal, glass, interior, terminal,
-                -halfHead, halfHead, true, cars <= 0, doorAjar, phase);
+                -halfHead, halfHead, true, cars <= 0, hanging, doorAjar, phase);
 
         // ---- ② 车厢：一节一节往后排
         //   ★ 偏移量来自 TrainSpec.CELLS_PER_CAR —— 和乘客座位、车厢几何同一把尺子。
@@ -264,7 +268,7 @@ public class TrainRenderer extends Render<EntityTrain> {
         for (int i = 1; i <= cars; i++) {
             double center = -i * TrainSpec.CELLS_PER_CAR;
             drawCar(buf, side, roof, nose, end, door, bogie, metal, glass, interior, terminal,
-                    center - halfHead, center + halfHead, false, i == cars, doorAjar, phase);
+                    center - halfHead, center + halfHead, false, i == cars, hanging, doorAjar, phase);
         }
 
         // ★ 状态复原：进来时关掉的剔除与开的 RescaleNormal 都必须成对还原。
@@ -305,7 +309,7 @@ public class TrainRenderer extends Render<EntityTrain> {
                          TextureAtlasSprite metal, TextureAtlasSprite glass,
                          TextureAtlasSprite interior, TextureAtlasSprite terminal,
                          double z0, double z1, boolean isHead, boolean isTail,
-                         float ajar, int phase) {
+                         boolean hanging, float ajar, int phase) {
         double hw = TrainSpec.CAR_W * 0.5D;
         double hwBot = hw - 0.05D;
         double y0 = TrainSpec.CAR_Y0;
@@ -360,11 +364,16 @@ public class TrainRenderer extends Render<EntityTrain> {
         }
 
         // ---- ⑤ 车顶设备 / 车底设备
-        drawRoofGear(buf, metal, roofTop, zc);
-        drawUnderframe(buf, metal, hw, y0, z0, z1);
+        //   ★ 倒挂时不画车顶设备：车顶正好贴着梁，空调机组会插进梁里；
+        //     那些设备改成画在车底（drawUnderframe 的镜像），读起来才像"吊舱"。
+        if (!hanging) {
+            drawRoofGear(buf, metal, roofTop, zc);
+        }
+        drawUnderframe(buf, metal, hw, y0, z0, z1, hanging);
 
         // ---- ⑥ 走行部（下裙 + 转向架 + 轮对）
-        drawBogies(buf, bogie, metal, hw, z0, z1);
+        //   倒挂时整套走行部镜像到车顶：轮子贴着梁的下翼缘，这才是悬挂式单轨。
+        drawBogies(buf, bogie, metal, hw, z0, z1, hanging);
 
         // ---- ⑦ 贯通道 + 灯
         drawGangway(buf, metal, hw, y0, y1, z0);
@@ -434,9 +443,10 @@ public class TrainRenderer extends Render<EntityTrain> {
         double wy = y0 + 1.50D;
         double halfH = 0.33D;
         double paneW = 0.46D;
+        // 车长 4.6：门在中间（±0.65），两侧各两扇窗
         double[] offsets = isHead
-                ? new double[] { -1.45D, -0.75D, 0.55D }
-                : new double[] { -1.52D, -0.95D, 0.95D, 1.52D };
+                ? new double[] { -1.55D, -0.80D, 0.65D }
+                : new double[] { -1.82D, -1.24D, 1.24D, 1.82D };
         buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
         for (int sign = -1; sign <= 1; sign += 2) {
             // ★ 窗框必须画成"一圈"，不能用一块金属板把整个窗洞盖住 ——
@@ -511,20 +521,42 @@ public class TrainRenderer extends Render<EntityTrain> {
 
     /** 车底设备：设备箱、管路、两端车钩。 */
     private void drawUnderframe(BufferBuilder buf, TextureAtlasSprite metal,
-                                double hw, double y0, double z0, double z1) {
+                                double hw, double y0, double z0, double z1, boolean hanging) {
         double zc = (z0 + z1) * 0.5D;
+        double roof = TrainSpec.carRoofOffset();
         buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-        box(buf, metal, -0.62D, 0.62D, y0 - 0.30D, y0 - 0.02D, zc - 1.05D, zc - 0.15D, LIT_GEAR);
-        box(buf, metal, -0.52D, 0.52D, y0 - 0.24D, y0 - 0.02D, zc + 0.20D, zc + 0.95D, LIT_GEAR);
-        box(buf, metal, -hw + 0.12D, hw - 0.12D, y0 - 0.09D, y0 - 0.04D,
+        // 倒挂：设备箱镜像到车顶（贴着梁），落地：挂在车底
+        double a0 = y0 - 0.30D;
+        double a1 = y0 - 0.02D;
+        double b0 = y0 - 0.24D;
+        double c0 = y0 - 0.09D;
+        double c1 = y0 - 0.04D;
+        double d0 = y0 - 0.16D;
+        double d1 = y0 + 0.02D;
+        box(buf, metal, -0.62D, 0.62D, my(a0, hanging, roof), my(a1, hanging, roof),
+                zc - 1.05D, zc - 0.15D, LIT_GEAR);
+        box(buf, metal, -0.52D, 0.52D, my(b0, hanging, roof), my(a1, hanging, roof),
+                zc + 0.20D, zc + 0.95D, LIT_GEAR);
+        box(buf, metal, -hw + 0.12D, hw - 0.12D, my(c0, hanging, roof), my(c1, hanging, roof),
                 zc - 1.20D, zc - 1.12D, 0.46F);
         for (int end = 0; end < 2; end++) {
             double z = end == 0 ? z0 : z1;
             double dz = end == 0 ? -0.30D : 0.30D;
-            box(buf, metal, -0.16D, 0.16D, y0 - 0.16D, y0 + 0.02D,
+            box(buf, metal, -0.16D, 0.16D, my(d0, hanging, roof), my(d1, hanging, roof),
                     Math.min(z, z + dz), Math.max(z, z + dz), LIT_GEAR);
         }
         Tessellator.getInstance().draw();
+    }
+
+    /**
+     * 把"以车底为基准的局部高度"映射到实际画的位置。
+     * <p>
+     * 落地时原样返回；倒挂时绕车顶镜像（{@code roof - y}），于是下裙、转向架、
+     * 设备箱整套跑到车顶上、贴着单轨梁 —— 这就是悬挂式单轨的样子。
+     * 车体本身（车身/车门/内饰/座椅）<b>不镜像</b>：乘客得是正的。
+     */
+    private static double my(double y, boolean hanging, double roof) {
+        return hanging ? roof - y : y;
     }
 
     // ---------------------------------------------------------------- 走行部
@@ -535,22 +567,27 @@ public class TrainRenderer extends Render<EntityTrain> {
      * ★ 轮子是<b>八边形盘</b>，不是方块：方块轮子从侧面看是方的，一眼露馅。
      */
     private void drawBogies(BufferBuilder buf, TextureAtlasSprite bogie, TextureAtlasSprite metal,
-                            double hw, double z0, double z1) {
+                            double hw, double z0, double z1, boolean hanging) {
         double bw = BOGIE_W * 0.5D;
         double half = BOGIE_LEN * 0.5D;
+        double roof = TrainSpec.carRoofOffset();
         buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-        box(buf, metal, -(hw - SKIRT_INSET), hw - SKIRT_INSET, BOGIE_TOP, TrainSpec.CAR_Y0,
+        box(buf, metal, -(hw - SKIRT_INSET), hw - SKIRT_INSET,
+                my(BOGIE_TOP, hanging, roof), my(TrainSpec.CAR_Y0, hanging, roof),
                 z0 + 0.04D, z1 - 0.04D, LIT_GEAR);
         for (int end = 0; end < 2; end++) {
             double center = (end == 0 ? z0 : z1) + (end == 0 ? half + 0.08D : -half - 0.08D);
-            box(buf, bogie, -bw, bw, BOGIE_TOP - 0.12D, BOGIE_TOP + 0.01D,
+            box(buf, bogie, -bw, bw, my(BOGIE_TOP - 0.12D, hanging, roof),
+                    my(BOGIE_TOP + 0.01D, hanging, roof),
                     center - half, center + half, LIT_GEAR);
             for (int sign = -1; sign <= 1; sign += 2) {
                 double ax0 = Math.min(sign * bw, sign * (bw + 0.04D));
                 double ax1 = Math.max(sign * bw, sign * (bw + 0.04D));
-                box(buf, metal, ax0, ax1, BOGIE_BOTTOM + 0.10D, BOGIE_BOTTOM + 0.34D,
+                box(buf, metal, ax0, ax1, my(BOGIE_BOTTOM + 0.08D, hanging, roof),
+                        my(BOGIE_BOTTOM + 0.30D, hanging, roof),
                         center - 0.48D, center - 0.20D, 0.52F);
-                box(buf, metal, ax0, ax1, BOGIE_BOTTOM + 0.10D, BOGIE_BOTTOM + 0.34D,
+                box(buf, metal, ax0, ax1, my(BOGIE_BOTTOM + 0.08D, hanging, roof),
+                        my(BOGIE_BOTTOM + 0.30D, hanging, roof),
                         center + 0.20D, center + 0.48D, 0.52F);
             }
         }
@@ -563,8 +600,10 @@ public class TrainRenderer extends Render<EntityTrain> {
                 double x = sign * (bw + 0.005D);
                 for (int w = 0; w < 2; w++) {
                     double wz = center + (w == 0 ? -0.30D : 0.30D);
-                    discX(buf, bogie, x, BOGIE_BOTTOM + 0.24D, wz, 0.24D, 0.18F);
-                    discX(buf, bogie, x + sign * 0.012D, BOGIE_BOTTOM + 0.24D, wz, 0.10D, 0.62F);
+                    discX(buf, bogie, x, my(BOGIE_BOTTOM + WHEEL_R, hanging, roof),
+                            wz, WHEEL_R, 0.18F);
+                    discX(buf, bogie, x + sign * 0.012D,
+                            my(BOGIE_BOTTOM + WHEEL_R, hanging, roof), wz, 0.08D, 0.62F);
                 }
             }
         }
@@ -651,12 +690,12 @@ public class TrainRenderer extends Render<EntityTrain> {
         double wy1 = Math.min(y1 - 0.08D, y0 + WIN_TOP);
 
         buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-        faceQuad(buf, gear, -in, fy, zB, in, fy, zB, in, fy, zA, -in, fy, zA, 0.55F);
-        faceQuad(buf, roof, -in, cy, zA, in, cy, zA, in, cy, zB, -in, cy, zB, 0.58F);
+        faceQuad(buf, gear, -in, fy, zB, in, fy, zB, in, fy, zA, -in, fy, zA, 0.72F);
+        faceQuad(buf, roof, -in, cy, zA, in, cy, zA, in, cy, zB, -in, cy, zB, 0.78F);
         for (int s = -1; s <= 1; s += 2) {
             double x = s * in;
-            faceQuad(buf, wall, x, y0, zA, x, wy0, zA, x, wy0, zB, x, y0, zB, 0.84F);
-            faceQuad(buf, wall, x, wy1, zA, x, y1, zA, x, y1, zB, x, wy1, zB, 0.84F);
+            faceQuad(buf, wall, x, y0, zA, x, wy0, zA, x, wy0, zB, x, y0, zB, 1.0F);
+            faceQuad(buf, wall, x, wy1, zA, x, y1, zA, x, y1, zB, x, wy1, zB, 1.0F);
             tintQuad(buf, wall, x, wy0, zA, x, wy1, zA, x, wy1, zB, x, wy0, zB,
                     0.30F, 0.36F, 0.44F);
         }
@@ -673,17 +712,24 @@ public class TrainRenderer extends Render<EntityTrain> {
             tintQuad(buf, gear, -0.44D, y0, z, -0.44D, y1 - 0.44D, z,
                     0.44D, y1 - 0.44D, z, 0.44D, y0, z, 0.16F, 0.18F, 0.22F);
         }
-        int seats = Math.max(1, TrainSpec.CAPACITY_PER_CAR);
-        for (int i = 0; i < seats; i++) {
-            double sx = TrainSpec.seatLocalX(i);
-            double sz = TrainSpec.seatLocalZ(i);
-            box(buf, wall, sx - 0.26D, sx + 0.26D, y0 + 0.40D, y0 + 0.50D,
-                    sz - 0.22D, sz + 0.22D, 0.80F);
-            double b0 = sx < 0.0D ? sx - 0.28D : sx + 0.20D;
-            double b1 = sx < 0.0D ? sx - 0.20D : sx + 0.28D;
-            box(buf, wall, b0, b1, y0 + 0.50D, y0 + 0.98D, sz - 0.22D, sz + 0.22D, 0.80F);
-            box(buf, gear, sx - 0.18D, sx + 0.18D, y0 + 0.06D, y0 + 0.40D,
-                    sz - 0.16D, sz + 0.16D, 0.40F);
+        // ★ 车厢加宽加长之后，座椅按"每侧 4 个、中间留过道"重排。
+        //   这里不再用 TrainSpec.seatLocalZ（那是给"骑乘乘客"编号用的），
+        //   而是按车厢实际长度均匀摆座位 —— 座位数 = SEATS_PER_CAR = 8。
+        double[] seatZ = { -1.62D, -0.62D, 0.62D, 1.62D };
+        for (int side = -1; side <= 1; side += 2) {
+            double sx = side * 0.72D;
+            for (double sz : seatZ) {
+                // 坐垫
+                box(buf, wall, sx - 0.30D, sx + 0.30D, y0 + 0.44D, y0 + 0.56D,
+                        sz - 0.26D, sz + 0.26D, 1.0F);
+                // 靠背（靠墙一侧）
+                double b0 = side < 0 ? sx - 0.34D : sx + 0.24D;
+                double b1 = side < 0 ? sx - 0.24D : sx + 0.34D;
+                box(buf, wall, b0, b1, y0 + 0.56D, y0 + 1.18D, sz - 0.26D, sz + 0.26D, 1.0F);
+                // 座椅腿
+                box(buf, gear, sx - 0.20D, sx + 0.20D, y0 + 0.06D, y0 + 0.44D,
+                        sz - 0.18D, sz + 0.18D, 0.55F);
+            }
         }
         double poleZ0 = (zA + zB) * 0.5D + 0.85D;
         double poleZ1 = (zA + zB) * 0.5D - 0.85D;
@@ -697,13 +743,15 @@ public class TrainRenderer extends Render<EntityTrain> {
         }
         Tessellator.getInstance().draw();
 
-        // 顶灯灯带
+        // 顶灯灯带：中间一条宽的主灯 + 两侧两条窄的（"够亮"）
         buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
         double lz0 = zA + 0.30D;
         double lz1 = zB - 0.30D;
-        tintQuad(buf, roof, -0.22D, cy - 0.006D, lz0, -0.22D, cy - 0.006D, lz1,
-                0.22D, cy - 0.006D, lz1, 0.22D, cy - 0.006D, lz0,
-                LAMP_CABIN[0], LAMP_CABIN[1], LAMP_CABIN[2]);
+        for (double[] strip : new double[][] { { -0.42D, 0.42D }, { -1.02D, -0.86D }, { 0.86D, 1.02D } }) {
+            tintQuad(buf, roof, strip[0], cy - 0.006D, lz0, strip[0], cy - 0.006D, lz1,
+                    strip[1], cy - 0.006D, lz1, strip[1], cy - 0.006D, lz0,
+                    LAMP_CABIN[0], LAMP_CABIN[1], LAMP_CABIN[2]);
+        }
         Tessellator.getInstance().draw();
 
         drawWallTerminal(buf, gear, terminal, hw, y0, z0, z1);
@@ -720,7 +768,7 @@ public class TrainRenderer extends Render<EntityTrain> {
                                   double z0, double z1) {
         double ty0 = y0 + 0.98D;
         double ty1 = y0 + 1.56D;
-        double tz = (z0 + z1) * 0.5D + 1.05D;
+        double tz = (z0 + z1) * 0.5D + 1.55D;
         buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
         for (int s = -1; s <= 1; s += 2) {
             double xOuter = s * (hw - 0.02D);

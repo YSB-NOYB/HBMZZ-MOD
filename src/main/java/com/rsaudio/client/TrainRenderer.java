@@ -261,14 +261,49 @@ public class TrainRenderer extends Render<EntityTrain> {
         double halfHead = TrainSpec.CAR_LEN * 0.5D;
         drawCar(buf, side, roof, nose, end, door, bogie, metal, glass, interior, terminal,
                 -halfHead, halfHead, true, cars <= 0, hanging, doorAjar, phase);
+        // ★ 车头的矩阵到这里结束：车厢用的是世界坐标位姿，不能挂在"车头局部坐标系"下面。
+        GlStateManager.popMatrix();
 
-        // ---- ② 车厢：一节一节往后排
-        //   ★ 偏移量来自 TrainSpec.CELLS_PER_CAR —— 和乘客座位、车厢几何同一把尺子。
-        //     两边各写一份数字的话，乘客会飘在车厢外面。
+        // ---- ② 车厢：按<b>各自的轨道位姿</b>摆，而不是"车头朝向往后退"
+        //   ★ 这是"列车会拐弯"的关键：车头过弯时，后面几节车还在弯前的直道上，
+        //     每节都必须用自己脚下那段轨道的坐标/朝向（服务端 TrainCore.poseBehind 算好，
+        //     随 PacketTrainSync 发过来）。用"车头朝向 + 直线后退"的话，过弯时整列车
+        //     会像一根棍子一样横穿弯道。
+        float[] poses = ClientTrainState.poses(entity.getEntityId());
+        float[] prevPoses = ClientTrainState.prevPoses(entity.getEntityId());
         for (int i = 1; i <= cars; i++) {
-            double center = -i * TrainSpec.CELLS_PER_CAR;
-            drawCar(buf, side, roof, nose, end, door, bogie, metal, glass, interior, terminal,
-                    center - halfHead, center + halfHead, false, i == cars, hanging, doorAjar, phase);
+            int o = (i - 1) * 4;
+            if (poses != null && poses.length >= o + 4) {
+                double cx = poses[o];
+                double cy = poses[o + 1];
+                double cz = poses[o + 2];
+                float cyaw = poses[o + 3];
+                if (prevPoses != null && prevPoses.length >= o + 4) {
+                    // 位姿 10 Hz 推一次，帧率远高于它，必须插值
+                    double t = Math.max(0.0D, Math.min(1.0D, partialTicks));
+                    cx = prevPoses[o] + (cx - prevPoses[o]) * t;
+                    cy = prevPoses[o + 1] + (cy - prevPoses[o + 1]) * t;
+                    cz = prevPoses[o + 2] + (cz - prevPoses[o + 2]) * t;
+                    cyaw = prevPoses[o + 3]
+                            + normalizeDeg(cyaw - prevPoses[o + 3]) * (float) t;
+                }
+                GlStateManager.pushMatrix();
+                GlStateManager.translate(cx, cy, cz);
+                GlStateManager.rotate(-cyaw, 0.0F, 1.0F, 0.0F);
+                drawCar(buf, side, roof, nose, end, door, bogie, metal, glass, interior, terminal,
+                        -halfHead, halfHead, false, i == cars, hanging, doorAjar, phase);
+                GlStateManager.popMatrix();
+            } else {
+                // 还没收到位姿（刚生成的头 2 tick）：退回直线挂在车头后面（车头局部坐标）
+                double center = -i * TrainSpec.CELLS_PER_CAR;
+                GlStateManager.pushMatrix();
+                GlStateManager.translate(ix, iy, iz);
+                GlStateManager.rotate(-iyaw, 0.0F, 1.0F, 0.0F);
+                drawCar(buf, side, roof, nose, end, door, bogie, metal, glass, interior, terminal,
+                        center - halfHead, center + halfHead, false, i == cars, hanging,
+                        doorAjar, phase);
+                GlStateManager.popMatrix();
+            }
         }
 
         // ★ 状态复原：进来时关掉的剔除与开的 RescaleNormal 都必须成对还原。
@@ -276,7 +311,6 @@ public class TrainRenderer extends Render<EntityTrain> {
         //   替别人改状态会让后续的绘制莫名变半透明（本项目踩过一次类似的状态泄漏）。
         GlStateManager.enableCull();
         GlStateManager.disableRescaleNormal();
-        GlStateManager.popMatrix();
     }
 
     // ================================================================ 一节车

@@ -980,8 +980,13 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
 
     // ================================================================ 同步
 
-    /** 同步间隔（tick）。20 tick = 1 秒推一次读数（速度/相位/乘客数） */
-    private static final int SYNC_INTERVAL = 20;
+    /**
+     * 同步间隔（tick）。
+     * <p>
+     * ★ 从 20 降到 2：车厢位姿也跟着这个包走，20 tick 一次的话过弯时
+     * 后面几节会像幻灯片一样一格一格地跳。2 tick（10 Hz）+ 客户端插值足够顺。
+     */
+    private static final int SYNC_INTERVAL = 2;
     private int syncTimer = 0;
 
     /**
@@ -997,7 +1002,7 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
         }
         syncTimer = SYNC_INTERVAL;
         int[] st = core.saveState();
-        PacketHandler.INSTANCE.sendToAllAround(new PacketTrainSync(getEntityId(), st),
+        PacketHandler.INSTANCE.sendToAllAround(new PacketTrainSync(getEntityId(), st, carPoses()),
                 new net.minecraftforge.fml.common.network.NetworkRegistry.TargetPoint(
                         world.provider.getDimension(), posX, posY, posZ, 96.0D));
     }
@@ -1156,6 +1161,40 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
                 new PacketTrainAudio(getEntityId(), n, loop, reasim),
                 new NetworkRegistry.TargetPoint(world.provider.getDimension(),
                         this.posX, this.posY, this.posZ, 160.0D));
+    }
+
+    /**
+     * 每节车厢的位姿 {@code {x,y,z,yaw}}，按车厢顺序摊平（第 1 节在前）。
+     * <p>
+     * 车厢不是实体，位姿只能在服务端算：内核沿 prev 链往回量
+     * {@code 车厢序号 × CELLS_PER_CAR} 格（{@link TrainCore#poseBehind}）。
+     * 这样过弯时每节车厢各自贴着自己脚下那段轨道，整列车才能"拐弯"。
+     */
+    public float[] carPoses() {
+        int cars = core.cars();
+        if (cars <= 0) {
+            return new float[0];
+        }
+        float[] out = new float[cars * 4];
+        for (int i = 1; i <= cars; i++) {
+            double back = i * (double) TrainSpec.CELLS_PER_CAR;
+            double[] p = core.poseBehind(back);
+            int o = (i - 1) * 4;
+            if (p != null) {
+                out[o] = (float) p[0];
+                out[o + 1] = (float) p[1];
+                out[o + 2] = (float) p[2];
+                out[o + 3] = (float) p[3];
+            } else {
+                // 兜底：线太短 / 图断了，按直线往后挂（宁可穿一点，也别让车厢消失）
+                double rad = Math.toRadians(this.rotationYaw);
+                out[o] = (float) (this.posX + Math.sin(rad) * back);
+                out[o + 1] = (float) this.posY;
+                out[o + 2] = (float) (this.posZ - Math.cos(rad) * back);
+                out[o + 3] = this.rotationYaw;
+            }
+        }
+        return out;
     }
 
     /** 现在真站在车厢里的玩家数（不是内核的"计划载客数"） */

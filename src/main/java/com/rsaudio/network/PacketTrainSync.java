@@ -34,13 +34,29 @@ public class PacketTrainSync implements IMessage {
 
     private int entityId;
     private int[] state;
+    /**
+     * 每节车厢的位姿 {@code {x, y, z, yaw}}，按车厢顺序（第 1 节在前）。
+     * <p>
+     * ★ 车厢必须用自己的轨道位姿，不能用"车头位置 + 朝向往后推"：
+     * 那样一过弯，后面几节会横穿弯道。见 {@code TrainCore.poseBehind}。
+     */
+    private float[] poses = new float[0];
 
     public PacketTrainSync() {
     }
 
     public PacketTrainSync(int entityId, int[] state) {
+        this(entityId, state, null);
+    }
+
+    public PacketTrainSync(int entityId, int[] state, float[] poses) {
         this.entityId = entityId;
         this.state = state;
+        this.poses = poses == null ? new float[0] : poses;
+    }
+
+    public float[] getPoses() {
+        return poses;
     }
 
     public int getEntityId() {
@@ -64,6 +80,14 @@ public class PacketTrainSync implements IMessage {
         for (int i = 0; i < len; i++) {
             this.state[i] = buf.readInt();
         }
+        int pn = buf.readShort();
+        if (pn < 0 || pn > 4096) {
+            pn = 0;
+        }
+        this.poses = new float[pn];
+        for (int i = 0; i < pn; i++) {
+            this.poses[i] = buf.readFloat();
+        }
     }
 
     @Override
@@ -71,11 +95,17 @@ public class PacketTrainSync implements IMessage {
         buf.writeInt(entityId);
         if (state == null) {
             buf.writeInt(0);
+            buf.writeShort(0);
             return;
         }
         buf.writeInt(state.length);
         for (int i = 0; i < state.length; i++) {
             buf.writeInt(state[i]);
+        }
+        int pn = Math.min(poses == null ? 0 : poses.length, 4096);
+        buf.writeShort(pn);
+        for (int i = 0; i < pn; i++) {
+            buf.writeFloat(poses[i]);
         }
     }
 
@@ -122,6 +152,7 @@ public class PacketTrainSync implements IMessage {
                     // 客户端只把状态存起来给渲染器读，**不**跑内核
                     // （两边各跑一份内核会因扫描到的世界不同而分叉，表现为车在屏幕上抽搐）
                     ClientTrainState.put(message.entityId, message.state);
+                    ClientTrainState.putPoses(message.entityId, message.getPoses());
                 }
             });
             return null;

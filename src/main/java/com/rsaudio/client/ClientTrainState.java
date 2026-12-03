@@ -19,6 +19,10 @@ import java.util.Map;
 public final class ClientTrainState {
 
     private static final Map<Integer, int[]> STATES = new HashMap<Integer, int[]>();
+    /** 每节车厢的位姿 {x,y,z,yaw}，按车厢顺序摊平 */
+    private static final Map<Integer, float[]> POSES = new HashMap<Integer, float[]>();
+    /** 上一份位姿：渲染时在 two 份之间插值，车厢不会一格一格跳 */
+    private static final Map<Integer, float[]> PREV_POSES = new HashMap<Integer, float[]>();
 
     private ClientTrainState() {
     }
@@ -35,12 +39,36 @@ public final class ClientTrainState {
         return STATES.get(Integer.valueOf(entityId));
     }
 
+    public static void putPoses(int entityId, float[] poses) {
+        if (poses == null || poses.length == 0) {
+            return;
+        }
+        Integer key = Integer.valueOf(entityId);
+        float[] old = POSES.get(key);
+        if (old != null && old.length == poses.length) {
+            PREV_POSES.put(key, old);
+        }
+        POSES.put(key, poses);
+    }
+
+    public static float[] poses(int entityId) {
+        return POSES.get(Integer.valueOf(entityId));
+    }
+
+    public static float[] prevPoses(int entityId) {
+        return PREV_POSES.get(Integer.valueOf(entityId));
+    }
+
     public static void remove(int entityId) {
         STATES.remove(Integer.valueOf(entityId));
+        POSES.remove(Integer.valueOf(entityId));
+        PREV_POSES.remove(Integer.valueOf(entityId));
     }
 
     public static void clear() {
         STATES.clear();
+        POSES.clear();
+        PREV_POSES.clear();
     }
 
     // ---- 下标访问器（与 TrainCore.saveState 一一对应）

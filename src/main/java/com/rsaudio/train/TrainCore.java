@@ -2055,6 +2055,57 @@ public final class TrainCore {
         return 0.0F;
     }
 
+    /**
+     * 从车头沿轨道<b>往后数</b> {@code cells} 格处的位置和朝向。
+     * <p>
+     * 返回 {@code {x, y, z, yaw}}；往后走不到那么远（线太短 / 图断了）返回 null。
+     * <p>
+     * ★ 这是"车厢能拐弯"的关键：渲染器不能再用"车头朝向 + 直线往后退"来摆车厢，
+     * 那样一过弯，后面几节会横穿轨道。这里沿 prev 链一节一节退，
+     * 每节车厢因此拿到<b>它自己脚下那段轨道</b>的坐标和朝向。
+     * <p>
+     * 退格时用 {@code progress} 在格内插值，所以车厢之间是连续的，
+     * 不会出现"每节差一整格"的台阶。
+     */
+    public double[] poseBehind(double cells) {
+        Rail head = railAt(node);
+        if (head == null) {
+            return null;
+        }
+        double remain = Math.max(0.0D, cells);
+        int cur = node;
+        double p = progress;
+        int guard = 0;
+        while (guard++ < rails.size() * 2 + 16) {
+            Rail r = railAt(cur);
+            if (r == null) {
+                return null;
+            }
+            int frontIdx = heading > 0 ? r.next : r.prev;
+            Rail front = railAt(frontIdx);
+            if (front == null) {
+                return null;
+            }
+            if (remain <= p + 1.0e-9D) {
+                double q = p - remain;
+                return new double[] {
+                        r.x + 0.5D + (front.x - r.x) * q,
+                        r.y + rideOffset() + (front.y - r.y) * q,
+                        r.z + 0.5D + (front.z - r.z) * q,
+                        yaw4(front.x - r.x, front.z - r.z)
+                };
+            }
+            remain -= p;
+            int back = heading > 0 ? r.prev : r.next;
+            if (back < 0) {
+                return null;
+            }
+            cur = back;
+            p = 1.0D;
+        }
+        return null;
+    }
+
     private float lastYaw = 0.0F;
 
     /** 车头当前所在轨格的坐标（整数格） */

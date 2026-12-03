@@ -4,7 +4,9 @@ import com.rsaudio.RsAudio;
 import com.rsaudio.block.BlockTrainRail;
 import com.rsaudio.block.BlockTrainStation;
 import com.rsaudio.network.PacketHandler;
+import com.rsaudio.network.PacketTrainAudio;
 import com.rsaudio.network.PacketTrainSync;
+import com.rsaudio.network.PacketTrainTerminal;
 import com.rsaudio.train.TrainCore;
 import com.rsaudio.train.TrainSettings;
 import com.rsaudio.train.TrainSpec;
@@ -13,6 +15,7 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.MoverType;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumHand;
@@ -21,6 +24,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.translation.I18n;
 import net.minecraft.world.World;
+import net.minecraftforge.fml.common.network.NetworkRegistry;
 import net.minecraftforge.fml.common.registry.IEntityAdditionalSpawnData;
 import io.netty.buffer.ByteBuf;
 
@@ -179,6 +183,19 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
     /** 站台签名，同上：名字和停站时间变了才需要重灌（值 = 名字 + \u0001 + 停站刻数） */
     private final Map<Long, String> stationStamp = new HashMap<Long, String>();
 
+    // ------------------------------------------------------------ 车厢音乐
+    /**
+     * 车厢里现在放的音乐（音源名：本地 ogg 的名字，或网易云的 {@code nmc_<id>}）。
+     * 空串 = 不放。
+     * <p>
+     * ★ 它和 {@code TrainCore} 的状态<b>不在一份存档里</b>：内核（零 MC 依赖）管的是
+     * "车怎么走"，音乐是"这台车在放什么"，属于 MC 层。所以存在这里、进 NBT、
+     * 跟着实体生成数据一起发给客户端。
+     */
+    private String musicName = "";
+    private boolean musicLoop = true;
+    private boolean musicReasim;
+
     /**
      * 扫描缓存的键。<b>只用于 Map 查找</b>，绝不解包还原坐标 ——
      * 要坐标就直接带着 {@link RailRec} 走。
@@ -250,7 +267,44 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
         core.tick();
         applyCorePosition();
         flushEvents();
+        maybeBoardWalkIns();
         syncToClients();
+    }
+
+    /**
+     * 走进车厢就上车。
+     * <p>
+     * "玩家可直接走入车厢内部"这条要求的落点：车厢是纯渲染的，没有自己的碰撞箱，
+     * 所以服务端只能靠几何判据 —— 玩家的脚落在某节车厢内部（{@link #isInsideCabin}）
+     * 且车门开着，就把他挂到这辆车上（和右键上车走的是同一条
+     * {@code startRiding}）。
+     * <p>
+     * ★ 只在 {@code core.doorOpen()} 时判：车在跑、门关着的时候玩家不可能"走进来"，
+     * 否则站在轨道旁边的月台上就会被路过的车吸走。
+     * <p>
+     * ★ 和右键上车一样，把人数记进 {@code setWaiting}：内核的乘客数是
+     * "这一趟要装多少人"的口径，不是"现在实体里坐着几个"，两边分别计数会打架。
+     */
+    private void maybeBoardWalkIns() {
+        if (!core.doorOpen() || core.passengers() >= core.capacity()) {
+            return;
+        }
+        int boarded = 0;
+        for (EntityPlayer player : world.playerEntities) {
+            if (player.getRidingEntity() != null || player.isSpectator() || player.isDead) {
+                continue;
+            }
+            if (core.passengers() + boarded >= core.capacity()) {
+                break;
+            }
+            if (!isInsideCabin(player)) {
+                continue;
+            }
+            if (player.startRiding(this)) {
+                core.setWaiting(core.getWaiting() + 1);
+                boarded++;
+            }
+        }
     }
 
     /** 定期重扫世界（见类注释里"为什么整份重扫"） */
@@ -800,8 +854,10 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
             return true;
         }
         if (player.getRidingEntity() == this) {
-            // 已经在车上：下车
-            player.dismountRidingEntity();
+            // ★ 已经在车上：右键 = 打开贴在车厢墙上的控制终端。
+            //   下车改由终端里的「下车」按钮 —— 之前"右键就下车"和"右键开终端"
+            //   是同一个手势，只能留一个（潜行右键仍然是看车况）。
+            sendTerminalData(player);
             return true;
         }
         if (!core.doorOpen()) {
@@ -827,6 +883,176 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
         player.startRiding(this);
         core.setWaiting(core.getWaiting() + 1);
         return true;
+    }
+
+    // ================================================================ 车厢：走进来 / 终端 / 音乐
+
+    /**
+     * 这个实体（玩家/生物）在不在某一节车厢的<b>内部</b>。
+     * <p>
+     * 车厢的几何全部来自 {@link TrainSpec}（和渲染器、座位偏移同一把尺子）：
+     * 局部坐标下车头中心在 z = 0、+z 朝前，第 i 节车厢的中心在
+     * {@code z = -i * CELLS_PER_CAR}。
+     * <p>
+     * ★ 局部/世界的换算必须和渲染器的 {@code rotate(-yaw)} 对齐：
+     * <pre>
+     *   world = pos + (lx·cos yaw - lz·sin yaw, ·, lx·sin yaw + lz·cos yaw)
+     *   lx = dx·cos yaw + dz·sin yaw
+     *   lz = -dx·sin yaw + dz·cos yaw
+     * </pre>
+     * 写错一个符号的后果不是崩溃，而是"人站在车厢里判成在外面"——
+     * 上车、终端、音乐三件事会同时失效，且没有任何报错。
+     * <p>
+     * 车头那一节（i = 0）<b>不算</b>：它是驾驶室，没有座位也没有终端。
+     */
+    public boolean isInsideCabin(Entity entity) {
+        if (entity == null) {
+            return false;
+        }
+        double dx = entity.posX - this.posX;
+        double dz = entity.posZ - this.posZ;
+        double rad = Math.toRadians(this.rotationYaw);
+        double cos = Math.cos(rad);
+        double sin = Math.sin(rad);
+        double lx = dx * cos + dz * sin;
+        double lz = -dx * sin + dz * cos;
+
+        double floor = this.posY + TrainSpec.CAR_FLOOR_Y;
+        double top = this.posY + TrainSpec.CAR_Y0 + TrainSpec.CAR_H;
+        // 脚底可以略低于地板（刚跨进门那一瞬），但不接受"人在车底下面"
+        if (entity.posY < floor - 0.6D || entity.posY > top) {
+            return false;
+        }
+        double halfW = TrainSpec.CAR_W * 0.5D - 0.10D;
+        double halfL = TrainSpec.CAR_LEN * 0.5D - 0.10D;
+        // ★ 编组节数以"服务端推来的读数"为准（客户端那份内核的 cars 是实体生成时的快照，
+        //   中途挂车厢不会更新）。拿错了会少判一节车厢 —— 表现在最后一节"进得去、听不见"。
+        int cars = core.cars();
+        if (world != null && world.isRemote) {
+            int[] st = com.rsaudio.client.ClientTrainState.get(getEntityId());
+            if (st != null) {
+                cars = com.rsaudio.client.ClientTrainState.cars(st);
+            }
+        }
+        for (int i = 1; i <= cars; i++) {
+            double center = -i * TrainSpec.CELLS_PER_CAR;
+            if (Math.abs(lx) <= halfW && Math.abs(lz - center) <= halfL) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 这个玩家算不算"在车上"：骑着它，或者人站在车厢里。
+     * <p>
+     * 服务端所有终端操作（叫站、切歌、下车）都只认这一条判据。
+     * 不写成"必须正在骑"是因为"走进车厢"在服务端本来就是包围盒判的，
+     * 骑乘只是它成功之后的状态。
+     */
+    public boolean isPlayerAboard(EntityPlayer player) {
+        return player != null && !player.isDead
+                && (player.getRidingEntity() == this || isInsideCabin(player));
+    }
+
+    /**
+     * 把终端界面需要的那份快照发给玩家。
+     * <p>
+     * 客户端没有时刻表（它不扫轨道、不跑内核），所以站名列表必须由服务端送过去 ——
+     * 见 {@link PacketTrainTerminal} 的类注释。
+     */
+    public void sendTerminalData(EntityPlayer player) {
+        if (world.isRemote || !(player instanceof EntityPlayerMP)) {
+            return;
+        }
+        int n = core.routeCount();
+        String[] names = new String[n];
+        for (int i = 0; i < n; i++) {
+            names[i] = core.stationName(i);
+        }
+        PacketHandler.INSTANCE.sendTo(new PacketTrainTerminal(getEntityId(), names,
+                core.getRequestedStation(), musicName, musicLoop, musicReasim,
+                core.passengers(), core.capacity(), core.getPhase(), core.getFail(),
+                core.getSpeed()), (EntityPlayerMP) player);
+    }
+
+    /**
+     * 设置车厢音乐并广播给周围客户端。空曲名 = 停。
+     * <p>
+     * ★ 服务端只记"放哪一首"，不碰音频文件 —— 每个客户端自己解码、自己按
+     * "人在不在车厢里"决定听不听得见（见 {@code TrainCabinAudio}）。
+     */
+    public void setMusic(String name, boolean loop, boolean reasim) {
+        String n = name == null ? "" : name.trim();
+        if (n.length() > 96) {
+            n = n.substring(0, 96);
+        }
+        this.musicName = n;
+        this.musicLoop = loop;
+        this.musicReasim = reasim;
+        if (world.isRemote) {
+            return;
+        }
+        PacketHandler.INSTANCE.sendToAllAround(
+                new PacketTrainAudio(getEntityId(), n, loop, reasim),
+                new NetworkRegistry.TargetPoint(world.provider.getDimension(),
+                        this.posX, this.posY, this.posZ, 160.0D));
+    }
+
+    public String getMusicName() {
+        return musicName;
+    }
+
+    public boolean isMusicLoop() {
+        return musicLoop;
+    }
+
+    public boolean isMusicReasim() {
+        return musicReasim;
+    }
+
+    /**
+     * 把乘客放下去，落点选车厢两侧"站得下人"的那一边。
+     * <p>
+     * ★ 不能直接 {@code dismountRidingEntity()} 了事：乘客的坐标是座位（车厢内部），
+     * 而车厢地板只是渲染出来的 —— 人一落地就掉到轨道上，看起来像"穿地板"。
+     * 这里先在两侧各找一个实心地面 + 两格净空的落点，再把人放过去。
+     * 两侧都站不下（比如车贴着墙）就退回原版的下车行为。
+     */
+    public void dismountPlayer(EntityPlayer player) {
+        if (player == null || world.isRemote) {
+            return;
+        }
+        double yawRad = Math.toRadians(this.rotationYaw);
+        double cos = Math.cos(yawRad);
+        double sin = Math.sin(yawRad);
+        // 第一节点车厢（门）的门中心在局部 z = -CELLS_PER_CAR
+        double doorZ = -TrainSpec.CELLS_PER_CAR;
+        double out = TrainSpec.CAR_W * 0.5D + 1.0D;
+        if (player.getRidingEntity() == this) {
+            player.dismountRidingEntity();
+        }
+        for (int sign = 1; sign >= -1; sign -= 2) {
+            double lx = sign * out;
+            double wx = this.posX + lx * cos - doorZ * sin;
+            double wz = this.posZ + lx * sin + doorZ * cos;
+            int bx = (int) Math.floor(wx);
+            int bz = (int) Math.floor(wz);
+            int by = (int) Math.floor(this.posY + TrainSpec.CAR_FLOOR_Y);
+            // ★ 竖直方向要扫一小段：月台顶面通常比车厢地板高一格（0.9375），
+            //   只试"和地板同高"那一层会落在月台方块内部，人就被留在车里。
+            for (int dy = 0; dy <= 2; dy++) {
+                BlockPos feet = new BlockPos(bx, by + dy, bz);
+                if (!world.isAirBlock(feet) || !world.isAirBlock(feet.up())) {
+                    continue;
+                }
+                if (world.isAirBlock(feet.down())) {
+                    continue;
+                }
+                player.setPositionAndUpdate(wx, feet.getY(), wz);
+                return;
+            }
+        }
     }
 
     /** 相位名的本地化键（界面/提示要用） */
@@ -1119,6 +1345,12 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
             core.loadState(st);
             spawnInit = true;       // 读档之后不要再"找站台发车"
         }
+        // 车厢音乐：属于这台车的状态，要跨存档保留（上车坐下就该听见上次那首）
+        if (compound.hasKey("TrainMusic")) {
+            this.musicName = compound.getString("TrainMusic");
+            this.musicLoop = !compound.hasKey("TrainMusicLoop") || compound.getBoolean("TrainMusicLoop");
+            this.musicReasim = compound.getBoolean("TrainMusicReasim");
+        }
         // 轨道图和站台不在 NBT 里 —— 它们是**世界的**状态，不是列车的状态。
         // 每次上线重扫一遍就有（scanWorld），存进去反而会出现"存档里的轨道
         // 和世界里的轨道不一致"这种没法排查的问题。
@@ -1127,6 +1359,9 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
     @Override
     protected void writeEntityToNBT(NBTTagCompound compound) {
         compound.setIntArray("TrainState", core.saveState());
+        compound.setString("TrainMusic", musicName == null ? "" : musicName);
+        compound.setBoolean("TrainMusicLoop", musicLoop);
+        compound.setBoolean("TrainMusicReasim", musicReasim);
     }
 
     // ================================================================ 生成数据
@@ -1148,6 +1383,13 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
         for (int i = 0; i < st.length; i++) {
             buffer.writeInt(st[i]);
         }
+        // ★ 车厢音乐跟着生成数据走：玩家从视距外回来、或者第一次看见这台车时，
+        //   渲染有车厢、终端里也该有"正在放的那首"。只靠 PacketTrainAudio 的话，
+        //   改歌那一刻不在场的客户端永远不知道现在放什么。
+        net.minecraftforge.fml.common.network.ByteBufUtils.writeUTF8String(buffer,
+                musicName == null ? "" : musicName);
+        buffer.writeBoolean(musicLoop);
+        buffer.writeBoolean(musicReasim);
     }
 
     @Override
@@ -1161,6 +1403,19 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
             st[i] = additionalData.readInt();
         }
         core.loadState(st);
+        if (additionalData.isReadable()) {
+            try {
+                this.musicName = net.minecraftforge.fml.common.network.ByteBufUtils.readUTF8String(additionalData);
+                this.musicLoop = additionalData.readBoolean();
+                this.musicReasim = additionalData.readBoolean();
+            } catch (Throwable t) {
+                // 老格式 / 半截包：音乐这一小段读不出来不影响车本身
+                RsAudio.warn("[列车] 生成数据里的音乐字段读不出来（%s）", t);
+            }
+        }
+        if (!this.musicName.isEmpty() && world != null && world.isRemote) {
+            com.rsaudio.client.TrainCabinAudio.play(getEntityId(), musicName, musicLoop, musicReasim);
+        }
     }
 
     // ================================================================ 给外部用

@@ -60,6 +60,10 @@ public class ClientProxy extends CommonProxy {
         super.preInit(event);
         MinecraftForge.EVENT_BUS.register(new ClientTickHandler());
         MinecraftForge.EVENT_BUS.register(new WorldUnloadHandler());
+        // ★ 车厢控制终端的"右键打开"：只挂客户端。
+        //   人在车厢里时视线打不到车头实体（射线要么打空、要么打在底板下面的轨道上），
+        //   所以必须在 RightClickEmpty / RightClickBlock 两处都补一次 —— 见类注释。
+        MinecraftForge.EVENT_BUS.register(new com.rsaudio.client.TrainTerminalOpener());
         // 右下角弹窗的绘制（挂在 RenderGameOverlayEvent.Post 上）
         MinecraftForge.EVENT_BUS.register(new ClientNoticeRenderer());
         // ★ 监控画面的离屏渲染：挂在 RenderWorldLastEvent 上"世界画完、界面没画"的那一刻
@@ -385,6 +389,10 @@ public class ClientProxy extends CommonProxy {
             }
             try {
                 ClientSoundPlayer.tick();
+                // ★ 车厢音乐：每 tick 现算"人在不在车厢里"，决定静音/恢复。
+                //   不放进 ClientSoundPlayer：那是"按方块位置放音"的一套表，
+                //   和"按实体 id 放音"是两件事，混在一起会出现两套表抢同一路音源。
+                com.rsaudio.client.TrainCabinAudio.tick();
             } catch (Throwable t) {
                 RsAudio.warn("音频结束检测异常: " + t);
             }
@@ -397,6 +405,8 @@ public class ClientProxy extends CommonProxy {
         public void onWorldUnload(net.minecraftforge.event.world.WorldEvent.Unload event) {
             if (event.getWorld() != null && event.getWorld().isRemote) {
                 ClientSoundPlayer.stopAll();
+                // 车厢音乐同理：不回收到主界面还会响，而且换存档后车都没了它还在放
+                com.rsaudio.client.TrainCabinAudio.stopAll();
                 // 不清的话：回到主界面还在念，而且半截音频会一直占着内存
                 TtsClientPlayer.stopAll();
                 ClientNotice.clear();

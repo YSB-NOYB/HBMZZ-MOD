@@ -82,6 +82,31 @@ public final class ReasimSession {
     private volatile float autoEcho = 0.30F;
     private volatile boolean stopped;
     private volatile boolean finished;
+    /**
+     * 静音（列车车厢音乐用）：仍然按实时节奏喂数据，但喂的是<b>静音块</b>，
+     * 解码器不前进。
+     * <p>
+     * ★ 为什么不是"停掉会话"：停掉就丢了解码位置，玩家一出车厢再回来，
+     * 歌会从头开始 —— 那是比听不见更糟的观感。喂静音块让 {@code fedFrames}
+     * 继续跟着墙钟走，回来时解码器还在原处，等于"暂停"。
+     * <p>
+     * ★ 也不能"照常解码、只是不写声卡"：喂数据的节奏和墙钟绑在一起
+     * （{@link #feed(long)}），不推进 {@code fedFrames} 就会在恢复那一刻
+     * 一次性把整段静音期的采样全灌进去 —— 表现为"一进车厢歌声快进了十几秒"。
+     */
+    private volatile boolean muted;
+
+    /**
+     * 音源在声场里的位置。列车车厢音乐每 tick 会把它挪到听者身上
+     * （人在车里，本来就不该有"离声源几格"的概念）。方块会话永远不调
+     * {@link #setPosition}，位置就一直是方块中心。
+     */
+    private volatile float srcX;
+    private volatile float srcY;
+    private volatile float srcZ;
+    private volatile boolean srcDirty;
+    /** 有没有被外部指定过位置（见 {@link #setPosition}） */
+    private volatile boolean srcSet;
 
     // ---- 以下只在推流线程上读写 ----
     private Object system;
@@ -124,6 +149,17 @@ public final class ReasimSession {
      */
     public static ReasimSession startPreview(BlockPos pos, String soundName, ReasimParams params) {
         return start(pos, soundName, false, params, true);
+    }
+
+    /**
+     * 不挂在任何方块上的会话（列车车厢音乐用）。
+     * <p>
+     * key 只用来给音源起名字 / 定声像位置，{@link #find(BlockPos)} 不会命中它 ——
+     * 免得和同一个坐标上的音频播放器互相抢"这一格在放什么"。
+     */
+    public static ReasimSession startDetached(BlockPos key, String soundName, boolean loop,
+                                              ReasimParams params) {
+        return start(key == null ? BlockPos.ORIGIN : key, soundName, loop, params, true);
     }
 
     private static ReasimSession start(BlockPos pos, String soundName, boolean loop,
@@ -189,6 +225,24 @@ public final class ReasimSession {
 
     public void stop() {
         this.stopped = true;
+    }
+
+    /** 把音源挪到声场里的另一个位置（车厢音乐每 tick 调一次） */
+    public void setPosition(float x, float y, float z) {
+        this.srcX = x;
+        this.srcY = y;
+        this.srcZ = z;
+        this.srcSet = true;
+        this.srcDirty = true;
+    }
+
+    /** 静音 / 取消静音（见 {@link #muted} 的注释） */
+    public void setMuted(boolean value) {
+        this.muted = value;
+    }
+
+    public boolean isMuted() {
+        return muted;
     }
 
     /** 取走"已结束"这个事实，避免同一次结束被上报两遍 */
@@ -290,6 +344,10 @@ public final class ReasimSession {
         }
 
         applyParams(snapshot);
+        if (srcDirty) {
+            srcDirty = false;
+            ReasimBridge.moveTo(system, sourceName, srcX, srcY, srcZ);
+        }
         feed(now);
     }
 
@@ -315,9 +373,10 @@ public final class ReasimSession {
             int chunkFrames = Math.max(64, rate * CHUNK_MS / 1000);
             silence = new byte[chunkFrames * format.getFrameSize()];
         }
-        float x = pos.getX() + 0.5F;
-        float y = pos.getY() + 0.5F;
-        float z = pos.getZ() + 0.5F;
+        float x = srcSet ? srcX : pos.getX() + 0.5F;
+        float y = srcSet ? srcY : pos.getY() + 0.5F;
+        float z = srcSet ? srcZ : pos.getZ() + 0.5F;
+        srcDirty = false;
         if (!ReasimBridge.openRawSource(system, sourceName, format, x, y, z, 64.0F)) {
             return false;
         }
@@ -352,6 +411,20 @@ public final class ReasimSession {
         int chunkFrames = Math.max(64, rate * CHUNK_MS / 1000);
         long target = (now - startNanos) / 1000000L * rate / 1000L
                 + rate * TARGET_BUFFER_MS / 1000L;
+
+        // ★ 静音：喂静音块，让时间轴照常往前走（见 muted 的注释）。
+        //   这里刻意<b>不走 DSP</b>：reasim 的电流声/沙沙声是加在采样上的，
+        //   过一遍 DSP 会把"静音"变成"一片收音机噪声"，那就不是静音了。
+        if (muted && silence != null) {
+            while (fedFrames < target) {
+                if (!ReasimBridge.feedRaw(system, sourceName, silence)) {
+                    abort("喂静音失败");
+                    return;
+                }
+                fedFrames += silence.length / Math.max(1, format.getFrameSize());
+            }
+            return;
+        }
 
         if (eof) {
             // 循环模式：立刻重开解码器，不能等尾巴（否则每圈之间会空一拍）

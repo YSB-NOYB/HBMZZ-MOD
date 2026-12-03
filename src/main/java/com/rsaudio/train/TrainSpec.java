@@ -253,6 +253,36 @@ public final class TrainSpec {
      */
     public static final double BRAKE_DISTANCE = 8.0;
 
+    // ------------------------------------------------------------------ 呼叫按钮
+    /**
+     * 站台呼叫按钮把列车"叫过来"时的加速倍率。
+     * <p>
+     * 1.35 不是随手取的：{@link #SPEED_MAX} = 0.72 格/刻已经是 14.4 格/秒，
+     * 再乘 1.35 ≈ 0.97 格/刻（19.4 格/秒）—— 明显"冲过来"但仍然看得清转向架，
+     * 而且进站刹车距离由 {@code v²/(2a)} 现算（0.97²/0.07 ≈ 13.4 格），
+     * 不会出现"刹不住冲过站台"。弯道限速照旧生效，倍率只在直线上吃满。
+     */
+    public static final double CALL_SPEED_BOOST = 1.35D;
+
+    /**
+     * 呼叫按钮认站台的水平半径（格）。
+     * <p>
+     * 玩家把它钉在月台边上，按下去就该叫"这一站"的车。4 格足够覆盖
+     * 一条 3 格宽的月台 + 一格墙厚；再大就会把隔壁那条线的站也认成自己。
+     */
+    public static final int CALL_STATION_RADIUS = 4;
+
+    /**
+     * 呼叫按钮找车的水平范围（格）。
+     * <p>
+     * 必须比视距大：玩家在站台上按按钮时车可能正跑到线路的另一头。
+     * 512 格 ≈ 一座园区的尺度；再远就是"两台无关的线路互相抢车"。
+     */
+    public static final int CALL_TRAIN_RADIUS = 512;
+
+    /** 呼叫按钮按下后指示灯亮多久（tick）。2 秒，够玩家看见自己按到了 */
+    public static final int CALL_LAMP_TICKS = 40;
+
     // ------------------------------------------------------------------ 停站时序
     /** 停稳判定阈值（格/tick）。低于它算"已经停了" */
     public static final double STOP_EPSILON = 1.0e-4;
@@ -442,12 +472,21 @@ public final class TrainSpec {
     public static final String EV_CAR_EMPTY = "car_empty";
     /** 停在站里等着发车（发车间隔没到） */
     public static final String EV_HOLD = "hold";
+    /** 收到站台呼叫按钮的停靠请求（正在加速赶过去） */
+    public static final String EV_STATION_CALL = "station_call";
 
     // ------------------------------------------------------------------ 存档槽
     /** 内核存档的槽位数。MC 层照这个开 int[]，逐槽塞/读 */
     public static final int STATE_SLOTS = 40;
     /** 编组信息占的槽数（每节车厢一个走向 + 一个偏移） */
     public static final int CAR_SLOTS = MAX_CARS * 2;
+    /**
+     * 存档槽 35：站台呼叫请求的站点序号（route 下标）+ 1，0 = 没有请求。
+     * <p>
+     * ★ 27..34 已经被"站点表指纹"占了（最多 8 站），所以新状态只能往后放。
+     * 旧存档这一格是 0（int[] 初始值），正好等于"没有请求"，天然向后兼容。
+     */
+    public static final int SLOT_REQUEST = 35;
     /** 存档版本号。改槽位含义时必须一起改，读档时对不上就整份丢弃 */
     public static final int SAVE_VERSION = 1;
 

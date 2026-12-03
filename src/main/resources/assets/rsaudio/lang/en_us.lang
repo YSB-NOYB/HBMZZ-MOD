@@ -796,6 +796,45 @@ chat.rsaudio.train.gone=The train vanished from the world - the game log records
 #   entity.rsaudio.train.name.
 entity.rsaudio.train.name=Train
 
+# ---------------------------------------------------------------- Station call button / on-board terminal
+tile.rsaudio.train_call_button.name=Station Call Button
+tooltip.rsaudio.train_call_button.1=Mount it on the platform; one press calls the nearest train on this line
+tooltip.rsaudio.train_call_button.2=That train skips the stations in between and speeds up to this one, then resumes its timetable
+tooltip.rsaudio.train_call_button.3=It only calls a train that actually has this station on its timetable - a neighbouring line will not answer
+chat.rsaudio.train.call_ok=Train called - speeding towards "%s"
+chat.rsaudio.train.call_no_train=No train within %s blocks (release one onto the rails first)
+chat.rsaudio.train.call_no_station=No station of this train's timetable is near this button (a station must hug the rail)
+chat.rsaudio.train.call_failed=Could not call "%s": %s
+chat.rsaudio.train.call_off_rail=That station is not touching the rail (put it beside or just above the track)
+chat.rsaudio.train.fail_short=Fault: %s
+
+# ---- On-board terminal (right-click the panel on the carriage wall)
+gui.rsaudio.train.title=Train Control Terminal
+gui.rsaudio.train.stations=Stations
+gui.rsaudio.train.no_stations=This train has no stations yet
+gui.rsaudio.train.more_stations=...and %s more not shown
+gui.rsaudio.train.requested=Requested stop: %s
+gui.rsaudio.train.request_none=Click a station on the left to call the train
+gui.rsaudio.train.pax=Passengers %s/%s
+gui.rsaudio.train.music=Music
+gui.rsaudio.train.music_none=(nothing playing)
+gui.rsaudio.train.music_now=Now playing: %s
+gui.rsaudio.train.netease_prefix=Netease -
+gui.rsaudio.train.netease_hint=Type a song ID or keyword and press Enter
+gui.rsaudio.train.netease_placeholder=Netease ID / keyword
+gui.rsaudio.train.netease_play=Play
+gui.rsaudio.train.netease_empty=Type a song ID or keyword first
+gui.rsaudio.train.netease_searching=Searching...
+gui.rsaudio.train.netease_not_found=Nothing found for "%s"
+gui.rsaudio.train.stop=Stop
+gui.rsaudio.train.loop=Loop
+gui.rsaudio.train.dismount=Get off
+gui.rsaudio.train.close=Close
+gui.rsaudio.train.unnamed=Unnamed station
+gui.rsaudio.train.station_sent=Requested stop: %s
+gui.rsaudio.train.stopped=Stopped
+gui.rsaudio.train.playing=Playing: %s
+
 # ---------------------------------------------------------------- Elevator (passenger / freight / inclined)
 #   Shaft = the column you stack up; Car = placed and moved by the controller (you cannot
 #   place or pick it up); Door = one per floor, right-click = call; Controller = the only

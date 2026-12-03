@@ -101,5 +101,15 @@ public class PacketHandler {
         //   "对着不同的包反序列化"，崩得毫无线索（见类注释）。
         INSTANCE.registerMessage(PacketSetReasim.Handler.class, PacketSetReasim.class,
                 nextId++, Side.SERVER);
+        // ★ 列车车厢控制终端：客户端 -> 服务端（叫站 / 开界面 / 下车 / 切歌）。
+        //   和上面几条一样只能追加在末尾 —— id 一挪，老客户端就会对着别的包反序列化。
+        INSTANCE.registerMessage(PacketTrainAction.Handler.class, PacketTrainAction.class,
+                nextId++, Side.SERVER);
+        // ★ 终端快照（服务端 -> 客户端，收到就开界面）
+        INSTANCE.registerMessage(PacketTrainTerminal.Handler.class, PacketTrainTerminal.class,
+                nextId++, Side.CLIENT);
+        // ★ 车厢音乐指令（服务端 -> 客户端，只带"放哪一首"）
+        INSTANCE.registerMessage(PacketTrainAudio.Handler.class, PacketTrainAudio.class,
+                nextId++, Side.CLIENT);
     }
 }

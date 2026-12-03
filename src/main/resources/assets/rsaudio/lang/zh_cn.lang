@@ -795,6 +795,45 @@ chat.rsaudio.train.gone=车头从这个世界上消失了 —— 游戏日志里
 #   ★ 不是可选装饰：没有这个键，界面上显示的是原始键名 entity.rsaudio.train.name。
 entity.rsaudio.train.name=列车
 
+# ---------------------------------------------------------------- 站台呼叫按钮 / 车厢控制终端
+tile.rsaudio.train_call_button.name=站台呼叫按钮
+tooltip.rsaudio.train_call_button.1=钉在月台上，按一下把这条线最近的那台车叫过来
+tooltip.rsaudio.train_call_button.2=被叫的车会跳过沿途其它站、加速赶往这一站，到站后自动恢复时刻表
+tooltip.rsaudio.train_call_button.3=按钮只认"时刻表里真有我这一站"的车，隔壁线路的车不会被叫来
+chat.rsaudio.train.call_ok=已呼叫列车 —— 正在加速赶往「%s」
+chat.rsaudio.train.call_no_train=%s 格内没有列车（先把车放到轨道上）
+chat.rsaudio.train.call_no_station=这个按钮附近没有属于这台车时刻表的站台（站台要贴着轨道）
+chat.rsaudio.train.call_failed=没能呼叫「%s」：%s
+chat.rsaudio.train.call_off_rail=这座站台没有贴到轨道上（站台要放在轨道旁边或正上方）
+chat.rsaudio.train.fail_short=故障：%s
+
+# ---- 车厢控制终端（右键车厢内墙上的终端打开）
+gui.rsaudio.train.title=列车控制终端
+gui.rsaudio.train.stations=站点选择
+gui.rsaudio.train.no_stations=这趟车还没有配站台
+gui.rsaudio.train.more_stations=……还有 %s 站未显示
+gui.rsaudio.train.requested=已请求停靠：%s
+gui.rsaudio.train.request_none=点左边任意一站叫车
+gui.rsaudio.train.pax=乘客 %s/%s
+gui.rsaudio.train.music=音乐播放
+gui.rsaudio.train.music_none=（未播放）
+gui.rsaudio.train.music_now=正在播放：%s
+gui.rsaudio.train.netease_prefix=网易云 ·
+gui.rsaudio.train.netease_hint=填歌曲 ID 或关键词，回车播放
+gui.rsaudio.train.netease_placeholder=网易云 ID / 关键词
+gui.rsaudio.train.netease_play=播放
+gui.rsaudio.train.netease_empty=请先填歌曲 ID 或关键词
+gui.rsaudio.train.netease_searching=正在搜索……
+gui.rsaudio.train.netease_not_found=没找到「%s」
+gui.rsaudio.train.stop=停止
+gui.rsaudio.train.loop=循环
+gui.rsaudio.train.dismount=下车
+gui.rsaudio.train.close=关闭
+gui.rsaudio.train.unnamed=未命名站台
+gui.rsaudio.train.station_sent=已请求停靠：%s
+gui.rsaudio.train.stopped=已停止
+gui.rsaudio.train.playing=正在播放：%s
+
 # ---------------------------------------------------------------- 电梯（客运 / 货运 / 斜面 三件套）
 #   井道 = 一层一层砌上去的柱子；轿厢 = 内核搬到哪就出现在哪（玩家放不了、也拿不到）；
 #   层门 = 贴在每一层的井道壁上，右键就是「呼梯」；控制柜 = 唯一入口，右键开界面。

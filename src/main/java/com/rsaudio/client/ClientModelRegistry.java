@@ -145,6 +145,8 @@ public class ClientModelRegistry {
         //   漏了这两行和漏了上面任何一行是同一个症状：方块放得出来，手上是紫黑块。
         registerItem(ModBlocks.TRAIN_RAIL, "train_rail");
         registerItem(ModBlocks.TRAIN_STATION, "train_station");
+        // 站台呼叫按钮：FACING(4) × LIT(2) 八个变体，物品栏一份
+        registerItem(ModBlocks.TRAIN_CALL_BUTTON, "train_call_button");
         // 装饰组三件（巨大管道 / 排风扇 / 巨大标志牌）。
         //   ★ 三块都有 ItemBlock，所以三行都要有 —— 少一行就是"方块放得出来、
         //     手上和物品栏里是紫黑块"（本项目已在 F9、电梯上各踩过一次）。

@@ -33,6 +33,7 @@ import com.rsaudio.block.BlockRedstoneComputer;
 import com.rsaudio.block.BlockRedstoneDelayer;
 import com.rsaudio.block.BlockRemotePanel;
 import com.rsaudio.block.BlockStructureLoader;
+import com.rsaudio.block.BlockTrainCallButton;
 import com.rsaudio.block.BlockTrainRail;
 import com.rsaudio.block.BlockTrainStation;
 import net.minecraft.block.Block;
@@ -211,6 +212,14 @@ public final class ModBlocks {
      */
     public static final Block TRAIN_STATION = new BlockTrainStation();
 
+    /**
+     * 站台呼叫按钮：钉在月台上，按一下把这条线上最近的那台车叫过来。
+     * <p>
+     * 它没有方块实体 —— 只有一个"刚按过"的指示灯状态位，到点由方块更新熄灭
+     * （见 {@link BlockTrainCallButton} 的类注释）。
+     */
+    public static final Block TRAIN_CALL_BUTTON = new BlockTrainCallButton();
+
     /*
      * 装饰组三件：巨大管道 / 排风扇 / 巨大标志牌。
      *
@@ -285,9 +294,10 @@ public final class ModBlocks {
         // ★ 远程控制面板之前漏了<b>方块</b>注册（只有它的 ItemBlock 在 registerItems 里被注册了）。
         //   这是和塔塔鲁斯正好相反的那种漏：物品在、方块不在，放下去会变成空气。
         registry.register(REMOTE_PANEL);
-        // ★ 列车：轨道（无方块实体） + 站台（有方块实体）
+        // ★ 列车：轨道（无方块实体） + 站台（有方块实体） + 呼叫按钮（无方块实体）
         registry.register(TRAIN_RAIL);
         registry.register(TRAIN_STATION);
+        registry.register(TRAIN_CALL_BUTTON);
         // ★ 装饰组：三块都要注册方块。管道没有方块实体，另外两块有 ——
         //   但"注册方块"这一条对三者一样，漏了就是"物品在、放下去变空气"。
         registry.register(GIANT_PIPE);
@@ -348,6 +358,7 @@ public final class ModBlocks {
         //   轨道是纯几何方块、站台带方块实体，两者都必须走 makeItemBlock —— 见上面塔塔鲁斯那条注释。
         registry.register(makeItemBlock(TRAIN_RAIL));
         registry.register(makeItemBlock(TRAIN_STATION));
+        registry.register(makeItemBlock(TRAIN_CALL_BUTTON));
         // ★ 装饰组三块全都要有物品：它们都是"玩家拿在手上摆"的装饰件。
         //   （对照：电梯轿厢 / 防爆门门板 / 塔塔鲁斯舱盖格是"只有机器能生成"的，
         //     那三种故意不注册，见各自的类注释。）

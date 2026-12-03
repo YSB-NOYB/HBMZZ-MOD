@@ -156,6 +156,15 @@ public final class TrainCore {
      * 跟外面一致，就不会再有人写错方向。
      */
     private int targetStation = 0;
+    /**
+     * 站台呼叫按钮叫出来的"我要去这一站"（route 下标）。-1 = 没有请求。
+     * <p>
+     * ★ 和 {@link #targetStation} 不是一回事：{@code targetStation} 是"这一趟正在进哪一站"
+     * （刹车/停站时才有意义），这里记的是"玩家按了按钮，我要赶过去"这个<b>跨越好几站</b>的意图。
+     * 它让列车在途中<b>不停别的站</b>、并按 {@link TrainSpec#CALL_SPEED_BOOST} 加速，
+     * 到站后自动清掉 —— 之后就照常跑时刻表。
+     */
+    private int request = -1;
     /** 当前阶段还剩多少 tick（开门/停站/关门用） */
     private int phaseTimer = 0;
     /** 全局 tick 计数 */
@@ -1014,6 +1023,32 @@ public final class TrainCore {
         // ★ 这里判的是"该开始刹车了"，不是"到站了"。真的停下来是在
         //   tickBraking() 里按"贴到站台"判的 —— 两者混用会让车提前
         //   一个刹车距离停住，见 tickBraking 的注释。
+        if (request >= 0) {
+            // ★ 站台呼叫：只认<b>被叫的那一站</b>。
+            //   途中经过别的站一概不停（否则"叫了车却先停三站"），
+            //   但限速仍然生效（弯道不会飞出去）。
+            double toRequest = distanceToStation(request);
+            if (toRequest < 0.0) {
+                // ★ 这个方向走不到被叫的站（断头线 / 站在刹车途中被拆）。
+                //   不能就这么带着请求一直跑：那样它会永远不停任何站
+                //   （express 分支跳过了普通停站判定）。放弃请求，回到时刻表。
+                request = -1;
+            } else if (toRequest <= brakingDistance(speed) + cfg.stopOvershoot) {
+                targetStation = request;
+                enter(TrainSpec.PH_BRAKING);
+                return;
+            } else {
+                // 还没到 —— 用加速档跑，靠后半段限速模型自然收敛到 CALL_SPEED_BOOST
+                double expressLimit = speedLimitHere(here, true);
+                if (speed < expressLimit) {
+                    speed = Math.min(expressLimit, speed + cfg.accel);
+                } else if (speed > expressLimit) {
+                    speed = Math.max(expressLimit, speed - cfg.decel);
+                }
+                advance(speed);
+                return;
+            }
+        }
         double ahead = stationAheadDistance();
         if (ahead >= 0.0 && ahead <= cfg.lookahead) {
             if (ahead <= brakingDistance(speed) + cfg.stopOvershoot) {
@@ -1057,7 +1092,13 @@ public final class TrainCore {
             raise(TrainSpec.FAIL_NO_RAIL, "刹车途中轨道节点消失了");
             return;
         }
-        double ahead = stationAheadDistance();
+        double ahead = distanceToStation(targetStation);
+        if (ahead < 0.0) {
+            // ★ 目标站在这个方向上找不到了 —— 退回"最近的前方站台"。
+            //   普通运营时两者是同一站；只有站台在刹车途中被拆 / 断头线上目标站在身后
+            //   才会走到这里，那时候按最近那站停比报"站台没了"更合理。
+            ahead = stationAheadDistance();
+        }
         if (ahead < 0.0) {
             // 站台在刹车途中被拆了 —— 报"站台没了"，不要装作到站。
             raise(TrainSpec.FAIL_STATION_GONE, "刹车途中站台不见了");
@@ -1072,6 +1113,11 @@ public final class TrainCore {
             //   进刹车段只是"开始减速"，离站台可能还有七八格 ——
             //   那时候报 ARRIVE，MC 层会提前播报站名。
             emit(TrainSpec.EV_ARRIVE);
+            // ★ 呼叫请求到此为止：车已经把这一站的人等来了，接下来照常跑时刻表。
+            //   不清掉的话它会一直"跳过中间站"，把线路变成只服务这一站的专车。
+            if (request >= 0 && request == targetStation) {
+                request = -1;
+            }
             enter(TrainSpec.PH_DOOR_OPENING);
             return;
         }
@@ -1582,6 +1628,22 @@ public final class TrainCore {
         return cfg.speedMax;
     }
 
+    /**
+     * 赶去被呼叫的站台时的速度上限。
+     * <p>
+     * ★ <b>不是直接返回 {@code speedMax * boost}</b>：弯道和坡道该慢还是得慢，
+     * 否则"被叫过来的车在月台前那个直角弯上贴墙飞出去"——而这在游戏里
+     * 只会被读成"列车物理坏了"。所以这里是在<b>该格自己的限速</b>上乘 1.5 倍
+     * 再夹到加速档上限：直线上吃满 1.35 倍，弯道上仍然收着。
+     */
+    private double speedLimitHere(Rail r, boolean express) {
+        double base = speedLimitHere(r);
+        if (!express) {
+            return base;
+        }
+        return Math.min(cfg.speedMax * TrainSpec.CALL_SPEED_BOOST, base * 1.5D);
+    }
+
     /** 走到下一个目标站 */
     /**
      * 出站时把"下一站"往前推。
@@ -1991,6 +2053,139 @@ public final class TrainCore {
         return s == null ? "" : s.name;
     }
 
+    /** 时刻表里一共几站（= route 的顺序长度，不是"世界里有几座站台"） */
+    public int routeCount() {
+        return route.size();
+    }
+
+    /** 第 idx 站在世界里的身份证格坐标。越界返回 Integer.MIN_VALUE */
+    public int stationX(int idx) {
+        Station s = routeStation(idx);
+        return s == null ? Integer.MIN_VALUE : s.x;
+    }
+
+    public int stationY(int idx) {
+        Station s = routeStation(idx);
+        return s == null ? Integer.MIN_VALUE : s.y;
+    }
+
+    public int stationZ(int idx) {
+        Station s = routeStation(idx);
+        return s == null ? Integer.MIN_VALUE : s.z;
+    }
+
+    private Station routeStation(int idx) {
+        if (idx < 0 || idx >= route.size()) {
+            return null;
+        }
+        return stations.get(route.get(idx));
+    }
+
+    /**
+     * 离 (x,y,z) 最近、且在这个半径内的站台在 {@link #route} 里的序号。-1 = 附近没有站。
+     * <p>
+     * 站台呼叫按钮就用它把"我钉在哪个月台上"翻成"时刻表里的第几站"。
+     * ★ 用曼哈顿距离而不是欧氏：和 {@link TrainSpec#manhattan} 同一把尺子，
+     * 也免得开方带来的浮点比较问题。半径按水平面算（忽略 y）——
+     * 月台在轨道上方一格/下方一格都该认，y 差太远由半径本身挡住。
+     */
+    public int findStationNear(int x, int y, int z, int radius) {
+        int best = -1;
+        int bestDist = Integer.MAX_VALUE;
+        int r = Math.max(0, radius);
+        for (int i = 0; i < route.size(); i++) {
+            Station s = routeStation(i);
+            if (s == null) {
+                continue;
+            }
+            int dx = Math.abs(s.x - x);
+            int dz = Math.abs(s.z - z);
+            int dy = Math.abs(s.y - y);
+            if (dx > r || dz > r || dy > 2) {
+                continue;
+            }
+            int d = dx + dz;
+            if (d < bestDist) {
+                bestDist = d;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    /** 当前是否有"被呼叫、正在赶过去"的站台（route 下标）。-1 = 没有 */
+    public int getRequestedStation() {
+        return request;
+    }
+
+    /**
+     * 按站台的<b>身份证格坐标</b>精确找它在时刻表里的序号。-1 = 没有这一站。
+     * <p>
+     * 站台呼叫按钮优先用它：站台可能是一条十几格长的月台，
+     * "离按钮最近的锚点"和"按钮所在的那座站台"不是一回事 ——
+     * 按钮钉在月台东头、锚点却在西北角，按距离找会找不到。
+     * 方块那边先用 {@code BlockTrainStation.identityOf} 归一到锚点，再拿锚点来查这里。
+     */
+    public int findStationIndexAt(int x, int y, int z) {
+        for (int i = 0; i < route.size(); i++) {
+            Station s = routeStation(i);
+            if (s != null && s.x == x && s.y == y && s.z == z) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * 站台呼叫按钮：请求列车尽快赶到第 idx 站并停靠。
+     * <p>
+     * 行为约定（三条都要成立，缺一条玩家都会觉得"按钮没用"）：
+     * <ol>
+     *   <li><b>加速</b>：途中限速按 {@link TrainSpec#CALL_SPEED_BOOST} 放大；</li>
+     *   <li><b>跳站</b>：途中经过的其它站不停，直到目标站；</li>
+     *   <li><b>只生效一次</b>：到达后自动清掉，之后照常跑时刻表。</li>
+     * </ol>
+     * ★ 站台没贴到轨道（{@code rail < 0}）时必须<b>拒绝</b>并报 {@code FAIL_STATION_GONE}：
+     * 接受一个永远到不了的请求，等于让整列车一直处于"跳过所有站"的状态。
+     */
+    public boolean requestStation(int idx) {
+        if (idx < 0 || idx >= route.size()) {
+            return false;
+        }
+        Station s = routeStation(idx);
+        if (s == null || s.rail < 0) {
+            // ★ 这里<b>不</b> raise：呼叫一个绑不上轨道的站台只是"这次按钮没叫成"，
+            //   不是"这列车坏了"。用 raise(FAIL_STATION_GONE) 会把这列车钉死
+            //   （那是致命故障，直接把 phase 打到 STALLED），按一下按钮就把车停摆，
+            //   是比按钮没反应更糟的结果。
+            return false;
+        }
+        // 已经停在这一站（门开着 / 正在停站）：不用再"赶过去"，
+        // 而且绝不能留下请求 —— 否则车一开出去就会为了回到这一站而跳过整条线的所有站。
+        if (targetStation == idx && (phase == TrainSpec.PH_DWELL
+                || phase == TrainSpec.PH_DOOR_OPENING)) {
+            return true;
+        }
+        request = idx;
+        emit(TrainSpec.EV_STATION_CALL);
+        return true;
+    }
+
+    /** 取消呼叫请求（控制终端的"取消"用；到站时内核自己会清） */
+    public void clearRequestStation() {
+        request = -1;
+    }
+
+    /**
+     * 沿当前走向到第 idx 站还有多少格（不是欧氏距离）。-1 = 这个方向走不到。
+     * <p>
+     * 环线上它总是能走到（绕一圈也算），所以呼叫按钮的"加速赶过去"不需要
+     * 关心站台在车前还是车后 —— 车会顺着自己的方向绕过去。
+     */
+    public double distanceToStationIndex(int idx) {
+        return distanceToStation(idx);
+    }
+
     // ================================================================ 事件出口
 
     private void emit(String k) {
@@ -2046,6 +2241,9 @@ public final class TrainCore {
         for (int i = 0; i < route.size() && i < 8; i++) {
             s[27 + i] = route.get(i).hashCode();
         }
+        // 站台呼叫请求：+1 存，0 表示"没有请求"。
+        // ★ 这一格在旧存档里恒为 0 —— 正好就是"没有请求"，所以不需要升 SAVE_VERSION。
+        s[TrainSpec.SLOT_REQUEST] = request + 1;
         return s;
     }
 
@@ -2084,6 +2282,10 @@ public final class TrainCore {
         lastZ = saneDouble(getDouble(s, 21), 0.0, -3.0e7, 3.0e7);
         lastYaw = (float) saneDouble(getDouble(s, 23), 0.0, -360.0, 360.0);
         doorTimer = Math.max(0, s[25]);
+        // ★ 读档时 route 还没重建（轨道/站台是世界的状态，下一 tick 才扫），
+        //   所以这里只做一个"不越界"的夹取；真正的合法性由 requestStation 再验一次。
+        int req = s[TrainSpec.SLOT_REQUEST] - 1;
+        request = (req >= 0 && route.size() > 0 && req < route.size()) ? req : -1;
         // 位置一律夹在合法区间，且绝不放 NaN 出去
         if (Double.isNaN(progress) || progress < 0.0) {
             progress = 0.0;

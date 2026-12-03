@@ -274,16 +274,15 @@ public class EntityRbmkLid extends Entity implements IEntityAdditionalSpawnData 
 
     private void tickSettled() {
         this.settledFor++;
-        if (this.settledFor % 4 == 0) {
+        // 冒烟是"刚落地还烫"的余韵，冒一会儿就停；盖子本身永远留着。
+        // 以前 REST_TICKS 一到就 setDead()，用户看到的就是"盖子等一下还会消失"。
+        // 它是事故现场的残骸，不是一次性特效，落地后不再自行消失。
+        if (this.settledFor < RbmkTiming.REST_TICKS && this.settledFor % 4 == 0) {
             this.world.spawnParticle(EnumParticleTypes.SMOKE_NORMAL,
                     this.posX + (this.rand.nextDouble() - 0.5D) * 4.0D,
                     this.posY + 0.4D,
                     this.posZ + (this.rand.nextDouble() - 0.5D) * 4.0D,
                     0.0D, 0.06D, 0.0D);
-        }
-        if (this.settledFor >= RbmkTiming.REST_TICKS) {
-            this.world.spawnParticle(EnumParticleTypes.EXPLOSION_NORMAL, this.posX, this.posY, this.posZ, 0.0D, 0.0D, 0.0D);
-            setDead();
         }
     }
 
@@ -337,11 +336,13 @@ public class EntityRbmkLid extends Entity implements IEntityAdditionalSpawnData 
         this.settling = true;
         this.settledFor = 0;
         this.dataManager.set(SETTLED, Boolean.TRUE);
-        // 砸得狠：整块板子立起来插进地里（像被甩出去的舱盖）；砸得轻：平躺。
+        // 砸得狠：板子斜插进残骸里（像被甩出去的舱盖）；砸得轻：平躺。
+        // 以前这里立到 72~86°、几乎竖着，落点又偏高，看着就像"卡在天花板上
+        // 摇晃"。改成小角度斜插并往下沉一点，读起来是扎进废墟的残骸。
         if (impact > 1.15D) {
-            this.rotationPitch = 72.0F + this.rand.nextFloat() * 14.0F;
+            this.rotationPitch = 18.0F + this.rand.nextFloat() * 16.0F;
             this.rotationYaw = this.rand.nextFloat() * 360.0F;
-            this.posY = Math.max(0.0D, this.posY - 0.2D);
+            this.posY = Math.max(0.0D, this.posY - 0.35D);
             this.world.spawnParticle(EnumParticleTypes.BLOCK_CRACK,
                     this.posX, this.posY + 0.1D, this.posZ,
                     0.0D, 0.15D, 0.0D, net.minecraft.block.Block.getStateId(
@@ -466,7 +467,15 @@ public class EntityRbmkLid extends Entity implements IEntityAdditionalSpawnData 
                 if (box == null || box.maxY <= 0.0D) {
                     continue;
                 }
-                best = Math.max(best, at.getY() + box.maxY);
+                double surface = at.getY() + box.maxY;
+                // 只认脚下的地面：探针从 posY-0.1 往下扫，而一个块的顶面可能比
+                // 板子当前的脚还高（墙、横梁、残骸柱）。以前不加判断就取 max，
+                // 板子会被"吸"到那个高面上，看着就是卡在天花板/半空里。
+                // 超出脚底 0.35 的面一律不算地面。
+                if (surface > this.posY + 0.35D) {
+                    continue;
+                }
+                best = Math.max(best, surface);
                 break;
             }
         }

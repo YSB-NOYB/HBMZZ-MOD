@@ -40,8 +40,18 @@ public class ClientSoundPlayer {
 
     /** 到点后确认"是否真的没在播"的轮询间隔（刻） */
     private static final int POLL_TICKS = 5;
-    /** 循环模式下连续查到多少次"没在播"才认定真的停了（避免把引擎自己的循环接缝误判成结束） */
-    private static final int LOOP_MISSES = 2;
+    /**
+     * 循环模式下连续查到多少次"没在播"才兜底重播。
+     *
+     * <p>循环音由 vanilla 引擎自己无缝循环（repeatDelay=0 + loop=true），
+     * {@code isSoundPlaying} 在循环接缝 / 资源重载后会短暂报 false，这不代表
+     * 音乐停了。以前这里只有 2 次（配合 10 刻间隔 ≈ 0.5 秒）就 restart，
+     * 等于把歌从头开始 —— 用户看到的"进度乱跳"就是这么来的。现在拉到 90 次
+     * （≈ 30 分钟持续查不到才动），实际播放期间永远不会触发。
+     */
+    private static final int LOOP_MISSES = 90;
+    /** 循环兜底重播前的复查间隔（刻） */
+    private static final int LOOP_POLL_TICKS = 20;
     /** 单次播放：超出估算时长这么多刻还没停就不再等了（兜底，防止卡住） */
     private static final int ONESHOT_GRACE_TICKS = 400;
     /** 时长解析不出来时，第一次检查前先等多久 */
@@ -53,6 +63,31 @@ public class ClientSoundPlayer {
     private static final Map<BlockPos, ISound> PLAYING = new HashMap<BlockPos, ISound>();
     /** 正在跟踪的播放会话（负责判断"放完了"、循环模式下重播） */
     private static final Map<BlockPos, Session> SESSIONS = new HashMap<BlockPos, Session>();
+    /**
+     * 每个方块"最近一次开始播放请求"的签名 + 时间。
+     * 服务端的同步标签/界面操作偶尔会对同一个方块在几帧内重复下发"开始播放"，
+     * play() 开头无条件 stop(pos) 会让歌每次都从头开始 —— 这正是"进度乱跳"
+     * 的另一个来源。只压制这个短窗口内的重复包；窗口一过（例如一首歌放完、
+     * 下次上升沿再点播同一首）照常允许重播，不会把正常的点播也吃掉。
+     */
+    private static final Map<BlockPos, Request> REQUESTED = new HashMap<BlockPos, Request>();
+    /** 重复播放包的压制窗口（毫秒） */
+    private static final long REPLAY_GUARD_MS = 400L;
+
+    private static final class Request {
+        final String signature;
+        final long atNanos;
+
+        Request(String signature) {
+            this.signature = signature;
+            this.atNanos = System.nanoTime();
+        }
+
+        boolean matches(String other) {
+            return signature.equals(other)
+                    && (System.nanoTime() - atNanos) / 1000000L < REPLAY_GUARD_MS;
+        }
+    }
 
     private static ISound preview;
     /** 带效果的试听走 reasim，这条会话不挂在任何方块上 */
@@ -113,7 +148,16 @@ public class ClientSoundPlayer {
      * @param params reasim 参数；null 或未启用时走普通播放
      */
     public static void play(BlockPos pos, String soundName, boolean loop, ReasimParams params) {
+        BlockPos key = pos.toImmutable();
+        String signature = loop + "\u0000" + (soundName == null ? "" : soundName);
+        // 同样的曲目/循环设置被重复下发：说明这是同步标签或界面带来的冗余包，
+        // 不能让音乐从头再来。真正换歌或改循环模式时签名才会变。
+        Request last = REQUESTED.get(key);
+        if (last != null && last.matches(signature)) {
+            return;
+        }
         stop(pos);
+        REQUESTED.put(key, new Request(signature));
         // 网易云音源（nmc_<id>，mp3）：原版引擎读不了 mp3，只能走 reasim 推流路径。
         // 这里强制把"效果开关"算进来——开就带失真噪声，关就纯解码直出（DSP 全旁路），
         // 两种都复用同一条 ReasimSession 链路，保证和 ogg 走的是同一条"破喇叭"。
@@ -128,6 +172,7 @@ public class ClientSoundPlayer {
             }
             // 拿不到本地文件 / 引擎不可用：无论单次还是循环，都要回报"放完了"，
             // 否则服务端 playing 永远卡在 true，之后所有红石上升沿都被忽略（方块"没反应"）。
+            REQUESTED.remove(key);
             PacketHandler.INSTANCE.sendToServer(new PacketSoundFinished(pos));
             return;
         }
@@ -160,6 +205,7 @@ public class ClientSoundPlayer {
         if (sound == null) {
             // 文件不存在 / 资源包还没这个音效：直接报告"放完了"，
             // 免得方块永远卡在播放态、脉冲模式下也永远等不到结束信号
+            REQUESTED.remove(key);
             if (!loop) {
                 PacketHandler.INSTANCE.sendToServer(new PacketSoundFinished(pos));
             }
@@ -172,6 +218,7 @@ public class ClientSoundPlayer {
     private static boolean warnedReasimFallback;
 
     public static void stop(BlockPos pos) {
+        REQUESTED.remove(pos);
         // 直出路线的那一路（formats 包）自己也要收尾，否则声卡上会留下一个没人管的会话
         try {
             com.rsaudio.formats.play.PlaybackManager.stop(pos);
@@ -204,6 +251,7 @@ public class ClientSoundPlayer {
         }
         PLAYING.clear();
         SESSIONS.clear();
+        REQUESTED.clear();
         stopPreview();
     }
 
@@ -215,6 +263,7 @@ public class ClientSoundPlayer {
         if (mc.world == null) {
             SESSIONS.clear();
             PLAYING.clear();
+            REQUESTED.clear();
             for (ReasimHandle handle : REASIM.values()) {
                 handle.session.stop();
             }
@@ -255,7 +304,7 @@ public class ClientSoundPlayer {
                 if (s.misses >= LOOP_MISSES) {
                     restart(s);
                 } else {
-                    s.untilCheck = 10;
+                    s.untilCheck = LOOP_POLL_TICKS;
                 }
             } else {
                 finish(s);
@@ -283,6 +332,7 @@ public class ClientSoundPlayer {
             // 自然放完 / 内部中止都要回报，否则脉冲模式会一直锁着不放下一首
             if (handle.session.consumeFinished()) {
                 PacketHandler.INSTANCE.sendToServer(new PacketSoundFinished(pos));
+                REQUESTED.remove(pos);
                 iterator.remove();
                 continue;
             }
@@ -308,11 +358,16 @@ public class ClientSoundPlayer {
 
     private static void finish(Session s) {
         PLAYING.remove(s.pos);
+        REQUESTED.remove(s.pos);
         PacketHandler.INSTANCE.sendToServer(new PacketSoundFinished(s.pos));
     }
 
     /** 循环模式下的兜底重播（引擎没帮我们循环时用得上） */
     private static void restart(Session s) {
+        // 先停掉旧声音，否则两路一起响会互相叠加、听起来像进度乱跳。
+        if (s.sound != null) {
+            Minecraft.getMinecraft().getSoundHandler().stopSound(s.sound);
+        }
         ISound sound = create(s.soundName, s.pos, true);
         if (sound == null) {
             // 这会儿读不到了，过 1 秒再试

@@ -96,10 +96,14 @@ public class RenderRbmkLid extends Render<EntityRbmkLid> {
 
             // 变型：飞在天上时整块板子往下塌成一个浅碗，越快塌得越狠；落地
             // 静止后回平成一块硬板。纯视觉偏移，不碰物理，也不影响落地判定。
-            float speed = (float) Math.min(1.6D,
+            // settled 之后必须把 sag / wobble 全部归零：以前不管落地没有都按
+            // ticksExisted 抖，结果残骸永远在"半空里晃"，看着像卡在天花板上。
+            boolean settled = entity.isSettled();
+            float speed = settled ? 0.0F : (float) Math.min(1.6D,
                     Math.abs(entity.motionY) + Math.abs(entity.motionX) + Math.abs(entity.motionZ));
-            float sag = Math.min(0.55F, speed * 0.28F);
-            float wobble = (float) Math.sin((entity.ticksExisted + partialTicks) * 0.30F) * 0.045F;
+            float sag = settled ? 0.0F : Math.min(0.55F, speed * 0.28F);
+            float wobble = settled ? 0.0F
+                    : (float) Math.sin((entity.ticksExisted + partialTicks) * 0.30F) * 0.045F;
 
             for (int[] lid : lids) {
                 String texture = lid[3] >= 0 && lid[3] < textures.size() ? textures.get(lid[3]) : "";
@@ -176,12 +180,27 @@ public class RenderRbmkLid extends Render<EntityRbmkLid> {
             return cached;
         }
         TextureMap map = Minecraft.getMinecraft().getTextureMapBlocks();
-        String[] candidates = {
-                "hbm:" + texture + suffix,
-                "hbm:blocks/rbmk/" + texture + suffix,
-                "hbm:blocks/" + texture + suffix,
-                "hbm:rbmk_blank" + suffix
-        };
+
+        // 控制棒柱（rbmk_control*）在 HBM 里 hasOwnLid()==true，基础模组
+        // 根本没给它们注册 _cover_top / _glass_top sprite —— 只有 _top 和
+        // _pipe_top。这几格现在会参与排版（补掉"顶盖像一张网"的洞），如果
+        // 还去查/_cover_top 只会拿到 missingno，也就是用户看到的乱码块。
+        // 所以对控制棒直接退回到它真实存在的 _top sprite；其它柱子仍走
+        // cover/glass， fallback 也用 hbm:blocks/rbmk/ 前缀（原来的
+        // "hbm:rbmk_blank"+suffix 少了 blocks/rbmk/，同样解析成 missingno）。
+        boolean ownLid = texture != null && texture.startsWith("rbmk_control");
+        String blank = "hbm:blocks/rbmk/rbmk_blank" + suffix;
+        String[] candidates = ownLid
+                ? new String[]{
+                        "hbm:blocks/rbmk/" + texture + "_top",
+                        "hbm:blocks/rbmk/" + texture,
+                        "hbm:blocks/rbmk/rbmk_control_top",
+                        blank}
+                : new String[]{
+                        "hbm:blocks/rbmk/" + texture + suffix,
+                        "hbm:" + texture + suffix,
+                        "hbm:blocks/" + texture + suffix,
+                        blank};
         TextureAtlasSprite sprite = null;
         for (String candidate : candidates) {
             TextureAtlasSprite found = map.getAtlasSprite(candidate);
@@ -191,7 +210,10 @@ public class RenderRbmkLid extends Render<EntityRbmkLid> {
             }
         }
         if (sprite == null) {
-            sprite = map.getAtlasSprite("missingno");
+            // 兜底再退一层：blank 的 _top 一定在（见 HBM 的 rbmk_blank_top.png）。
+            TextureAtlasSprite found = map.getAtlasSprite("hbm:blocks/rbmk/rbmk_blank_top");
+            sprite = found != null && !"missingno".equals(found.getIconName())
+                    ? found : map.getAtlasSprite("missingno");
         }
         SPRITES.put(key, sprite);
         return sprite;

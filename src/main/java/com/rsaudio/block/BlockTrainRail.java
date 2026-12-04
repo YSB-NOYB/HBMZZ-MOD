@@ -67,22 +67,21 @@ public class BlockTrainRail extends Block {
             new AxisAlignedBB(0.0, 0.0, 0.0, 1.0, BEAM_TOP, 1.0);
 
     public BlockTrainRail() {
-        this("train_rail");
+        this(Material.IRON);
+        setRegistryName(RsAudio.MODID, "train_rail");
+        setUnlocalizedName(RsAudio.MODID + ".train_rail");
     }
 
     /**
-     * 带注册名的构造：倒挂轨是本类的子类，但它是<b>另一个方块</b>，
-     * 必须有另一个注册名。
+     * 只做"方块本体"的初始化，<b>不设注册名/显示名</b> —— 名字必须由每个具体类各设一次。
      * <p>
-     * ★ 不能"先 super() 注册成 train_rail，再 setRegistryName 改成倒挂" ——
-     * Forge 的 {@code IForgeRegistryEntry} 一旦有了注册名就<b>不允许覆盖</b>，
-     * 第二次 set 直接 {@code IllegalStateException: ... New: rsaudio:train_rail_hanging
-     * Old: rsaudio:train_rail}，整个游戏起不来（2026-12-04 第二次崩溃）。
+     * ★ Forge 的 {@code IForgeRegistryEntry} 一旦有注册名就不允许覆盖：
+     * 父类先设成 train_rail、子类再改成 train_rail_hanging，
+     * 会直接 {@code IllegalStateException: Attempted to set registry name with existing registry name}
+     * （2026-12-04 第二次崩溃）。所以父类构造不碰名字。
      */
-    protected BlockTrainRail(String name) {
-        super(Material.IRON);
-        setRegistryName(RsAudio.MODID, name);
-        setUnlocalizedName(RsAudio.MODID + "." + name);
+    protected BlockTrainRail(Material material) {
+        super(material);
         setCreativeTab(RsAudioTab.INSTANCE);
         setHardness(2.0F);
         setResistance(30.0F);

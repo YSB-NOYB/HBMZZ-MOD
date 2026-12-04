@@ -1,5 +1,7 @@
 package com.rsaudio.block;
 
+import com.rsaudio.RsAudio;
+import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.EnumFacing;
@@ -28,8 +30,10 @@ public class BlockTrainRailHanging extends BlockTrainRail {
             new AxisAlignedBB(0.0D, com.rsaudio.train.TrainSpec.HANG_BEAM_BOTTOM, 0.0D, 1.0D, 1.0D, 1.0D);
 
     public BlockTrainRailHanging() {
-        // ★ 注册名必须从 super 传进去：Forge 不允许先有名字再改名。
-        super("train_rail_hanging");
+        // ★ 父类构造不碰注册名，这里设一次；Forge 不允许二次 setRegistryName。
+        super(Material.IRON);
+        setRegistryName(RsAudio.MODID, "train_rail_hanging");
+        setUnlocalizedName(RsAudio.MODID + ".train_rail_hanging");
     }
 
     @Override

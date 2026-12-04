@@ -744,6 +744,10 @@ gui.rsaudio.tartarus.done=Done
 #     must be spelled out -- otherwise players hunt for a "make it a curve" switch, which we
 #     deliberately did not add because it would inevitably disagree with the real shape once
 #     one cell is broken.
+tile.rsaudio.train_rail_hanging.name=Suspended Monorail
+tooltip.rsaudio.train_rail_hanging.1=Mounts high on a ceiling: the beam occupies the upper half of the block and the train hangs below it
+tooltip.rsaudio.train_rail_hanging.2=Does not connect to floor rails; one line must use a single mounting style
+tooltip.rsaudio.train_rail_hanging.3=Close the loop to run forever; sneak + right-click the beam to release a train
 tile.rsaudio.train_rail.name=Monorail
 tooltip.rsaudio.train_rail.1=A monorail beam: lay it cell by cell; straights, curves and slopes are inferred from neighbours
 tooltip.rsaudio.train_rail.2=Place against a ceiling's underside to hang it - the train runs underneath. On the floor the wheels ride on top

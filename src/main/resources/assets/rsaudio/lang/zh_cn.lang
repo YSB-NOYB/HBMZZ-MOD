@@ -744,6 +744,10 @@ gui.rsaudio.tartarus.done=完成
 #   ★ 名字和 tooltip 都是玩家第一眼要读到的东西。"形状由邻居自动决定"这句必须写出来 ——
 #     否则玩家会去找"怎么变成弯轨"的开关（我们刻意没做那个开关，因为它必然和
 #     拆一格之后的实际形状对不上）。
+tile.rsaudio.train_rail_hanging.name=倒挂式单轨
+tooltip.rsaudio.train_rail_hanging.1=贴在多高都行：梁占方块上半格，列车挂在梁下面跑
+tooltip.rsaudio.train_rail_hanging.2=和落地单轨互不连接；一段线只能用同一种安装方式
+tooltip.rsaudio.train_rail_hanging.3=铺成环线就循环运行；潜行 + 右键梁可以放车
 tile.rsaudio.train_rail.name=列车单轨
 tooltip.rsaudio.train_rail.1=单轨梁：一段段铺，直行/转弯/上坡全靠邻居自动判断，不用选形状
 tooltip.rsaudio.train_rail.2=贴天花板底面放 = 倒挂式单轨，车会挂在梁下面跑；贴地面放 = 落地式，车轮压在梁上

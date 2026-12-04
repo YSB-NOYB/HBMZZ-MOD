@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "shape=0": {
+      "model": "rsaudio:train_rail_h0"
+    },
+    "shape=1": {
+      "model": "rsaudio:train_rail_h1"
+    },
+    "shape=2": {
+      "model": "rsaudio:train_rail_h2"
+    },
+    "shape=3": {
+      "model": "rsaudio:train_rail_h3"
+    },
+    "shape=4": {
+      "model": "rsaudio:train_rail_h4"
+    },
+    "shape=5": {
+      "model": "rsaudio:train_rail_h5"
+    },
+    "shape=6": {
+      "model": "rsaudio:train_rail_h6"
+    },
+    "shape=7": {
+      "model": "rsaudio:train_rail_h7"
+    },
+    "shape=8": {
+      "model": "rsaudio:train_rail_h8"
+    },
+    "shape=9": {
+      "model": "rsaudio:train_rail_h9"
+    },
+    "shape=10": {
+      "model": "rsaudio:train_rail_h10"
+    },
+    "shape=11": {
+      "model": "rsaudio:train_rail_h11"
+    },
+    "shape=12": {
+      "model": "rsaudio:train_rail_h12"
+    },
+    "shape=13": {
+      "model": "rsaudio:train_rail_h13"
+    },
+    "shape=14": {
+      "model": "rsaudio:train_rail_h14"
+    },
+    "shape=15": {
+      "model": "rsaudio:train_rail_h15"
+    }
+  }
+}

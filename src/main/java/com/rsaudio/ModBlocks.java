@@ -210,6 +210,15 @@ public final class ModBlocks {
      * 漏了那一条的症状是<b>一进世界就崩</b>（存/读档时
      * {@code writeToNBT} 抛 {@code "is missing a mapping!"}）。
      */
+    /**
+     * 倒挂式单轨：梁贴天花板，车挂梁下。
+     * <p>
+     * ★ 它是独立的方块，不是 {@link #TRAIN_RAIL} 的一个属性 —— 1.12 的 meta 只有 4 位，
+     * 形状已经占满；再塞"倒挂"位会让 meta 变成 16，注册时直接崩
+     * （2026-12-04 那次 {@code ArrayIndexOutOfBoundsException: 16} 就是这么来的）。
+     */
+    public static final Block TRAIN_RAIL_HANGING = new com.rsaudio.block.BlockTrainRailHanging();
+
     public static final Block TRAIN_STATION = new BlockTrainStation();
 
     /**
@@ -305,6 +314,7 @@ public final class ModBlocks {
         registry.register(REMOTE_PANEL);
         // ★ 列车：轨道（无方块实体） + 站台（有方块实体） + 呼叫按钮（无方块实体）
         registry.register(TRAIN_RAIL);
+        registry.register(TRAIN_RAIL_HANGING);
         registry.register(TRAIN_STATION);
         registry.register(TRAIN_CALL_BUTTON);
         // ★ 装饰组：三块都要注册方块。管道没有方块实体，另外两块有 ——
@@ -366,6 +376,7 @@ public final class ModBlocks {
         // ★ 列车轨道与站台都要有物品（玩家要能拿在手上铺）。
         //   轨道是纯几何方块、站台带方块实体，两者都必须走 makeItemBlock —— 见上面塔塔鲁斯那条注释。
         registry.register(makeItemBlock(TRAIN_RAIL));
+        registry.register(makeItemBlock(TRAIN_RAIL_HANGING));
         registry.register(makeItemBlock(TRAIN_STATION));
         registry.register(makeItemBlock(TRAIN_CALL_BUTTON));
         registry.register(TRAIN_PLACER);

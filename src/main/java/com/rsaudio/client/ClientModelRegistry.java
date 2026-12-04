@@ -148,6 +148,7 @@ public class ClientModelRegistry {
         //   物品栏里都只有一份，所以各注册一行即可。
         //   漏了这两行和漏了上面任何一行是同一个症状：方块放得出来，手上是紫黑块。
         registerItem(ModBlocks.TRAIN_RAIL, "train_rail");
+        registerItem(ModBlocks.TRAIN_RAIL_HANGING, "train_rail_hanging");
         registerItem(ModBlocks.TRAIN_STATION, "train_station");
         // 站台呼叫按钮：FACING(4) × LIT(2) 八个变体，物品栏一份
         registerItem(ModBlocks.TRAIN_CALL_BUTTON, "train_call_button");

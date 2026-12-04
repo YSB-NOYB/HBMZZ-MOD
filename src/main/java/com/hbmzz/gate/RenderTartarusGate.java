@@ -140,24 +140,20 @@ public class RenderTartarusGate extends TileEntitySpecialRenderer<TileEntityTart
             net.minecraft.client.renderer.OpenGlHelper.setLightmapTextureCoords(
                     net.minecraft.client.renderer.OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
 
+            // ★ 巨型安全门（CE 的 transition_seal）：整扇门是一张 512×512 的门皮，
+            //   不是一格一格的舱盖板。这里直接绑 CE 的模型贴图，按左右两半各取半边 UV，
+            //   开关时两半向两侧滑开并下沉。没有控制器 —— 用户明确要求"超大型门，无控制器"。
+            net.minecraft.util.ResourceLocation sealTex = sealTexture();
+            if (sealTex == null) {
+                return;
+            }
+            mc.getTextureManager().bindTexture(sealTex);
             BufferBuilder buf = Tessellator.getInstance().getBuffer();
-
-            // Static housing first: the frame never moves, whatever the leaves do.
-            buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
-            drawFrame(buf, frame);
-            Tessellator.getInstance().draw();
-
-            // The two leaves part and sink; each plate keeps its own sprite tile.
             double slide = SPLIT * ease(p);
             double sink = DESCENT * ease(p);
             buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
-            drawLeaf(buf, INNER0, MID, hatch, hazard, -slide, -sink);
-            drawLeaf(buf, MID, INNER1, hatch, hazard, slide, -sink);
-            Tessellator.getInstance().draw();
-
-            // Drive hardware on the corner, static like the frame.
-            buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
-            drawController(buf, frame, controller, lock);
+            drawHalf(buf, 0.0D, MID, 0.0F, 0.5F, -slide, -sink);
+            drawHalf(buf, MID, SIZE, 0.5F, 1.0F, slide, -sink);
             Tessellator.getInstance().draw();
 
             GlStateManager.enableCull();
@@ -168,6 +164,25 @@ public class RenderTartarusGate extends TileEntitySpecialRenderer<TileEntityTart
             HBMZZ.logger.error("Tartarus gate at " + pos + " failed to render", throwable);
         }
     }
+
+    /** CE 的巨型安全门门皮；HBM 不是编译期依赖，所以反射取，取不到就这一帧不画 */
+    private static net.minecraft.util.ResourceLocation sealTexture() {
+        if (sealTexCache != null) {
+            return sealTexCache;
+        }
+        try {
+            Class<?> rm = Class.forName("com.hbm.main.ResourceManager");
+            Object v = rm.getField("transition_seal_tex").get(null);
+            if (v instanceof net.minecraft.util.ResourceLocation) {
+                sealTexCache = (net.minecraft.util.ResourceLocation) v;
+            }
+        } catch (Throwable ignored) {
+            // CE 没装 / 字段改名：退回不画，由调用方保留原状态
+        }
+        return sealTexCache;
+    }
+
+    private static net.minecraft.util.ResourceLocation sealTexCache;
 
     // ------------------------------------------------------------ animation
 
@@ -235,6 +250,43 @@ public class RenderTartarusGate extends TileEntitySpecialRenderer<TileEntityTart
         faceXY(buf, 0.0D, 0.28D, FRAME_TOP, SIZE, SIZE, frame, true);             // south outer
         faceZY(buf, 0.0D, 0.28D, FRAME_TOP, SIZE, 0.0D, frame, true);             // west outer
         faceZY(buf, SIZE, 0.28D, FRAME_TOP, SIZE, SIZE, frame, false);            // east outer
+    }
+
+    /**
+     * 半边门：一整块 13×26 的门皮（UV 取整张图的一半），四周补一圈厚度面。
+     * <p>
+     * ★ 门皮是 CE 的 {@code textures/models/doors/transition_seal.png}，
+     * 512×512 一张整图；按 0..0.5 / 0.5..1 分给左右两扇，滑开时两半的图案不会错位。
+     */
+    private static void drawHalf(BufferBuilder buf, double x0, double x1,
+                                 float u0, float u1, double dx, double dy) {
+        double y = TOP + dy;
+        double yb = y - THICK;
+        double xa = x0 + dx;
+        double xb = x1 + dx;
+        // 顶面（整张门皮的一半）
+        buf.pos(xa, y, INNER0).tex(u0, 1.0F).endVertex();
+        buf.pos(xb, y, INNER0).tex(u1, 1.0F).endVertex();
+        buf.pos(xb, y, INNER1).tex(u1, 0.0F).endVertex();
+        buf.pos(xa, y, INNER1).tex(u0, 0.0F).endVertex();
+        // 四条厚度边：取门皮最外一列像素，避免明显拉伸
+        buf.pos(xa, yb, INNER0).tex(u0, 0.02F).endVertex();
+        buf.pos(xa, yb, INNER1).tex(u0, 0.02F).endVertex();
+        buf.pos(xa, y, INNER1).tex(u0, 0.0F).endVertex();
+        buf.pos(xa, y, INNER0).tex(u0, 0.0F).endVertex();
+        buf.pos(xb, yb, INNER1).tex(u1, 0.02F).endVertex();
+        buf.pos(xb, yb, INNER0).tex(u1, 0.02F).endVertex();
+        buf.pos(xb, y, INNER0).tex(u1, 0.0F).endVertex();
+        buf.pos(xb, y, INNER1).tex(u1, 0.0F).endVertex();
+        // 前后两条长边
+        buf.pos(xa, yb, INNER0).tex(u0, 0.05F).endVertex();
+        buf.pos(xb, yb, INNER0).tex(u1, 0.05F).endVertex();
+        buf.pos(xb, y, INNER0).tex(u1, 0.0F).endVertex();
+        buf.pos(xa, y, INNER0).tex(u0, 0.0F).endVertex();
+        buf.pos(xb, yb, INNER1).tex(u1, 0.05F).endVertex();
+        buf.pos(xa, yb, INNER1).tex(u0, 0.05F).endVertex();
+        buf.pos(xa, y, INNER1).tex(u0, 0.0F).endVertex();
+        buf.pos(xb, y, INNER1).tex(u1, 0.0F).endVertex();
     }
 
     /**

@@ -113,8 +113,33 @@ public class TrainRideHandler {
                 && Math.abs(loc[0]) >= train.getCarW() * 0.5D - 0.45D;
     }
 
-    /** 把玩家从车厢的所有实体面里推出去 */
+    /**
+     * 碰撞解算：<b>车外的人只能被推离车，绝不能被推进车里</b>。
+     * <p>
+     * ★ 之前所有碰撞面一起解算，玩家从侧面撞上车时，"最小穿透轴"有可能是
+     *   沿车长方向 —— 那等于把人<b>推进车厢内部</b>。玩家一靠近车就被推进去，
+     *   摄像机进了车厢壳子里，看上去就是"列车一靠近就消失"。
+     * <p>
+     * 现在分成两种情况：
+     * <ul>
+     *   <li>人已在车厢里：用车厢内部的面（地板/顶/壁/门框）解算，能站能走；</li>
+     *   <li>人在车外：只跟车厢<b>外壳</b>解算，而且只往<b>外</b>推；
+     *       站在门洞那一段不推（否则门开着也进不去）。</li>
+     * </ul>
+     */
     private static void resolve(EntityTrain train, EntityPlayer player) {
+        if (train.isInsideCabin(player)) {
+            resolveInterior(train, player);
+            return;
+        }
+        if (inDoorway(train, player)) {
+            return;
+        }
+        resolveHull(train, player);
+    }
+
+    /** 人已经在车厢里：用地板/顶/壁这些内部面解算 */
+    private static void resolveInterior(EntityTrain train, EntityPlayer player) {
         List<AxisAlignedBB> boxes = collisionBoxes(train);
         for (int pass = 0; pass < PASSES; pass++) {
             boolean moved = false;
@@ -139,7 +164,6 @@ public class TrainRideHandler {
                 if (pushDown < best) { best = pushDown; axis = 1; sign = -1; }
                 if (pushBack < best) { best = pushBack; axis = 2; sign = 1; }
                 if (pushFront < best) { best = pushFront; axis = 2; sign = -1; }
-                // 沿最小穿透方向推出 1 毫米余量，避免贴面抖动
                 double eps = 0.001D;
                 double dx = axis == 0 ? sign * (best + eps) : 0.0D;
                 double dy = axis == 1 ? sign * (best + eps) : 0.0D;
@@ -155,6 +179,45 @@ public class TrainRideHandler {
             if (!moved) {
                 return;
             }
+        }
+    }
+
+    /**
+     * 人在车外：沿车厢外壳把它推出去，只推水平方向。
+     * <p>
+     * ★ 方向必须保证是"离开车"：四个方向里取最小位移，但结果一定落在外壳之外。
+     */
+    private static void resolveHull(EntityTrain train, EntityPlayer player) {
+        double hw = train.getCarW() * 0.5D;
+        double hl = train.getCarLen() * 0.5D;
+        double pitch = train.getPitch();
+        double floor = TrainSpec.CAR_FLOOR_Y;
+        double top = TrainSpec.CAR_Y0 + TrainSpec.CAR_H;
+        int cars = train.getCore().cars();
+        for (int i = 1; i <= cars; i++) {
+            double cz = -i * (double) pitch;
+            AxisAlignedBB hull = worldBox(train.posX, train.posY, train.posZ, train.rotationYaw,
+                    -hw, floor, cz - hl, hw, top, cz + hl);
+            AxisAlignedBB pb = player.getEntityBoundingBox();
+            if (hull.maxX <= pb.minX || hull.minX >= pb.maxX
+                    || hull.maxY <= pb.minY || hull.minY >= pb.maxY
+                    || hull.maxZ <= pb.minZ || hull.minZ >= pb.maxZ) {
+                continue;
+            }
+            double pushRight = hull.maxX - pb.minX;
+            double pushLeft = pb.maxX - hull.minX;
+            double pushBack = hull.maxZ - pb.minZ;
+            double pushFront = pb.maxZ - hull.minZ;
+            double best = pushRight;
+            int axis = 0;
+            int sign = 1;
+            if (pushLeft < best) { best = pushLeft; axis = 0; sign = -1; }
+            if (pushBack < best) { best = pushBack; axis = 2; sign = 1; }
+            if (pushFront < best) { best = pushFront; axis = 2; sign = -1; }
+            double eps = 0.001D;
+            double dx = axis == 0 ? sign * (best + eps) : 0.0D;
+            double dz = axis == 2 ? sign * (best + eps) : 0.0D;
+            player.setPosition(player.posX + dx, player.posY, player.posZ + dz);
         }
     }
 

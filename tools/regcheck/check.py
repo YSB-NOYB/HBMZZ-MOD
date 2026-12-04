@@ -776,7 +776,7 @@ def main():
             #   它们自己就是带注册名的方块类；只认 "extends Block" 会让它们的
             #   blockstate / 物品模型两条守卫直接失明。
             match = re.search(
-                r"class\s+(\w+)\s+extends\s+(?:Block|BlockBlastDoor|BlockBlastDoorPanel)\b", src)
+                r"class\s+(\w+)\s+extends\s+(?:Block|BlockBlastDoor|BlockBlastDoorPanel|BlockTrainRail)\b", src)
             if match:
                 rs_block_classes.append(match.group(1))
         orphans = [c for c in rs_block_classes if ("new " + c + "(") not in modblocks]

@@ -34,6 +34,7 @@ import com.rsaudio.block.BlockRedstoneDelayer;
 import com.rsaudio.block.BlockRemotePanel;
 import com.rsaudio.block.BlockStructureLoader;
 import com.rsaudio.block.BlockTrainCallButton;
+import com.rsaudio.block.BlockTrainRailHanging;
 import com.rsaudio.block.BlockTrainRail;
 import com.rsaudio.block.BlockTrainStation;
 import net.minecraft.block.Block;
@@ -217,7 +218,7 @@ public final class ModBlocks {
      * 形状已经占满；再塞"倒挂"位会让 meta 变成 16，注册时直接崩
      * （2026-12-04 那次 {@code ArrayIndexOutOfBoundsException: 16} 就是这么来的）。
      */
-    public static final Block TRAIN_RAIL_HANGING = new com.rsaudio.block.BlockTrainRailHanging();
+    public static final Block TRAIN_RAIL_HANGING = new BlockTrainRailHanging();
 
     public static final Block TRAIN_STATION = new BlockTrainStation();
 

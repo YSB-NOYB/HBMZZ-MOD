@@ -266,7 +266,10 @@ public class BlockTartarusGate extends BlockHorizontal implements ITileEntityPro
             }
             return true;
         }
-        applyOpen(world, pos, !state.getValue(OPEN));
+        boolean next = !state.getValue(OPEN);
+        applyOpen(world, pos, next);
+        com.hbmzz.HBMZZ.logger.info("[塔塔鲁斯] 手动开关：{} @ {} -> open={}",
+                player.getName(), pos, Boolean.valueOf(next));
         return true;
     }
 

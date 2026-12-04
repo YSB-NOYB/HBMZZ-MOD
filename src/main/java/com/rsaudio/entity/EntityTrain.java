@@ -281,7 +281,9 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
         core.tick();
         applyCorePosition();
         flushEvents();
-        carryWalkers();
+        // ★ 服务端的"随车搬运/推人"停用：它按"车头直线往后排"算车厢位置，
+        //   过弯时会把人和空气墙算在弯道外侧。现在车厢位置/碰撞全部由客户端
+        //   按 PacketTrainSync 的每节车位姿解算（TrainRideHandler）。
         syncToClients();
     }
 

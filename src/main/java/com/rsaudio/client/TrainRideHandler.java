@@ -115,60 +115,96 @@ public class TrainRideHandler {
     }
 
     /**
-     * 一列车的所有碰撞面（世界坐标 AABB）。按节生成：地板 / 车顶 / 两侧壁（含门洞与门板）/ 两端墙。
+     * 一列车的所有碰撞面（世界坐标 AABB）。
      * <p>
-     * 厚度 {@code th} 取 0.10 格 —— 太薄会被一 tick 穿过去（最高 0.72 格/刻），
-     * 太厚会把车厢内部吃掉。门洞宽 1.44、高 2.10，和渲染的门叶尺寸一致。
+     * ★ 必须按<b>每节车自己的轨道位姿</b>生成，不能"车头位置 + 直线往后排" ——
+     * 过弯时后者会把碰撞箱留在弯道外侧的空气里：玩家撞到看不见的墙，
+     * 而真正的车厢能穿过去（2026-12-04 "站在旁边被空气挡住" 就是这个）。
+     * 位姿和渲染用的是同一份 {@code ClientTrainState.poses}。
      */
     private static List<AxisAlignedBB> collisionBoxes(EntityTrain train) {
         List<AxisAlignedBB> out = new ArrayList<AxisAlignedBB>();
         int[] state = ClientTrainState.get(train.getEntityId());
         int cars = state != null ? ClientTrainState.cars(state) : train.getCore().cars();
-        if (cars <= 0) {
-            return out;
-        }
         double hw = train.getCarW() * 0.5D;
         double hl = train.getCarLen() * 0.5D;
-        double pitch = train.getPitch();
         double floor = TrainSpec.CAR_FLOOR_Y;
         double top = TrainSpec.CAR_Y0 + TrainSpec.CAR_H;
         // ★ 0.30 不是随便写的：玩家走路约 0.22 格/刻、下落可以更快，
-        //   墙比这薄就会被"一 tick 穿过去"（隧道效应）。车宽 2.6 时内部还剩 2.0。
+        //   墙比这薄就会被"一 tick 穿过去"（隧道效应）。
         double th = 0.30D;
         double floorTh = 0.40D;
         double doorHalf = 0.72D;
         double doorTop = floor + 2.10D;
-        boolean open = train.isDoorOpen();
 
+        // 车头：没有车门，两侧是整面墙（驾驶室）
+        addCar(out, train, train.posX, train.posY, train.posZ, train.rotationYaw,
+                hw, hl, floor, top, th, floorTh, doorHalf, doorTop, false, false);
+
+        float[] poses = ClientTrainState.poses(train.getEntityId());
         for (int i = 1; i <= cars; i++) {
-            double cz = -i * pitch;
-            // 地板 / 车顶
-            out.add(worldBox(train, -hw, floor - floorTh, cz - hl, hw, floor, cz + hl));
-            out.add(worldBox(train, -hw, top, cz - hl, hw, top + th, cz + hl));
-            // 两端墙
-            out.add(worldBox(train, -hw, floor, cz - hl, hw, top, cz - hl + th));
-            out.add(worldBox(train, -hw, floor, cz + hl - th, hw, top, cz + hl));
-            // 两侧：墙分段 + 门楣 + （关门时）门板
-            for (int s = -1; s <= 1; s += 2) {
-                double xOuter = s * hw;
-                double xInner = s * (hw - th);
-                double xa = Math.min(xOuter, xInner);
-                double xb = Math.max(xOuter, xInner);
-                out.add(worldBox(train, xa, floor, cz - hl, xb, top, cz - doorHalf));
-                out.add(worldBox(train, xa, floor, cz + doorHalf, xb, top, cz + hl));
-                out.add(worldBox(train, xa, doorTop, cz - doorHalf, xb, top, cz + doorHalf));
-                if (!open) {
-                    out.add(worldBox(train, xa, floor, cz - doorHalf, xb, doorTop, cz + doorHalf));
-                }
+            int o = (i - 1) * 4;
+            boolean hasPose = poses != null && poses.length >= o + 4;
+            double cx;
+            double cy;
+            double cz;
+            float yaw;
+            if (hasPose) {
+                cx = poses[o];
+                cy = poses[o + 1];
+                cz = poses[o + 2];
+                yaw = poses[o + 3];
+            } else {
+                // 还没收到位姿：退回"车头直线往后排"
+                double rad = Math.toRadians(train.rotationYaw);
+                double back = i * (double) train.getPitch();
+                cx = train.posX + Math.sin(rad) * back;
+                cy = train.posY;
+                cz = train.posZ - Math.cos(rad) * back;
+                yaw = train.rotationYaw;
             }
+            addCar(out, train, cx, cy, cz, yaw, hw, hl, floor, top, th, floorTh,
+                    doorHalf, doorTop, true, train.isDoorOpen());
         }
         return out;
     }
 
+    /** 一节车的盒子（局部 -> 世界） */
+    private static void addCar(List<AxisAlignedBB> out, EntityTrain train,
+                               double cx, double cy, double cz, float yaw,
+                               double hw, double hl, double floor, double top,
+                               double th, double floorTh, double doorHalf, double doorTop,
+                               boolean hasDoor, boolean doorOpen) {
+        // 地板 / 车顶
+        out.add(worldBox(cx, cy, cz, yaw, -hw, floor - floorTh, -hl, hw, floor, hl));
+        out.add(worldBox(cx, cy, cz, yaw, -hw, top, -hl, hw, top + th, hl));
+        // 两端墙
+        out.add(worldBox(cx, cy, cz, yaw, -hw, floor, -hl, hw, top, -hl + th));
+        out.add(worldBox(cx, cy, cz, yaw, -hw, floor, hl - th, hw, top, hl));
+        // 两侧
+        for (int s = -1; s <= 1; s += 2) {
+            double xOuter = s * hw;
+            double xInner = s * (hw - th);
+            double xa = Math.min(xOuter, xInner);
+            double xb = Math.max(xOuter, xInner);
+            if (!hasDoor) {
+                out.add(worldBox(cx, cy, cz, yaw, xa, floor, -hl, xb, top, hl));
+                continue;
+            }
+            out.add(worldBox(cx, cy, cz, yaw, xa, floor, -hl, xb, top, -doorHalf));
+            out.add(worldBox(cx, cy, cz, yaw, xa, floor, doorHalf, xb, top, hl));
+            out.add(worldBox(cx, cy, cz, yaw, xa, doorTop, -doorHalf, xb, top, doorHalf));
+            if (!doorOpen) {
+                out.add(worldBox(cx, cy, cz, yaw, xa, floor, -doorHalf, xb, doorTop, doorHalf));
+            }
+        }
+    }
+
     /** 车厢局部盒子 -> 世界 AABB（yaw 只会是 90° 倍数，旋转后仍是轴对齐） */
-    private static AxisAlignedBB worldBox(EntityTrain train, double x0, double y0, double z0,
+    private static AxisAlignedBB worldBox(double cx, double cy, double cz, float yaw,
+                                          double x0, double y0, double z0,
                                           double x1, double y1, double z1) {
-        double rad = Math.toRadians(train.rotationYaw);
+        double rad = Math.toRadians(yaw);
         double cos = Math.cos(rad);
         double sin = Math.sin(rad);
         double minX = Double.MAX_VALUE;
@@ -178,13 +214,13 @@ public class TrainRideHandler {
         for (int i = 0; i < 4; i++) {
             double lx = (i == 0 || i == 3) ? x0 : x1;
             double lz = (i < 2) ? z0 : z1;
-            double wx = train.posX + lx * cos - lz * sin;
-            double wz = train.posZ + lx * sin + lz * cos;
+            double wx = cx + lx * cos - lz * sin;
+            double wz = cz + lx * sin + lz * cos;
             minX = Math.min(minX, wx);
             maxX = Math.max(maxX, wx);
             minZ = Math.min(minZ, wz);
             maxZ = Math.max(maxZ, wz);
         }
-        return new AxisAlignedBB(minX, train.posY + y0, minZ, maxX, train.posY + y1, maxZ);
+        return new AxisAlignedBB(minX, cy + y0, minZ, maxX, cy + y1, maxZ);
     }
 }

@@ -284,6 +284,8 @@ public class BlockVault extends BlockHorizontal implements ITileEntityProvider {
             nowOpen = vault.toggleManual(world, pos, f);
         }
         te.markDirty();
+        com.hbmzz.HBMZZ.logger.info("[金库门] 手动开关：{} @ {} -> open={}",
+                player.getName(), pos, Boolean.valueOf(nowOpen));
         player.sendMessage(new net.minecraft.util.text.TextComponentTranslation(
                 nowOpen ? "hbmzz.msg.vault_manual_open" : "hbmzz.msg.vault_manual_close"));
         return true;

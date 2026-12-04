@@ -1650,6 +1650,58 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
      * 方向按当前朝向摆：车头朝向 = {@code (-sin yaw, 0, cos yaw)}，车厢挂在<b>反</b>方向 ——
      * 同一套符号约定在 {@code TrainRenderer} 里推过一遍（那里用 {@code -yaw} 做 GL 旋转）。
      */
+    /**
+     * 实体包围盒 = 车头 + <b>所有车厢</b>。
+     * <p>
+     * ★ 原版 {@code Entity.getRenderBoundingBox()} 返回的就是 {@code getEntityBoundingBox()}，
+     *   而 1.12 的视锥剔除（{@code RenderManager.shouldRender}）判的是<b>实体包围盒</b>。
+     *   原来这个盒子只有车头那一小块 —— 人站在车厢里（离车头十几格）时，
+     *   车头已经在视锥外，整列车被<b>整个剔除</b>：车厢内饰全没了，直接看穿到外面。
+     *   表现就是"列车一靠近就消失"。
+     * <p>
+     * 现在把每节车厢都并进来。客户端用同步来的车厢位姿，服务端用内核的轨道位姿，
+     * 两边算出来的盒子一致。
+     */
+    @Override
+    public AxisAlignedBB getEntityBoundingBox() {
+        AxisAlignedBB head = super.getEntityBoundingBox();
+        AxisAlignedBB out = head;
+        int cars = core.cars();
+        if (cars <= 0) {
+            return out;
+        }
+        float[] poses = null;
+        if (world != null && world.isRemote) {
+            poses = com.rsaudio.client.ClientTrainState.poses(getEntityId());
+        }
+        double pitch = getPitch();
+        for (int i = 1; i <= cars; i++) {
+            double x;
+            double y;
+            double z;
+            if (poses != null && poses.length >= i * 4) {
+                int o = (i - 1) * 4;
+                x = poses[o];
+                y = poses[o + 1];
+                z = poses[o + 2];
+            } else {
+                double[] p = core.poseBehind(i * pitch);
+                if (p == null) {
+                    continue;
+                }
+                x = p[0];
+                y = p[1];
+                z = p[2];
+            }
+            // 车厢自身的大小（半车宽 / 半车长 + 车高），比车头大得多
+            double hw = getCarW() * 0.5D + 0.2D;
+            double hl = getCarLen() * 0.5D + 0.2D;
+            out = out.union(new AxisAlignedBB(x - hw, y - 0.5D, z - hl,
+                    x + hw, y + TrainSpec.CAR_H + 0.5D, z + hl));
+        }
+        return out;
+    }
+
     @Override
     public AxisAlignedBB getRenderBoundingBox() {
         AxisAlignedBB head = super.getRenderBoundingBox();

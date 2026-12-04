@@ -156,6 +156,17 @@ public final class TrainCore {
      * 跟外面一致，就不会再有人写错方向。
      */
     private int targetStation = 0;
+
+    /**
+     * 刚停过的站，和"车是否已经开离它"的标志。
+     * <p>
+     * ★ 不记这个就会出现"到站 → 开门 → 马上又到站"的死循环：
+     *   车门刚开，车还没开出去，站台仍在正前方（距离≈0），
+     *   前方站台扫描又把它当成下一站 → 又刹车 → 又报一次到站。
+     *   玩家看到的就是门刚开就关、车在站台上一顿一顿。
+     */
+    private int lastServedStation = -1;
+    private boolean leftLastStation = true;
     /**
      * 站台呼叫按钮叫出来的"我要去这一站"（route 下标）。-1 = 没有请求。
      * <p>
@@ -1142,6 +1153,8 @@ public final class TrainCore {
             //   进刹车段只是"开始减速"，离站台可能还有七八格 ——
             //   那时候报 ARRIVE，MC 层会提前播报站名。
             emit(TrainSpec.EV_ARRIVE);
+            lastServedStation = targetStation;
+            leftLastStation = false;
             // ★ 呼叫请求到此为止：车已经把这一站的人等来了，接下来照常跑时刻表。
             //   不清掉的话它会一直"跳过中间站"，把线路变成只服务这一站的专车。
             if (request >= 0 && request == targetStation) {
@@ -1235,6 +1248,13 @@ public final class TrainCore {
             phaseTimer--;
         }
         if (phaseTimer <= 0) {
+            // ★ 门至少要开够 MIN_DOOR_OPEN_TICKS 才允许关。
+            //   站台停站时长可能被玩家调得很短（老下限 20 tick = 1 秒），
+            //   1 秒的开门在玩家眼里就是"到站门不开"。
+            if (doorTimer < TrainSpec.MIN_DOOR_OPEN_TICKS) {
+                phaseTimer = 1;
+                return;
+            }
             // ★ 空载不发车：车里没人、站台上也没人等，就继续开着门停着。
             //   （需求："空载车厢不应运行"。）
             if (passengers <= 0 && waitingAtStation <= 0) {
@@ -1254,6 +1274,17 @@ public final class TrainCore {
             emit(TrainSpec.EV_DEPART);
             advanceTarget();
             enter(TrainSpec.PH_ACCEL);
+        }
+    }
+
+    /** 车开离刚停过的站之后，才允许那一站再次成为目标 */
+    private void updateLeftStation() {
+        if (leftLastStation || lastServedStation < 0) {
+            return;
+        }
+        double d = distanceToStation(lastServedStation);
+        if (d < 0.0D || d > 3.0D) {
+            leftLastStation = true;
         }
     }
 
@@ -1634,6 +1665,10 @@ public final class TrainCore {
      */
     public double stationAheadDistance() {
         int idx = stationIdxAhead();
+        if (idx >= 0 && idx == lastServedStation && !leftLastStation) {
+            // 刚停过、还没开出去 → 这一站不能算"下一站"
+            return -1.0D;
+        }
         if (idx < 0) {
             return -1.0;
         }

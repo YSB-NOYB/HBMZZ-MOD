@@ -352,7 +352,22 @@ public final class TrainSpec {
     /** 默认停站时间 (tick)。600 tick = 30 秒，够人上下车 */
     public static final int DEFAULT_DWELL_TICKS = 600;
     /** 停站时间的可调范围 (tick) */
-    public static final int DWELL_MIN_TICKS = 20;
+    /**
+     * 停站时长下限。
+     * <p>
+     * ★ 原来是 20 tick（1 秒）。1 秒的"开门"在玩家看来就是<b>门没开</b> ——
+     *   门开合动画本身就要 20 tick，人还没走到门口门就关了。
+     *   下限提到 100 tick（5 秒），够人走进去、也够上下车。
+     */
+    public static final int DWELL_MIN_TICKS = 100;
+
+    /**
+     * 车门一次"开着的最短时长"（tick）。
+     * <p>
+     * ★ 站台停站时长可以调短，但门不能开一下就关：门的开合动画本身要 20 tick，
+     *   玩家还没走到门口门就关了，看起来就是"到站门不开"。
+     */
+    public static final int MIN_DOOR_OPEN_TICKS = 100;
     public static final int DWELL_MAX_TICKS = 6000;
     /** 门开着的判定：dwell 走到这个阶段才算"可以下车" */
     public static final int DOOR_OPEN_AT = DOOR_OPEN_TICKS;

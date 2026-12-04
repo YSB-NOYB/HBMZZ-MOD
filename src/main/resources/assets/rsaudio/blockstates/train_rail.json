@@ -1,100 +1,52 @@
 {
   "variants": {
-    "hanging=false,shape=0": {
+    "shape=0": {
       "model": "rsaudio:train_rail_s0"
     },
-    "hanging=false,shape=1": {
+    "shape=1": {
       "model": "rsaudio:train_rail_s1"
     },
-    "hanging=false,shape=2": {
+    "shape=2": {
       "model": "rsaudio:train_rail_s2"
     },
-    "hanging=false,shape=3": {
+    "shape=3": {
       "model": "rsaudio:train_rail_s3"
     },
-    "hanging=false,shape=4": {
+    "shape=4": {
       "model": "rsaudio:train_rail_s4"
     },
-    "hanging=false,shape=5": {
+    "shape=5": {
       "model": "rsaudio:train_rail_s5"
     },
-    "hanging=false,shape=6": {
+    "shape=6": {
       "model": "rsaudio:train_rail_s6"
     },
-    "hanging=false,shape=7": {
+    "shape=7": {
       "model": "rsaudio:train_rail_s7"
     },
-    "hanging=false,shape=8": {
+    "shape=8": {
       "model": "rsaudio:train_rail_s8"
     },
-    "hanging=false,shape=9": {
+    "shape=9": {
       "model": "rsaudio:train_rail_s9"
     },
-    "hanging=false,shape=10": {
+    "shape=10": {
       "model": "rsaudio:train_rail_s10"
     },
-    "hanging=false,shape=11": {
+    "shape=11": {
       "model": "rsaudio:train_rail_s11"
     },
-    "hanging=false,shape=12": {
+    "shape=12": {
       "model": "rsaudio:train_rail_s12"
     },
-    "hanging=false,shape=13": {
+    "shape=13": {
       "model": "rsaudio:train_rail_s13"
     },
-    "hanging=false,shape=14": {
+    "shape=14": {
       "model": "rsaudio:train_rail_s14"
     },
-    "hanging=false,shape=15": {
+    "shape=15": {
       "model": "rsaudio:train_rail_s15"
-    },
-    "hanging=true,shape=0": {
-      "model": "rsaudio:train_rail_h0"
-    },
-    "hanging=true,shape=1": {
-      "model": "rsaudio:train_rail_h1"
-    },
-    "hanging=true,shape=2": {
-      "model": "rsaudio:train_rail_h2"
-    },
-    "hanging=true,shape=3": {
-      "model": "rsaudio:train_rail_h3"
-    },
-    "hanging=true,shape=4": {
-      "model": "rsaudio:train_rail_h4"
-    },
-    "hanging=true,shape=5": {
-      "model": "rsaudio:train_rail_h5"
-    },
-    "hanging=true,shape=6": {
-      "model": "rsaudio:train_rail_h6"
-    },
-    "hanging=true,shape=7": {
-      "model": "rsaudio:train_rail_h7"
-    },
-    "hanging=true,shape=8": {
-      "model": "rsaudio:train_rail_h8"
-    },
-    "hanging=true,shape=9": {
-      "model": "rsaudio:train_rail_h9"
-    },
-    "hanging=true,shape=10": {
-      "model": "rsaudio:train_rail_h10"
-    },
-    "hanging=true,shape=11": {
-      "model": "rsaudio:train_rail_h11"
-    },
-    "hanging=true,shape=12": {
-      "model": "rsaudio:train_rail_h12"
-    },
-    "hanging=true,shape=13": {
-      "model": "rsaudio:train_rail_h13"
-    },
-    "hanging=true,shape=14": {
-      "model": "rsaudio:train_rail_h14"
-    },
-    "hanging=true,shape=15": {
-      "model": "rsaudio:train_rail_h15"
     }
   }
 }

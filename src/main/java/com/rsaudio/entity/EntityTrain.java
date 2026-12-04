@@ -358,9 +358,12 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
             double wx = posX + lx * cos - lz * sin;
             double wz = posZ + lx * sin + lz * cos;
             double wy = posY + TrainSpec.CAR_FLOOR_Y;
-            if (Math.abs(wx - player.posX) > 1.0e-4D
-                    || Math.abs(wy - player.posY) > 1.0e-4D
-                    || Math.abs(wz - player.posZ) > 1.0e-4D) {
+            // ★ 日常的搬运/夹墙由客户端每 tick 本地做（TrainRideHandler），
+            //   服务端只在"偏得太离谱"时兜一次底 —— 每 tick setPositionAndUpdate
+            //   会把玩家拉成橡皮筋，手感像在被服务器拽着走。
+            if (Math.abs(wx - player.posX) > 1.2D
+                    || Math.abs(wy - player.posY) > 1.2D
+                    || Math.abs(wz - player.posZ) > 1.2D) {
                 player.setPositionAndUpdate(wx, wy, wz);
             }
         }
@@ -428,7 +431,7 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
      *
      * @param previous true = 用上一 tick 的位置/朝向判断（"他刚才在不在车里"）
      */
-    private double[] cabinLocal(double wx, double wy, double wz, boolean previous) {
+    public double[] cabinLocal(double wx, double wy, double wz, boolean previous) {
         double baseX = previous ? prevPosX : posX;
         double baseY = previous ? prevPosY : posY;
         double baseZ = previous ? prevPosZ : posZ;
@@ -1211,6 +1214,11 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
             }
         }
         return out;
+    }
+
+    /** 门是不是开着（客户端碰撞判定要用） */
+    public boolean isDoorOpen() {
+        return core.doorOpen();
     }
 
     public float getCarLen() {

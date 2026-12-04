@@ -64,6 +64,9 @@ public class ClientProxy extends CommonProxy {
         //   人在车厢里时视线打不到车头实体（射线要么打空、要么打在底板下面的轨道上），
         //   所以必须在 RightClickEmpty / RightClickBlock 两处都补一次 —— 见类注释。
         MinecraftForge.EVENT_BUS.register(new com.rsaudio.client.TrainTerminalOpener());
+        // ★ 车厢碰撞：客户端每 tick 把车里的人随车搬 + 夹在内壁之间。
+        //   放在客户端是因为服务端每 tick 传送玩家会变成橡皮筋（见类注释）。
+        MinecraftForge.EVENT_BUS.register(new com.rsaudio.client.TrainRideHandler());
         // 右下角弹窗的绘制（挂在 RenderGameOverlayEvent.Post 上）
         MinecraftForge.EVENT_BUS.register(new ClientNoticeRenderer());
         // ★ 监控画面的离屏渲染：挂在 RenderWorldLastEvent 上"世界画完、界面没画"的那一刻

@@ -1,5 +1,7 @@
 package com.rsaudio.client;
 
+import com.rsaudio.RsAudio;
+
 import com.rsaudio.entity.EntityTrain;
 import com.rsaudio.train.TrainSpec;
 import net.minecraft.client.Minecraft;
@@ -77,6 +79,9 @@ public class TrainRenderer extends Render<EntityTrain> {
 
     /** 超出这个距离不画（车厢要画好几节，没必要算太远） */
     private static final double VIEW_RANGE = 128.0D;
+
+    /** 首帧渲染只打一条日志（诊断"渲染器到底有没有被调用"） */
+    private static boolean firstFrameLogged;
 
     // ---------------------------------------------------------------- 车体尺寸
     // ★ 尺寸全部读 TrainSpec —— 座位偏移（EntityTrain.updatePassenger）用的是同一组数。
@@ -241,6 +246,16 @@ public class TrainRenderer extends Render<EntityTrain> {
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         mc.getTextureManager().bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
 
+        if (!firstFrameLogged) {
+            firstFrameLogged = true;
+            RsAudio.log("[列车] 首帧渲染：实体 #%d @ %.2f,%.2f,%.2f，cars=%d，尺寸 %.2f×%.2f，位姿 %d 个",
+                    Integer.valueOf(entity.getEntityId()), Double.valueOf(entity.posX),
+                    Double.valueOf(entity.posY), Double.valueOf(entity.posZ),
+                    Integer.valueOf(cars), Float.valueOf(entity.getCarLen()),
+                    Float.valueOf(entity.getCarW()),
+                    Integer.valueOf(ClientTrainState.poses(entity.getEntityId()) == null ? 0
+                            : ClientTrainState.poses(entity.getEntityId()).length / 4));
+        }
         TextureAtlasSprite side = sprite(mc, TrainTextures.BODY_SIDE);
         TextureAtlasSprite roof = sprite(mc, TrainTextures.BODY_ROOF);
         TextureAtlasSprite nose = sprite(mc, TrainTextures.BODY_NOSE);
@@ -292,8 +307,14 @@ public class TrainRenderer extends Render<EntityTrain> {
                     cyaw = prevPoses[o + 3]
                             + normalizeDeg(cyaw - prevPoses[o + 3]) * (float) t;
                 }
+                // ★ 车厢位姿是<b>世界坐标</b>，渲染矩阵是"相对摄像机"的：
+                //   直接 translate(cx,cy,cz) 会把车厢画到摄像机前方几十格外（等于看不见）。
+                //   必须减掉 viewerPos。2026-12-04 的"连车都没有"就是这个：
+                //   车头正常画出来了，三节车厢全被送到屏幕外。
                 GlStateManager.pushMatrix();
-                GlStateManager.translate(cx, cy, cz);
+                GlStateManager.translate(cx - this.renderManager.viewerPosX,
+                        cy - this.renderManager.viewerPosY,
+                        cz - this.renderManager.viewerPosZ);
                 GlStateManager.rotate(-cyaw, 0.0F, 1.0F, 0.0F);
                 GlStateManager.scale(sizeX, 1.0D, sizeZ);
                 drawCar(buf, side, roof, nose, end, door, bogie, metal, glass, interior, terminal,

@@ -125,7 +125,10 @@ public class TrainRideHandler {
     private static List<AxisAlignedBB> collisionBoxes(EntityTrain train) {
         List<AxisAlignedBB> out = new ArrayList<AxisAlignedBB>();
         int[] state = ClientTrainState.get(train.getEntityId());
+        // ★ 取"同步读数"和"实体自身内核"的较小值：读数包可能比实体晚到，
+        //   按大的那边生成会凭空多出几节不存在的车厢 —— 玩家撞到的就是"空气车厢"。
         int cars = state != null ? ClientTrainState.cars(state) : train.getCore().cars();
+        cars = Math.min(cars, train.getCore().cars());
         double hw = train.getCarW() * 0.5D;
         double hl = train.getCarLen() * 0.5D;
         double floor = TrainSpec.CAR_FLOOR_Y;

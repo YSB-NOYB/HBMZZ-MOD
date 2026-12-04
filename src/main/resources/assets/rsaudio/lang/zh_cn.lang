@@ -844,6 +844,7 @@ gui.rsaudio.train.stop=停止
 gui.rsaudio.train.loop=循环
 gui.rsaudio.train.dismount=下车
 gui.rsaudio.train.close=关闭
+gui.rsaudio.train.door=开门/关门
 gui.rsaudio.train.car_len=车长 %s 格
 gui.rsaudio.train.car_w=车宽 %s 格
 gui.rsaudio.train.unnamed=未命名站台

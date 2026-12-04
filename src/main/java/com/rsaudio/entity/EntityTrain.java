@@ -281,6 +281,10 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
         core.tick();
         applyCorePosition();
         flushEvents();
+        // ★ 把"车里真实站着几个人"和"站台上等车的人"灌给内核：
+        //   空载判定、按容量拉人、终端上的载客数全都读这两个数。
+        core.setPassengers(aboardCount());
+        core.setWaiting(waitingCount());
         // ★ 服务端的"随车搬运/推人"停用：它按"车头直线往后排"算车厢位置，
         //   过弯时会把人和空气墙算在弯道外侧。现在车厢位置/碰撞全部由客户端
         //   按 PacketTrainSync 的每节车位姿解算（TrainRideHandler）。
@@ -1274,6 +1278,25 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
         return Math.max(4, Math.min(64, cap));
     }
 
+    /** 站台边等车的人（不在车里、但离车很近） */
+    private int waitingCount() {
+        int n = 0;
+        for (EntityPlayer p : world.playerEntities) {
+            if (p.isDead || isInsideCabin(p)) {
+                continue;
+            }
+            if (p.getDistanceSq(this) <= 36.0D) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** 终端上的「开门/关门」：车停着才有效 */
+    public boolean requestDoorToggle() {
+        return core.requestDoorToggle();
+    }
+
     /** 现在真站在车厢里的玩家数（不是内核的"计划载客数"） */
     public int aboardCount() {
         int n = 0;
@@ -1620,12 +1643,10 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
         AxisAlignedBB head = super.getRenderBoundingBox();
         // 按"上限节数 × 当前节距 + 当前车长"算，规则和 TrainSpec.maxConsistLength 一样
         double back = TrainSpec.MAX_CARS * (double) getPitch() + carLen;
-        double rad = Math.toRadians(this.rotationYaw);
-        double tailX = Math.sin(rad) * back;        // = -(-sin yaw) * back
-        double tailZ = -Math.cos(rad) * back;
-        // 头盒 ∪ 尾盒：这样横向仍然只用 ±半车宽（不会像"以车头为中心的正方体"那样
-        // 把旁边十几格全圈进来），纵向一直罩到最后一节车厢。
-        return head.union(head.offset(tailX, 0.0D, tailZ)).grow(1.0D);
+        // ★ 过弯时车厢不在"车头直线的反方向"，可能横在左右两边。
+        //   按朝向只延长 -Z 会在弯道上把车尾剔掉（表现：车头还在，车厢突然消失）。
+        //   这里直接四方各放 back 格，宁可多画一点，也不能整节车被视锥剔除。
+        return head.grow(back).grow(1.0D);
     }
 
     // ================================================================ NBT

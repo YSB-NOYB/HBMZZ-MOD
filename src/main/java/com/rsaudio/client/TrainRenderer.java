@@ -237,6 +237,10 @@ public class TrainRenderer extends Render<EntityTrain> {
         double sizeZ = Math.max(0.2D, entity.getCarLen() / TrainSpec.CAR_LEN);
         GlStateManager.scale(sizeX, 1.0D, sizeZ);
 
+        // ★ 车厢是手写顶点 + 固定顶点色，不受世界光照影响；但光图（lightmap）还是上一次
+        //   实体的，夜里会整列车发黑。这里把光图钉在"全亮"，车身亮度由顶点色控制。
+        net.minecraft.client.renderer.OpenGlHelper.setLightmapTextureCoords(
+                net.minecraft.client.renderer.OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
         GlStateManager.enableTexture2D();
         GlStateManager.enableRescaleNormal();
         GlStateManager.disableBlend();

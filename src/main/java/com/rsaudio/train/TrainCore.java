@@ -1235,6 +1235,12 @@ public final class TrainCore {
             phaseTimer--;
         }
         if (phaseTimer <= 0) {
+            // ★ 空载不发车：车里没人、站台上也没人等，就继续开着门停着。
+            //   （需求："空载车厢不应运行"。）
+            if (passengers <= 0 && waitingAtStation <= 0) {
+                phaseTimer = cfg.dwellTicks > 0 ? cfg.dwellTicks : 600;
+                return;
+            }
             enter(TrainSpec.PH_DOOR_CLOSING);
         }
     }
@@ -1779,6 +1785,34 @@ public final class TrainCore {
 
     public int cars() {
         return cars;
+    }
+
+    /**
+     * 上车人数（由 MC 层每 tick 把"车里真实站着几个人"灌进来）。
+     * <p>
+     * ★ 以前 passengers 只在内核自己"拉人"时增加，而我们已经取消骑马式上车，
+     *   这个数就永远是 0 —— 空载判定、按容量拉人、终端上的载客数全靠它。
+     */
+    public void setPassengers(int n) {
+        this.passengers = Math.max(0, n);
+    }
+
+    /** 手动开关门：车停着的时候有效（终端上的「开门/关门」按钮） */
+    public boolean requestDoorToggle() {
+        if (phase == TrainSpec.PH_DWELL) {
+            // 停站中：直接把停站时间走完，门就会关上
+            phaseTimer = 0;
+            return false;
+        }
+        if (Math.abs(speed) > 0.02D) {
+            return false;
+        }
+        // 停着但没在停站：开门
+        emit(TrainSpec.EV_DOOR_OPEN);
+        enter(TrainSpec.PH_DOOR_OPENING);
+        phaseTimer = 40;
+        doorTimer = 0;
+        return true;
     }
 
     public int passengers() {

@@ -56,6 +56,7 @@ public class GuiTrainTerminal extends GuiScreen {
     private static final int ID_SIZE_LEN_PLUS = 241;
     private static final int ID_SIZE_W_MINUS = 242;
     private static final int ID_SIZE_W_PLUS = 243;
+    private static final int ID_DOOR = 244;
     private static final int ID_DISMOUNT = 230;
     private static final int ID_CLOSE = 231;
 
@@ -147,6 +148,8 @@ public class GuiTrainTerminal extends GuiScreen {
         // ---- 底部
         this.buttonList.add(new GuiButton(ID_DISMOUNT, guiLeft + 8, guiTop + H - 22, 80, 16,
                 I18n.format("gui.rsaudio.train.dismount")));
+        this.buttonList.add(new GuiButton(ID_DOOR, guiLeft + 92, guiTop + H - 22, 60, 16,
+                I18n.format("gui.rsaudio.train.door")));
         this.buttonList.add(new GuiButton(ID_CLOSE, guiLeft + W - 88, guiTop + H - 22, 80, 16,
                 I18n.format("gui.rsaudio.train.close")));
     }
@@ -365,6 +368,9 @@ public class GuiTrainTerminal extends GuiScreen {
                     send(new PacketTrainAction(entityId, PacketTrainAction.ACT_MUSIC,
                             0, currentMusic, loop, reasim));
                 }
+                break;
+            case ID_DOOR:
+                send(new PacketTrainAction(entityId, PacketTrainAction.ACT_DOOR, 0));
                 break;
             case ID_SIZE_LEN_MINUS:
                 sendSize(0, (float) -com.rsaudio.train.TrainSpec.CAR_SIZE_STEP);

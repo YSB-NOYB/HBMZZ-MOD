@@ -67,9 +67,22 @@ public class BlockTrainRail extends Block {
             new AxisAlignedBB(0.0, 0.0, 0.0, 1.0, BEAM_TOP, 1.0);
 
     public BlockTrainRail() {
+        this("train_rail");
+    }
+
+    /**
+     * 带注册名的构造：倒挂轨是本类的子类，但它是<b>另一个方块</b>，
+     * 必须有另一个注册名。
+     * <p>
+     * ★ 不能"先 super() 注册成 train_rail，再 setRegistryName 改成倒挂" ——
+     * Forge 的 {@code IForgeRegistryEntry} 一旦有了注册名就<b>不允许覆盖</b>，
+     * 第二次 set 直接 {@code IllegalStateException: ... New: rsaudio:train_rail_hanging
+     * Old: rsaudio:train_rail}，整个游戏起不来（2026-12-04 第二次崩溃）。
+     */
+    protected BlockTrainRail(String name) {
         super(Material.IRON);
-        setRegistryName(RsAudio.MODID, "train_rail");
-        setUnlocalizedName(RsAudio.MODID + ".train_rail");
+        setRegistryName(RsAudio.MODID, name);
+        setUnlocalizedName(RsAudio.MODID + "." + name);
         setCreativeTab(RsAudioTab.INSTANCE);
         setHardness(2.0F);
         setResistance(30.0F);

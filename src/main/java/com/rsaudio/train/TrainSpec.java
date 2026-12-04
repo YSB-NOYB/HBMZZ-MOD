@@ -548,6 +548,8 @@ public final class TrainSpec {
     public static final int SLOT_REQUEST = 35;
     /** 存档槽 36：1 = 倒挂式单轨。旧存档这一格是 0（落地）。 */
     public static final int SLOT_HANGING = 36;
+    /** 存档槽 37：1 = 手动开门（故障停车时给车里的人一条出路） */
+    public static final int SLOT_MANUAL_DOOR = 37;
     /** 存档版本号。改槽位含义时必须一起改，读档时对不上就整份丢弃 */
     public static final int SAVE_VERSION = 1;
 

@@ -116,6 +116,11 @@ public final class ClientTrainState {
         return s == null || s.length < 15 ? 0 : s[14];
     }
 
+    /** 手动开门（槽 37）：半路故障停车时给车里的人一条出路 */
+    public static boolean manualDoor(int[] s) {
+        return s != null && s.length > 37 && s[37] != 0;
+    }
+
     /** 这条线是不是倒挂式单轨（槽 36，见 TrainSpec.SLOT_HANGING） */
     public static boolean hanging(int[] s) {
         return s != null && s.length > 36 && s[36] != 0;

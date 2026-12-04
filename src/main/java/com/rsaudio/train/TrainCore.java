@@ -1398,6 +1398,12 @@ public final class TrainCore {
             riseOnce(TrainSpec.FAIL_NO_RAIL, "车头所在的轨道被拆掉了");
             return;
         }
+        // ★ 先试着把图重新串成一个真正的环：弯道格（两���垂直邻居）在原来的
+        //   "单遍定向"里经常把链走断，于是 isLoop() 判 false、车在弯道口直接停摆
+        //   —— 玩家看到的就是"轨道不拐弯"。这里按邻接关系重走一遍环。
+        if (!isLoop() && !isChain()) {
+            repairCycle();
+        }
         if (!isLoop() && !isChain()) {
             riseOnce(TrainSpec.FAIL_NO_LOOP, describeBrokenGraph());
             return;
@@ -1511,6 +1517,78 @@ public final class TrainCore {
                     .append(" 个（一条线应该正好 2 个，环应该 0 个）——检查有没有孤立的轨道格");
         }
         return sb.toString();
+    }
+
+    /**
+     * 图是不是"每个格子恰好两个邻居"的简单环。
+     * <p>
+     * ★ 弯道格就是这种：进来一个方向、出去一个垂直方向，度数仍然是 2。
+     *   原来的定向（单遍走法）在这种图上会把链走断或走岔，
+     *   于是 isLoop() 判 false —— 表现为"车到弯道口就不动了"。
+     */
+    public boolean isSimpleCycle() {
+        if (rails.size() < 3) {
+            return false;
+        }
+        for (Rail r : rails.values()) {
+            if (r.adjs.size() != 2) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * 按邻接关系把图重走成一个环：任取一格出发，每步走向"不是上一格"的那个邻居，
+     * 走满 {@code railCount()} 步必须正好回到起点。
+     * <p>
+     * 走通了就把 next/prev 写成这个环的顺序（和原来的定向结果可能不同，
+     * 但那份结果在弯道图上是错的）。
+     */
+    private void repairCycle() {
+        if (!isSimpleCycle()) {
+            return;
+        }
+        Rail start = anchorRail();
+        if (start == null) {
+            return;
+        }
+        java.util.LinkedHashMap<Rail, Rail> nextOf = new java.util.LinkedHashMap<Rail, Rail>();
+        Rail prev = null;
+        Rail cur = start;
+        int guard = 0;
+        while (guard++ <= rails.size() && cur != null) {
+            Rail nxt = null;
+            for (Rail cand : cur.adjs) {
+                if (cand != prev) {
+                    nxt = cand;
+                    break;
+                }
+            }
+            if (nxt == null) {
+                break;
+            }
+            nextOf.put(cur, nxt);
+            prev = cur;
+            cur = nxt;
+            if (cur == start) {
+                // 回到起点：成环
+                for (Rail r : rails.values()) {
+                    r.prev = -1;
+                    r.next = -1;
+                }
+                for (Rail r : rails.values()) {
+                    Rail n = nextOf.get(r);
+                    if (n == null) {
+                        return;
+                    }
+                    r.next = indexOf(n);
+                    n.prev = indexOf(r);
+                }
+                orientedCount = rails.size();
+                return;
+            }
+        }
     }
 
     /**
@@ -1801,18 +1879,18 @@ public final class TrainCore {
     public boolean requestDoorToggle() {
         if (phase == TrainSpec.PH_DWELL) {
             // 停站中：直接把停站时间走完，门就会关上
+            manualDoor = false;
             phaseTimer = 0;
             return false;
         }
         if (Math.abs(speed) > 0.02D) {
+            // 还在跑：不让开门
             return false;
         }
-        // 停着但没在停站：开门
-        emit(TrainSpec.EV_DOOR_OPEN);
-        enter(TrainSpec.PH_DOOR_OPENING);
-        phaseTimer = 40;
-        doorTimer = 0;
-        return true;
+        // 停着但不在停站（多半是半路故障停）：手动开门/关门，给车里的人一条出路
+        manualDoor = !manualDoor;
+        emit(manualDoor ? TrainSpec.EV_DOOR_OPEN : TrainSpec.EV_DOOR_CLOSE);
+        return manualDoor;
     }
 
     public int passengers() {
@@ -1973,8 +2051,13 @@ public final class TrainCore {
 
     /** 门开着没有（MC 层用它决定要不要显示门开动画、允不允许下车） */
     public boolean doorOpen() {
-        return phase == TrainSpec.PH_DWELL;
+        // ★ 手动开门也算开：列车半路故障停下（PH_STALLED）时，站内停站那套
+        //   开门逻辑根本不会跑，车里的人会被锁在车里出不来。手动开门就是那条出路。
+        return phase == TrainSpec.PH_DWELL || manualDoor;
     }
+
+    /** 手动开门标志（半路停车时由终端上的「开门/关门」切换） */
+    private boolean manualDoor;
 
     public double getSpeed() {
         return speed;
@@ -2360,6 +2443,7 @@ public final class TrainCore {
         s[TrainSpec.SLOT_REQUEST] = request + 1;
         // 36：倒挂。旧存档这一格是 0（落地），天然兼容。
         s[TrainSpec.SLOT_HANGING] = hanging ? 1 : 0;
+        s[TrainSpec.SLOT_MANUAL_DOOR] = manualDoor ? 1 : 0;
         return s;
     }
 
@@ -2401,6 +2485,7 @@ public final class TrainCore {
         // ★ 读档时 route 还没重建（轨道/站台是世界的状态，下一 tick 才扫），
         //   所以这里只做一个"不越界"的夹取；真正的合法性由 requestStation 再验一次。
         hanging = s[TrainSpec.SLOT_HANGING] != 0;
+        manualDoor = s[TrainSpec.SLOT_MANUAL_DOOR] != 0;
         int req = s[TrainSpec.SLOT_REQUEST] - 1;
         request = (req >= 0 && route.size() > 0 && req < route.size()) ? req : -1;
         // 位置一律夹在合法区间，且绝不放 NaN 出去

@@ -220,7 +220,8 @@ public class TrainRenderer extends Render<EntityTrain> {
         // 倒挂式单轨：车挂在梁下面（车体不变，只是原点挪到梁下沿）
         boolean hanging = ClientTrainState.hanging(st);
         // 门正在开/关的过程中，给一个 0..1 的开度，让门扇连续滑动而不是突然出现
-        float doorAjar = doorAjar(phase);
+        // 手动开门（半路故障停车时的出路）也要把门画开
+        float doorAjar = doorAjar(phase, ClientTrainState.manualDoor(st));
 
         // ---- 画
         GlStateManager.pushMatrix();
@@ -294,7 +295,6 @@ public class TrainRenderer extends Render<EntityTrain> {
         //     随 PacketTrainSync 发过来）。用"车头朝向 + 直线后退"的话，过弯时整列车
         //     会像一根棍子一样横穿弯道。
         float[] poses = ClientTrainState.poses(entity.getEntityId());
-        float[] prevPoses = ClientTrainState.prevPoses(entity.getEntityId());
         for (int i = 1; i <= cars; i++) {
             int o = (i - 1) * 4;
             if (poses != null && poses.length >= o + 4) {
@@ -302,15 +302,9 @@ public class TrainRenderer extends Render<EntityTrain> {
                 double cy = poses[o + 1];
                 double cz = poses[o + 2];
                 float cyaw = poses[o + 3];
-                if (prevPoses != null && prevPoses.length >= o + 4) {
-                    // 位姿 10 Hz 推一次，帧率远高于它，必须插值
-                    double t = Math.max(0.0D, Math.min(1.0D, partialTicks));
-                    cx = prevPoses[o] + (cx - prevPoses[o]) * t;
-                    cy = prevPoses[o + 1] + (cy - prevPoses[o + 1]) * t;
-                    cz = prevPoses[o + 2] + (cz - prevPoses[o + 2]) * t;
-                    cyaw = prevPoses[o + 3]
-                            + normalizeDeg(cyaw - prevPoses[o + 3]) * (float) t;
-                }
+                // ★ 不做插值：碰撞解算用的是同一份原始位姿，两边插值规则不同
+                //   就会出现"箱子在动、人被推着走"的漂移。位姿每 tick 推一次，
+                //   已经是逐帧更新，不需要再插。
                 // ★ 车厢位姿是<b>世界坐标</b>，渲染矩阵是"相对摄像机"的：
                 //   直接 translate(cx,cy,cz) 会把车厢画到摄像机前方几十格外（等于看不见）。
                 //   必须减掉 viewerPos。2026-12-04 的"连车都没有"就是这个：
@@ -1108,7 +1102,10 @@ public class TrainRenderer extends Render<EntityTrain> {
      * 观感上足够，而且<b>永远不会和内核的真实状态矛盾到"门开着却上不去"</b>，
      * 因为"能不能上车"是服务端判定的，跟这里画什么无关。
      */
-    private static float doorAjar(int phase) {
+    private static float doorAjar(int phase, boolean manual) {
+        if (manual) {
+            return 1.0F;
+        }
         switch (phase) {
             case TrainSpec.PH_DWELL:
                 return 1.0F;

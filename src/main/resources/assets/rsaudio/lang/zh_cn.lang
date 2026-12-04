@@ -762,6 +762,7 @@ tooltip.rsaudio.train_station.4=多座站台按沿轨道的先后顺序排成时
 #   ★ 下面三条由 BlockTrainStation.onBlockActivated 经 I18n 拼出来。
 #     带 %s 的两条参数顺序是固定的：站名、停站时长、[锚点 x、y、z]。
 chat.rsaudio.train.station_info=列车站台「%s」· 停站 %s
+chat.rsaudio.train.station_terminal=· 线路 %s 站，终点站「%s」，当前请求停靠「%s」
 chat.rsaudio.train.station_info_anchor=列车站台「%s」· 停站 %s · 锚点 %s,%s,%s
 chat.rsaudio.train.station_no_tile=这一格站台没有方块实体（多半是旧存档残留，拆掉重放一次就好）
 

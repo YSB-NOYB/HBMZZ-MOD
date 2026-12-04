@@ -9,5 +9,23 @@
         "attenuation_distance": 64
       }
     ]
+  },
+  "music.ost_survival": {
+    "category": "music",
+    "sounds": [
+      "rsaudio:ost/how-to-survive"
+    ]
+  },
+  "music.ost_meltdown": {
+    "category": "music",
+    "sounds": [
+      "rsaudio:ost/the-ending-of-melting"
+    ]
+  },
+  "music.ost_endless": {
+    "category": "music",
+    "sounds": [
+      "rsaudio:ost/when-will-it-end"
+    ]
   }
 }

@@ -1008,7 +1008,7 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
      * ★ 从 20 降到 2：车厢位姿也跟着这个包走，20 tick 一次的话过弯时
      * 后面几节会像幻灯片一样一格一格地跳。2 tick（10 Hz）+ 客户端插值足够顺。
      */
-    private static final int SYNC_INTERVAL = 2;
+    private static final int SYNC_INTERVAL = 1;
     private int syncTimer = 0;
 
     /**
@@ -1290,6 +1290,18 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
             }
         }
         return n;
+    }
+
+    /**
+     * 客户端收到同步包时把读数灌进自己的内核。
+     * <p>
+     * ★ 车门开合、载客数这些判定读的是内核状态；不同步的话客户端会一直以为
+     * 门是关着的（人撞在"空气门"上，车里也听不到音乐）。
+     */
+    public void applyCoreState(int[] state) {
+        if (state != null) {
+            core.loadState(state);
+        }
     }
 
     /** 终端上的「开门/关门」：车停着才有效 */

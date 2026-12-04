@@ -56,6 +56,21 @@ public final class TrainCabinAudio {
         }
     }
 
+    /**
+     * 内置 OST 的静态声音事件（sounds.json 里注册好的）。
+     * <p>
+     * ★ 为什么要留这一手：曲库是"目录 + 运行时资源包"那套链路（{@link AudioLibrary} +
+     *   {@link DynamicSoundPack}），任何一环没就位（资源包没重载、目录空、
+     *   reasim/ffmpeg 没下载完）车厢就<b>一点声音都没有</b>。
+     *   这三个事件是静态注册的，不依赖上面任何一环 —— 兜底保证车上有背景音乐。
+     */
+    private static final String DEFAULT_OST = "rsaudio:music.ost_survival";
+    private static final String[] OST_FALLBACKS = {
+            "rsaudio:music.ost_survival",
+            "rsaudio:music.ost_meltdown",
+            "rsaudio:music.ost_endless"
+    };
+
     private static final Map<Integer, Track> TRACKS = new HashMap<Integer, Track>();
     /** 同一台车重复下发同一份"播放指令"时不必重开（服务端偶尔会连发两次） */
     private static final Map<Integer, String> LAST_REQUEST = new HashMap<Integer, String>();
@@ -111,6 +126,12 @@ public final class TrainCabinAudio {
             stopAll();
             return;
         }
+        // 视距里还没有任何曲目的车 → 放内置 OST（"车上一點声音都没有"是最刺眼的缺陷）
+        for (Entity e : mc.world.loadedEntityList) {
+            if (e instanceof EntityTrain) {
+                ensureDefaultMusic((EntityTrain) e);
+            }
+        }
         if (TRACKS.isEmpty()) {
             return;
         }
@@ -161,10 +182,46 @@ public final class TrainCabinAudio {
         }
     }
 
+    /** 找一个真的能播的内置 OST 事件 */
+    private static ResourceLocation findStaticOst(SoundHandler handler) {
+        if (handler == null) {
+            return null;
+        }
+        for (String name : OST_FALLBACKS) {
+            ResourceLocation loc = new ResourceLocation(name);
+            if (handler.getAccessor(loc) != null) {
+                return loc;
+            }
+        }
+        return null;
+    }
+
+    /** 车在视距里但还没有任何曲目 → 放内置 OST，保证车上有背景音乐 */
+    public static void ensureDefaultMusic(EntityTrain train) {
+        Integer key = Integer.valueOf(train.getEntityId());
+        if (TRACKS.containsKey(key)) {
+            return;
+        }
+        play(train.getEntityId(), "__builtin_ost__", true, false);
+    }
+
     // ------------------------------------------------------------------ 内部
 
     private static void start(Track track, EntityTrain train) {
         Minecraft mc = Minecraft.getMinecraft();
+        if ("__builtin_ost__".equals(track.name)) {
+            SoundHandler handler = mc.getSoundHandler();
+            ResourceLocation fallback = findStaticOst(handler);
+            if (fallback == null) {
+                track.started = true;
+                return;
+            }
+            TrainCabinSound sound = new TrainCabinSound(train, fallback, track.loop);
+            handler.playSound(sound);
+            track.sound = sound;
+            track.started = true;
+            return;
+        }
         boolean netease = NeteaseMusic.isNetease(track.name);
         if (netease || track.reasim) {
             ReasimParams params = new ReasimParams();
@@ -187,10 +244,17 @@ public final class TrainCabinAudio {
         SoundHandler handler = mc.getSoundHandler();
         ResourceLocation location = AudioLibrary.soundLocation(track.name);
         if (handler == null || handler.getAccessor(location) == null) {
-            RsAudio.warn("车厢音乐找不到音频 %s —— 确认 config/rsaudio/audio 里有这个 ogg，"
-                    + "或在界面里点「重新扫描」", track.name);
-            track.started = true;
-            return;
+            // ★ 曲库里没有（目录空 / 动态资源包没生效）：退回内置 OST，
+            //   不然车厢就是一台哑车。找不到任何内置 OST 才算真失败。
+            ResourceLocation fallback = findStaticOst(handler);
+            if (fallback == null) {
+                RsAudio.warn("车厢音乐找不到音频 %s —— 确认 config/rsaudio/audio 里有这个 ogg，"
+                        + "或在界面里点「重新扫描」", track.name);
+                track.started = true;
+                return;
+            }
+            RsAudio.warn("车厢音乐 %s 不在曲库里，改放内置 OST %s", track.name, fallback);
+            location = fallback;
         }
         TrainCabinSound sound = new TrainCabinSound(train, location, track.loop);
         handler.playSound(sound);

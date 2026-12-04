@@ -56,7 +56,7 @@ public class TrainRideHandler {
             if (train.getDistanceSq(player) > 64.0D * 64.0D) {
                 continue;
             }
-            if (train.isInsideCabin(player)) {
+            if (train.isInsideCabin(player) && !inDoorway(train, player)) {
                 // 随车搬运：先加车的位移，再由下面的碰撞把人和墙/地板解算开
                 double dx = train.posX - train.prevPosX;
                 double dy = train.posY - train.prevPosY;
@@ -67,6 +67,26 @@ public class TrainRideHandler {
             }
             resolve(train, player);
         }
+    }
+
+    /**
+     * 人是不是正站在门洞那一段。
+     * <p>
+     * ★ 这一段不参与"随车搬运"：门开着的时候站在门口的人是在上下车，
+     *   车一动就把他拽走，正是玩家说的"自动拉人的车厢"。
+     */
+    private static boolean inDoorway(EntityTrain train, EntityPlayer player) {
+        if (!train.isDoorOpen()) {
+            return false;
+        }
+        double[] loc = train.cabinLocal(player.posX, player.posY, player.posZ, false);
+        if (loc == null) {
+            return false;
+        }
+        int car = (int) loc[3];
+        double center = -car * (double) train.getPitch();
+        return Math.abs(loc[2] - center) <= 0.80D
+                && Math.abs(loc[0]) >= train.getCarW() * 0.5D - 0.45D;
     }
 
     /** 把玩家从车厢的所有实体面里推出去 */
@@ -158,13 +178,10 @@ public class TrainRideHandler {
                 cz = poses[o + 2];
                 yaw = poses[o + 3];
             } else {
-                // 还没收到位姿：退回"车头直线往后排"
-                double rad = Math.toRadians(train.rotationYaw);
-                double back = i * (double) train.getPitch();
-                cx = train.posX + Math.sin(rad) * back;
-                cy = train.posY;
-                cz = train.posZ - Math.cos(rad) * back;
-                yaw = train.rotationYaw;
+                // ★ 没有位姿 = 这节车厢此刻不在轨道上（弯道太长/线路断了）。
+                //   绝不能退回"车头直线往后排"——那正是"乱跑的车厢"的来源：
+                //   玩家会撞到一个悬在半空的箱子。这一节直接不生成碰撞面。
+                continue;
             }
             addCar(out, train, cx, cy, cz, yaw, hw, hl, floor, top, th, floorTh,
                     doorHalf, doorTop, true, train.isDoorOpen());

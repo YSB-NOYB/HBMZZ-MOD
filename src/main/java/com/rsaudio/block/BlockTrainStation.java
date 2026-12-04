@@ -286,9 +286,44 @@ public class BlockTrainStation extends Block implements ITileEntityProvider {
                         tile.getName(), DelayText.formatDuration(tile.getDwellTicks()),
                         identity.getX(), identity.getY(), identity.getZ());
             }
+            // ★ 站台终端信息：站名 + 停站时长 + 线路规模 + 终点站。
+            //   以前只报前两项，玩家站在站台上看不到"这趟车终点在哪"，也就没法判断该不该上。
+            info = info + " " + terminalInfo(worldIn, identity);
             playerIn.sendStatusMessage(new TextComponentString(info), true);
         }
         return true;
+    }
+
+    /**
+     * 站台终端读数：线路共几站、终点站是谁、当前请求停哪站。
+     * <p>
+     * 终点站 = 线路上下标最大的那一站（玩家按铺轨顺序编号，最后铺的就是终点）。
+     */
+    private static String terminalInfo(World world, BlockPos identity) {
+        com.rsaudio.entity.EntityTrain train = null;
+        for (Object o : world.loadedEntityList) {
+            if (o instanceof com.rsaudio.entity.EntityTrain) {
+                com.rsaudio.entity.EntityTrain t = (com.rsaudio.entity.EntityTrain) o;
+                if (t.getDistanceSq(identity.getX() + 0.5D, identity.getY() + 0.5D,
+                        identity.getZ() + 0.5D) <= 64.0D * 64.0D) {
+                    train = t;
+                    break;
+                }
+            }
+        }
+        if (train == null) {
+            return I18n.translateToLocal("chat.rsaudio.train.station_no_train");
+        }
+        com.rsaudio.train.TrainCore core = train.getCore();
+        int n = core.stationCount();
+        if (n <= 0) {
+            return I18n.translateToLocal("chat.rsaudio.train.station_no_train");
+        }
+        String terminus = core.stationName(n - 1);
+        int req = core.getRequestedStation();
+        String requested = req >= 0 && req < n ? core.stationName(req) : "-";
+        return I18n.translateToLocalFormatted("chat.rsaudio.train.station_terminal",
+                Integer.valueOf(n), terminus, requested);
     }
 
     /**

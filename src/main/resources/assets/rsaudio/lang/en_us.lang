@@ -762,6 +762,7 @@ tooltip.rsaudio.train_station.4=Multiple stations form a timetable in the order 
 #   ★ The three below are assembled by BlockTrainStation.onBlockActivated via I18n.
 #     Argument order for the two with %s is fixed: name, dwell duration, [anchor x, y, z].
 chat.rsaudio.train.station_info=Train station "%s" - dwell %s
+chat.rsaudio.train.station_terminal=· line has %s stops, terminus "%s", currently requesting "%s"
 chat.rsaudio.train.station_info_anchor=Train station "%s" - dwell %s - anchor %s,%s,%s
 chat.rsaudio.train.station_no_tile=This station cell has no tile entity (likely left over from an old save; break and replace it)
 

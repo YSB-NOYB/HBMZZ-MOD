@@ -38,6 +38,10 @@ public class TrainRideHandler {
     /** 每 tick 最多迭代几次推出（角落会同时压到两个盒子） */
     private static final int PASSES = 3;
 
+    /** 每台车上一次出现时的位置，用来算这一 tick 车走了多少 */
+    private static final java.util.Map<Integer, double[]> LAST_POS =
+            new java.util.HashMap<Integer, double[]>();
+
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) {
@@ -57,13 +61,33 @@ public class TrainRideHandler {
                 continue;
             }
             if (train.isInsideCabin(player) && !inDoorway(train, player)) {
-                // 随车搬运：先加车的位移，再由下面的碰撞把人和墙/地板解算开
-                double dx = train.posX - train.prevPosX;
-                double dy = train.posY - train.prevPosY;
-                double dz = train.posZ - train.prevPosZ;
+                // 随车搬运：位移由**我们自己记的上一次车在哪**算出来。
+                // ★ 不能用 train.posX - train.prevPosX：实体位置包到达时 prev 常常
+                //   就等于 pos（服务端每 tick 推一次），差值恒为 0 ——
+                //   车走了，人没动，地板从脚下抽走，人直接摔下去。
+                double[] last = LAST_POS.get(Integer.valueOf(train.getEntityId()));
+                double dx = 0.0D;
+                double dy = 0.0D;
+                double dz = 0.0D;
+                if (last != null) {
+                    dx = train.posX - last[0];
+                    dy = train.posY - last[1];
+                    dz = train.posZ - last[2];
+                    // 车被瞬移（换线/传送）时不要把人一起甩出去
+                    if (dx * dx + dy * dy + dz * dz > 64.0D) {
+                        dx = 0.0D;
+                        dy = 0.0D;
+                        dz = 0.0D;
+                    }
+                }
+                LAST_POS.put(Integer.valueOf(train.getEntityId()),
+                        new double[] { train.posX, train.posY, train.posZ });
                 if (dx * dx + dy * dy + dz * dz > 1.0e-10D) {
                     player.setPosition(player.posX + dx, player.posY + dy, player.posZ + dz);
                 }
+            } else {
+                LAST_POS.put(Integer.valueOf(train.getEntityId()),
+                        new double[] { train.posX, train.posY, train.posZ });
             }
             resolve(train, player);
         }

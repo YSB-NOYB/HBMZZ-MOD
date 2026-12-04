@@ -380,8 +380,24 @@ public class TrainRenderer extends Render<EntityTrain> {
 
         // ---- ① 壳体：梯形截面 + 弧肩车顶
         buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-        faceQuad(buf, side, hwBot, y0, z1, hw, y1, z1, hw, y1, z0, hwBot, y0, z0, LIT_SIDE);
-        faceQuad(buf, side, -hwBot, y0, z0, -hw, y1, z0, -hw, y1, z1, -hwBot, y0, z1, LIT_SIDE);
+        // ★ 车厢的侧墙要<b>真的挖出门口</b>。以前侧墙是一整张，车门只是画在墙上的
+        //   一片叶子；门"开"的时候叶子不画了，墙还在 —— 看上去就是"门永远不开"。
+        //   现在侧墙分成三块（上带 + 门口两侧），门洞是真的洞。
+        if (isHead) {
+            faceQuad(buf, side, hwBot, y0, z1, hw, y1, z1, hw, y1, z0, hwBot, y0, z0, LIT_SIDE);
+            faceQuad(buf, side, -hwBot, y0, z0, -hw, y1, z0, -hw, y1, z1, -hwBot, y0, z1, LIT_SIDE);
+        } else {
+            // 门洞宽度和碰撞箱一致（1.44），否则"看着开着却撞在门框上"
+            double gap0 = zc - 0.72D;
+            double gap1 = zc + 0.72D;
+            double doorTop = y0 + 2.10D;
+            // 上带（门洞以上）
+            faceQuad(buf, side, hwBot, doorTop, z1, hw, y1, z1, hw, y1, z0, hwBot, doorTop, z0, LIT_SIDE);
+            faceQuad(buf, side, -hwBot, doorTop, z0, -hw, y1, z0, -hw, y1, z1, -hwBot, doorTop, z1, LIT_SIDE);
+            // 门洞两侧的下墙
+            faceQuad(buf, side, hwBot, y0, gap1, hwBot, doorTop, gap1, hwBot, doorTop, gap0, hwBot, y0, gap0, LIT_SIDE);
+            faceQuad(buf, side, -hwBot, y0, gap0, -hwBot, doorTop, gap0, -hwBot, doorTop, gap1, -hwBot, y0, gap1, LIT_SIDE);
+        }
         faceQuad(buf, roof, -roofHalf, roofTop, z0, roofHalf, roofTop, z0,
                 roofHalf, roofTop, z1, -roofHalf, roofTop, z1, LIT_TOP);
         faceQuad(buf, roof, hw, y1, z1, hw, y1, z0, roofHalf, roofTop, z0,

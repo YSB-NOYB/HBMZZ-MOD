@@ -1580,10 +1580,18 @@ public final class TrainCore {
         if (!isSimpleCycle()) {
             return;
         }
+        // ★ 只在停站/停车时重排：运行中改写下一格等于让车瞬移。
+        if (Math.abs(speed) > 0.01D) {
+            return;
+        }
         Rail start = anchorRail();
         if (start == null) {
             return;
         }
+        // ★ 先记住车头当前所在的那一格：重写 prev/next 会改变 rails 表的下标，
+        //   不把它换算回去，车头就会"跳"到表里另一格（实测一次跳 15 格）——
+        //   表现是车在站台上被瞬移、门在别处开、人被甩下车。
+        Rail anchor = railAt(node);
         java.util.LinkedHashMap<Rail, Rail> nextOf = new java.util.LinkedHashMap<Rail, Rail>();
         Rail prev = null;
         Rail cur = start;
@@ -1615,6 +1623,9 @@ public final class TrainCore {
                     }
                     r.next = indexOf(n);
                     n.prev = indexOf(r);
+                }
+                if (anchor != null) {
+                    node = indexOf(anchor);
                 }
                 orientedCount = rails.size();
                 return;

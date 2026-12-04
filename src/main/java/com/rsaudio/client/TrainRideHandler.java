@@ -5,28 +5,38 @@ import com.rsaudio.train.TrainSpec;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
- * 车厢碰撞的客户端部分：把站在车里的人<b>跟着车搬</b>，并且像墙一样夹住。
+ * 车厢碰撞：<b>复合碰撞箱</b>（地板 / 四壁 / 门楣 / 车顶），不是一个包住整节车的大方块。
  *
- * <h3>★ 为什么放在客户端</h3>
- * 服务端每 tick 对玩家 {@code setPositionAndUpdate} 会被客户端当成"服务器把我拽回去"，
- * 表现是橡皮筋、走路一顿一顿。玩家的位置本来就是客户端权威的，
- * 正确的做法是客户端自己算：车走多少，人跟着走多少；要撞墙就地夹住。
- * 服务端只保留"偏得太离谱时兜底"（见 {@code EntityTrain.carryWalkers}）。
- *
- * <h3>这不是方块碰撞，是等效碰撞</h3>
- * 1.12 里方块只能待在整格上；要让列车平滑移动（像矿车），车厢就只能是实体 + 渲染。
- * 所以车厢的"硬碰撞"是这里每 tick 做的几何夹取：
+ * <h3>为什么不用实体自带的 bounding box</h3>
+ * 1.12 的实体只有<b>一个</b>轴对齐盒子，而车厢是空心的、侧面还有门洞。
+ * 一个盒子要么把门堵死，要么整节车穿模。这里按车厢真实几何列出一组盒子，
+ * 每 tick 对玩家做"推出"（沿最小穿透轴），于是：
  * <ul>
- *   <li>地板：人的脚永远钉在车底板上（不会掉下去）；</li>
- *   <li>侧墙/端墙：局部坐标夹在车厢内壁以内；</li>
- *   <li>车门：门开着且人正对门洞时不夹，可以走出去。</li>
+ *   <li>地板能站（脚被推到车底板上，onGround=true）；</li>
+ *   <li>侧壁/端墙/车顶挡人，门洞那段只有门关着时才是实体；</li>
+ *   <li>从外面也撞不进去，从开着的门可以正常走进走出。</li>
  * </ul>
+ *
+ * <h3>★ 只对 90° 倍数朝向有效</h3>
+ * 轨道是轴对齐的，车头 yaw 只会是 0/90/180/270，所以局部盒子旋转后仍是轴对齐盒子。
+ * 如果以后支持任意角度轨道，这里必须换成 OBB 相交。
+ *
+ * <h3>为什么在客户端做</h3>
+ * 服务端每 tick 传送玩家会变成橡皮筋；玩家的位置本来就是客户端权威的，
+ * 客户端本地解算碰撞、把最终位置发给服务端即可。服务端只做大幅偏移的兜底。
  */
 public class TrainRideHandler {
+
+    /** 每 tick 最多迭代几次推出（角落会同时压到两个盒子） */
+    private static final int PASSES = 3;
 
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event) {
@@ -43,53 +53,138 @@ public class TrainRideHandler {
                 continue;
             }
             EntityTrain train = (EntityTrain) entity;
-            if (!train.isInsideCabin(player)) {
+            if (train.getDistanceSq(player) > 64.0D * 64.0D) {
                 continue;
             }
-            carry(mc, train, player);
-            return;
+            if (train.isInsideCabin(player)) {
+                // 随车搬运：先加车的位移，再由下面的碰撞把人和墙/地板解算开
+                double dx = train.posX - train.prevPosX;
+                double dy = train.posY - train.prevPosY;
+                double dz = train.posZ - train.prevPosZ;
+                if (dx * dx + dy * dy + dz * dz > 1.0e-10D) {
+                    player.setPosition(player.posX + dx, player.posY + dy, player.posZ + dz);
+                }
+            }
+            resolve(train, player);
         }
     }
 
-    private static void carry(Minecraft mc, EntityTrain train, EntityPlayer player) {
-        double dx = train.posX - train.prevPosX;
-        double dy = train.posY - train.prevPosY;
-        double dz = train.posZ - train.prevPosZ;
-        double nx = player.posX + dx;
-        double ny = player.posY + dy;
-        double nz = player.posZ + dz;
-        double[] loc = train.cabinLocal(nx, ny, nz, false);
-        if (loc == null) {
-            // 已经跨出车厢（从开着的门走出去）：把这 tick 的位移补上就放手
-            player.setPosition(nx, ny, nz);
-            return;
+    /** 把玩家从车厢的所有实体面里推出去 */
+    private static void resolve(EntityTrain train, EntityPlayer player) {
+        List<AxisAlignedBB> boxes = collisionBoxes(train);
+        for (int pass = 0; pass < PASSES; pass++) {
+            boolean moved = false;
+            AxisAlignedBB pb = player.getEntityBoundingBox();
+            for (AxisAlignedBB box : boxes) {
+                if (box.maxX <= pb.minX || box.minX >= pb.maxX
+                        || box.maxY <= pb.minY || box.minY >= pb.maxY
+                        || box.maxZ <= pb.minZ || box.minZ >= pb.maxZ) {
+                    continue;
+                }
+                double pushRight = box.maxX - pb.minX;
+                double pushLeft = pb.maxX - box.minX;
+                double pushUp = box.maxY - pb.minY;
+                double pushDown = pb.maxY - box.minY;
+                double pushBack = box.maxZ - pb.minZ;
+                double pushFront = pb.maxZ - box.minZ;
+                double best = pushRight;
+                int axis = 0;
+                int sign = 1;
+                if (pushLeft < best) { best = pushLeft; axis = 0; sign = -1; }
+                if (pushUp < best) { best = pushUp; axis = 1; sign = 1; }
+                if (pushDown < best) { best = pushDown; axis = 1; sign = -1; }
+                if (pushBack < best) { best = pushBack; axis = 2; sign = 1; }
+                if (pushFront < best) { best = pushFront; axis = 2; sign = -1; }
+                // 沿最小穿透方向推出 1 毫米余量，避免贴面抖动
+                double eps = 0.001D;
+                double dx = axis == 0 ? sign * (best + eps) : 0.0D;
+                double dy = axis == 1 ? sign * (best + eps) : 0.0D;
+                double dz = axis == 2 ? sign * (best + eps) : 0.0D;
+                player.setPosition(player.posX + dx, player.posY + dy, player.posZ + dz);
+                if (axis == 1 && sign > 0) {
+                    player.onGround = true;
+                    player.motionY = 0.0D;
+                }
+                moved = true;
+                pb = player.getEntityBoundingBox();
+            }
+            if (!moved) {
+                return;
+            }
         }
-        int car = (int) loc[3];
-        double halfW = train.getCarW() * 0.5D - 0.28D;
-        double halfL = train.getCarLen() * 0.5D - 0.28D;
-        double center = -car * (double) train.getPitch();
-        boolean atDoor = train.isDoorOpen()
-                && Math.abs(loc[2] - center) <= 0.78D
-                && Math.abs(loc[0]) >= halfW - 0.02D;
-        double lx = loc[0];
-        double lz = loc[2];
-        if (!atDoor) {
-            lx = clamp(lx, -halfW, halfW);
-            lz = clamp(lz, center - halfL, center + halfL);
+    }
+
+    /**
+     * 一列车的所有碰撞面（世界坐标 AABB）。按节生成：地板 / 车顶 / 两侧壁（含门洞与门板）/ 两端墙。
+     * <p>
+     * 厚度 {@code th} 取 0.10 格 —— 太薄会被一 tick 穿过去（最高 0.72 格/刻），
+     * 太厚会把车厢内部吃掉。门洞宽 1.44、高 2.10，和渲染的门叶尺寸一致。
+     */
+    private static List<AxisAlignedBB> collisionBoxes(EntityTrain train) {
+        List<AxisAlignedBB> out = new ArrayList<AxisAlignedBB>();
+        int[] state = ClientTrainState.get(train.getEntityId());
+        int cars = state != null ? ClientTrainState.cars(state) : train.getCore().cars();
+        if (cars <= 0) {
+            return out;
         }
+        double hw = train.getCarW() * 0.5D;
+        double hl = train.getCarLen() * 0.5D;
+        double pitch = train.getPitch();
+        double floor = TrainSpec.CAR_FLOOR_Y;
+        double top = TrainSpec.CAR_Y0 + TrainSpec.CAR_H;
+        // ★ 0.30 不是随便写的：玩家走路约 0.22 格/刻、下落可以更快，
+        //   墙比这薄就会被"一 tick 穿过去"（隧道效应）。车宽 2.6 时内部还剩 2.0。
+        double th = 0.30D;
+        double floorTh = 0.40D;
+        double doorHalf = 0.72D;
+        double doorTop = floor + 2.10D;
+        boolean open = train.isDoorOpen();
+
+        for (int i = 1; i <= cars; i++) {
+            double cz = -i * pitch;
+            // 地板 / 车顶
+            out.add(worldBox(train, -hw, floor - floorTh, cz - hl, hw, floor, cz + hl));
+            out.add(worldBox(train, -hw, top, cz - hl, hw, top + th, cz + hl));
+            // 两端墙
+            out.add(worldBox(train, -hw, floor, cz - hl, hw, top, cz - hl + th));
+            out.add(worldBox(train, -hw, floor, cz + hl - th, hw, top, cz + hl));
+            // 两侧：墙分段 + 门楣 + （关门时）门板
+            for (int s = -1; s <= 1; s += 2) {
+                double xOuter = s * hw;
+                double xInner = s * (hw - th);
+                double xa = Math.min(xOuter, xInner);
+                double xb = Math.max(xOuter, xInner);
+                out.add(worldBox(train, xa, floor, cz - hl, xb, top, cz - doorHalf));
+                out.add(worldBox(train, xa, floor, cz + doorHalf, xb, top, cz + hl));
+                out.add(worldBox(train, xa, doorTop, cz - doorHalf, xb, top, cz + doorHalf));
+                if (!open) {
+                    out.add(worldBox(train, xa, floor, cz - doorHalf, xb, doorTop, cz + doorHalf));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** 车厢局部盒子 -> 世界 AABB（yaw 只会是 90° 倍数，旋转后仍是轴对齐） */
+    private static AxisAlignedBB worldBox(EntityTrain train, double x0, double y0, double z0,
+                                          double x1, double y1, double z1) {
         double rad = Math.toRadians(train.rotationYaw);
         double cos = Math.cos(rad);
         double sin = Math.sin(rad);
-        double wx = train.posX + lx * cos - lz * sin;
-        double wz = train.posZ + lx * sin + lz * cos;
-        double wy = train.posY + TrainSpec.CAR_FLOOR_Y;
-        player.setPosition(wx, wy, wz);
-        if (player.motionY < 0.0D) {
-            player.motionY = 0.0D;
+        double minX = Double.MAX_VALUE;
+        double minZ = Double.MAX_VALUE;
+        double maxX = -Double.MAX_VALUE;
+        double maxZ = -Double.MAX_VALUE;
+        for (int i = 0; i < 4; i++) {
+            double lx = (i == 0 || i == 3) ? x0 : x1;
+            double lz = (i < 2) ? z0 : z1;
+            double wx = train.posX + lx * cos - lz * sin;
+            double wz = train.posZ + lx * sin + lz * cos;
+            minX = Math.min(minX, wx);
+            maxX = Math.max(maxX, wx);
+            minZ = Math.min(minZ, wz);
+            maxZ = Math.max(maxZ, wz);
         }
-    }
-
-    private static double clamp(double v, double lo, double hi) {
-        return v < lo ? lo : (v > hi ? hi : v);
+        return new AxisAlignedBB(minX, train.posY + y0, minZ, maxX, train.posY + y1, maxZ);
     }
 }

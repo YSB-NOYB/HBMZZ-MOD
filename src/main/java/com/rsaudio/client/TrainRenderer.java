@@ -226,6 +226,11 @@ public class TrainRenderer extends Render<EntityTrain> {
         // 车体几何按"车头朝 +Z"写，而 MC 的朝向是 (-sin yaw, cos yaw)，
         // 所以这里必须是 -iyaw（详见类注释里那一段）。
         GlStateManager.rotate(-iyaw, 0.0F, 1.0F, 0.0F);
+        // ★ 车厢尺寸可调：默认模型按 4.6×2.6 画，这里按当前尺寸做 x/z 缩放。
+        //   y 不缩放：车底板必须永远贴着月台面（0.9375），拉高会把人埋进车里。
+        double sizeX = Math.max(0.2D, entity.getCarW() / TrainSpec.CAR_W);
+        double sizeZ = Math.max(0.2D, entity.getCarLen() / TrainSpec.CAR_LEN);
+        GlStateManager.scale(sizeX, 1.0D, sizeZ);
 
         GlStateManager.enableTexture2D();
         GlStateManager.enableRescaleNormal();
@@ -290,6 +295,7 @@ public class TrainRenderer extends Render<EntityTrain> {
                 GlStateManager.pushMatrix();
                 GlStateManager.translate(cx, cy, cz);
                 GlStateManager.rotate(-cyaw, 0.0F, 1.0F, 0.0F);
+                GlStateManager.scale(sizeX, 1.0D, sizeZ);
                 drawCar(buf, side, roof, nose, end, door, bogie, metal, glass, interior, terminal,
                         -halfHead, halfHead, false, i == cars, hanging, doorAjar, phase);
                 GlStateManager.popMatrix();
@@ -299,6 +305,7 @@ public class TrainRenderer extends Render<EntityTrain> {
                 GlStateManager.pushMatrix();
                 GlStateManager.translate(ix, iy, iz);
                 GlStateManager.rotate(-iyaw, 0.0F, 1.0F, 0.0F);
+                GlStateManager.scale(sizeX, 1.0D, sizeZ);
                 drawCar(buf, side, roof, nose, end, door, bogie, metal, glass, interior, terminal,
                         center - halfHead, center + halfHead, false, i == cars, hanging,
                         doorAjar, phase);

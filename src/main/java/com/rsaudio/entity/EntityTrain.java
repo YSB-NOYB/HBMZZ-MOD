@@ -196,6 +196,17 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
     private boolean musicLoop = true;
     private boolean musicReasim;
 
+    // ------------------------------------------------------------ 车厢尺寸（可调）
+    /**
+     * 这一列车的车厢尺寸（格）。默认取 {@link TrainSpec}，玩家可以在控制终端里按列车单独调。
+     * <p>
+     * ★ 只存在车头上，所有车厢共用 —— "一节 6 格、一节 4 格"在刚体编组里没有意义
+     * （节距、座位、门位全都不一样）。渲染层按这个尺寸对默认模型做缩放，
+     * 碰撞/走进走出用的是同一组数，所以视觉和手感不会分叉。
+     */
+    private float carLen = (float) TrainSpec.CAR_LEN;
+    private float carW = (float) TrainSpec.CAR_W;
+
     /**
      * 扫描缓存的键。<b>只用于 Map 查找</b>，绝不解包还原坐标 ——
      * 要坐标就直接带着 {@link RailRec} 走。
@@ -328,9 +339,9 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
                 continue;
             }
             int car = (int) after[3];
-            double innerW = TrainSpec.CAR_W * 0.5D - 0.30D;
-            double innerL = TrainSpec.CAR_LEN * 0.5D - 0.30D;
-            double center = -car * TrainSpec.CELLS_PER_CAR;
+            double innerW = carW * 0.5D - 0.30D;
+            double innerL = carLen * 0.5D - 0.30D;
+            double center = -car * (double) getPitch();
             // 门开着、人正在门洞那一段：不夹，让他能走出去
             boolean atDoor = core.doorOpen()
                     && Math.abs(after[2] - center) <= DOOR_LEN * 0.5D + 0.10D
@@ -366,14 +377,14 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
             return;
         }
         int car = (int) hit[3];
-        double center = -car * TrainSpec.CELLS_PER_CAR;
+        double center = -car * (double) getPitch();
         boolean atDoor = core.doorOpen()
                 && Math.abs(hit[2] - center) <= DOOR_LEN * 0.5D + 0.10D;
         if (atDoor) {
             return;
         }
         double sign = hit[0] >= 0.0D ? 1.0D : -1.0D;
-        double lx = sign * (TrainSpec.CAR_W * 0.5D + 0.45D);
+        double lx = sign * (carW * 0.5D + 0.45D);
         double rad = Math.toRadians(rotationYaw);
         double cos = Math.cos(rad);
         double sin = Math.sin(rad);
@@ -398,10 +409,11 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
             return null;
         }
         int cars = core.cars();
-        double halfW = TrainSpec.CAR_W * 0.5D;
-        double halfL = TrainSpec.CAR_LEN * 0.5D;
+        double halfW = carW * 0.5D;
+        double halfL = carLen * 0.5D;
+        int pitch = getPitch();
         for (int i = 1; i <= cars; i++) {
-            double center = -i * TrainSpec.CELLS_PER_CAR;
+            double center = -i * (double) pitch;
             if (Math.abs(lx) <= halfW && Math.abs(lz - center) <= halfL) {
                 return new double[] { lx, wy - posY, lz, i };
             }
@@ -436,10 +448,11 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
         int cars = core.cars();
         // 判定范围比车体略宽一点：站在门洞边缘（半个身子在外面）也算"在车上"，
         // 否则跨门槛那一 tick 会掉出去。
-        double halfW = TrainSpec.CAR_W * 0.5D + 0.15D;
-        double halfL = TrainSpec.CAR_LEN * 0.5D + 0.15D;
+        double halfW = carW * 0.5D + 0.15D;
+        double halfL = carLen * 0.5D + 0.15D;
+        int pitch = getPitch();
         for (int i = 1; i <= cars; i++) {
-            double center = -i * TrainSpec.CELLS_PER_CAR;
+            double center = -i * (double) pitch;
             if (Math.abs(lx) <= halfW && Math.abs(lz - center) <= halfL) {
                 return new double[] { lx, wy - baseY, lz, i };
             }
@@ -1002,7 +1015,8 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
         }
         syncTimer = SYNC_INTERVAL;
         int[] st = core.saveState();
-        PacketHandler.INSTANCE.sendToAllAround(new PacketTrainSync(getEntityId(), st, carPoses()),
+        PacketHandler.INSTANCE.sendToAllAround(new PacketTrainSync(getEntityId(), st, carPoses(),
+                        carLen, carW),
                 new net.minecraftforge.fml.common.network.NetworkRegistry.TargetPoint(
                         world.provider.getDimension(), posX, posY, posZ, 96.0D));
     }
@@ -1083,8 +1097,8 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
         if (entity.posY < floor - 0.6D || entity.posY > top) {
             return false;
         }
-        double halfW = TrainSpec.CAR_W * 0.5D - 0.10D;
-        double halfL = TrainSpec.CAR_LEN * 0.5D - 0.10D;
+        double halfW = carW * 0.5D - 0.10D;
+        double halfL = carLen * 0.5D - 0.10D;
         // ★ 编组节数以"服务端推来的读数"为准（客户端那份内核的 cars 是实体生成时的快照，
         //   中途挂车厢不会更新）。拿错了会少判一节车厢 —— 表现在最后一节"进得去、听不见"。
         int cars = core.cars();
@@ -1094,8 +1108,9 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
                 cars = com.rsaudio.client.ClientTrainState.cars(st);
             }
         }
+        int pitch = getPitch();
         for (int i = 1; i <= cars; i++) {
-            double center = -i * TrainSpec.CELLS_PER_CAR;
+            double center = -i * (double) pitch;
             if (Math.abs(lx) <= halfW && Math.abs(lz - center) <= halfL) {
                 return true;
             }
@@ -1131,7 +1146,7 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
         }
         PacketHandler.INSTANCE.sendTo(new PacketTrainTerminal(getEntityId(), names,
                 core.getRequestedStation(), musicName, musicLoop, musicReasim,
-                aboardCount(), core.capacity(), core.getPhase(), core.getFail(),
+                aboardCount(), core.cars() * capacityPerCar(), core.getPhase(), core.getFail(),
                 core.getSpeed()), (EntityPlayerMP) player);
         // ★ 终端打开必须留一行日志：它走的是网络包，不是方块右键，
         //   失败时（比如没上车）客户端只会"什么都没发生"，日志里必须看得出
@@ -1176,8 +1191,9 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
             return new float[0];
         }
         float[] out = new float[cars * 4];
+        int pitch = getPitch();
         for (int i = 1; i <= cars; i++) {
-            double back = i * (double) TrainSpec.CELLS_PER_CAR;
+            double back = i * (double) pitch;
             double[] p = core.poseBehind(back);
             int o = (i - 1) * 4;
             if (p != null) {
@@ -1195,6 +1211,57 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
             }
         }
         return out;
+    }
+
+    public float getCarLen() {
+        return carLen;
+    }
+
+    public float getCarW() {
+        return carW;
+    }
+
+    /** 编组节距（格）：一节车厢占几格轨道，跟着车长变 */
+    public int getPitch() {
+        return TrainSpec.cellPitch(carLen);
+    }
+
+    /** 客户端收到同步包时把尺寸写到实体上（渲染/判定与 GUI 用同一份） */
+    public void applyDims(float len, float width) {
+        if (len > 0.1F && width > 0.1F) {
+            this.carLen = (float) clamp(len, TrainSpec.CAR_LEN_MIN, TrainSpec.CAR_LEN_MAX);
+            this.carW = (float) clamp(width, TrainSpec.CAR_W_MIN, TrainSpec.CAR_W_MAX);
+        }
+    }
+
+    /**
+     * 调整尺寸。{@code which}：0 = 车长，1 = 车宽；{@code delta} 是格。
+     * <p>
+     * ★ 改尺寸会改变节距，所以必须立刻重同步一次位姿包，否则客户端还按旧节距摆车厢，
+     * 会看到"车厢穿在一起"直到下一次 10 Hz 包到达。
+     */
+    public void adjustSize(int which, float delta) {
+        if (Float.isNaN(delta) || Math.abs(delta) < 1.0e-4F) {
+            return;
+        }
+        if (which == 0) {
+            carLen = (float) clamp(carLen + delta, TrainSpec.CAR_LEN_MIN, TrainSpec.CAR_LEN_MAX);
+        } else if (which == 1) {
+            carW = (float) clamp(carW + delta, TrainSpec.CAR_W_MIN, TrainSpec.CAR_W_MAX);
+        } else {
+            return;
+        }
+        if (!world.isRemote) {
+            syncTimer = 0;
+            syncToClients();
+        }
+    }
+
+    /** 一节车厢的载客量：按"面积"折算，默认 4.6×2.6 = 16 人 */
+    public int capacityPerCar() {
+        double ratio = (carLen / TrainSpec.CAR_LEN) * (carW / TrainSpec.CAR_W);
+        int cap = (int) Math.round(TrainSpec.CAPACITY_PER_CAR * ratio);
+        return Math.max(4, Math.min(64, cap));
     }
 
     /** 现在真站在车厢里的玩家数（不是内核的"计划载客数"） */
@@ -1239,8 +1306,8 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
         double yawRad = Math.toRadians(this.rotationYaw);
         double cos = Math.cos(yawRad);
         double sin = Math.sin(yawRad);
-        double doorZ = -car * TrainSpec.CELLS_PER_CAR;
-        double out = TrainSpec.CAR_W * 0.5D + 1.0D;
+        double doorZ = -car * (double) getPitch();
+        double out = carW * 0.5D + 1.0D;
         for (int sign = 1; sign >= -1; sign -= 2) {
             double lx = sign * out;
             double wx = this.posX + lx * cos - doorZ * sin;
@@ -1288,7 +1355,7 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
     public String describe() {
         StringBuilder sb = new StringBuilder();
         sb.append(I18n.translateToLocalFormatted("chat.rsaudio.train.status",
-                core.cars(), aboardCount(), core.capacity()));
+                core.cars(), aboardCount(), core.cars() * capacityPerCar()));
         sb.append(" · ").append(I18n.translateToLocal(phaseKey(core.getPhase())));
         sb.append(String.format(java.util.Locale.ROOT, " · %.2f 格/刻", core.getSpeed()));
         if (core.getFail() != TrainSpec.FAIL_NONE) {
@@ -1370,7 +1437,7 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
         if (idx < 0) {
             idx = 0;
         }
-        int perCar = Math.max(1, TrainSpec.CAPACITY_PER_CAR);
+        int perCar = Math.max(1, capacityPerCar());
         int car = 1 + (idx / perCar);
         if (car > core.cars()) {
             car = Math.max(1, core.cars());
@@ -1378,7 +1445,7 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
         int seat = idx % perCar;
         // 车厢中心在局部 z = -car·CELLS_PER_CAR（往车尾退，和渲染器同一把尺子）
         double lx = TrainSpec.seatLocalX(seat);
-        double lz = -car * TrainSpec.CELLS_PER_CAR + TrainSpec.seatLocalZ(seat);
+        double lz = -car * (double) getPitch() + TrainSpec.seatLocalZ(seat);
         double yawRad = Math.toRadians(this.rotationYaw);
         double wx = lx * Math.cos(yawRad) - lz * Math.sin(yawRad);
         double wz = lx * Math.sin(yawRad) + lz * Math.cos(yawRad);
@@ -1541,7 +1608,8 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
     @Override
     public AxisAlignedBB getRenderBoundingBox() {
         AxisAlignedBB head = super.getRenderBoundingBox();
-        double back = TrainSpec.maxConsistLength();
+        // 按"上限节数 × 当前节距 + 当前车长"算，规则和 TrainSpec.maxConsistLength 一样
+        double back = TrainSpec.MAX_CARS * (double) getPitch() + carLen;
         double rad = Math.toRadians(this.rotationYaw);
         double tailX = Math.sin(rad) * back;        // = -(-sin yaw) * back
         double tailZ = -Math.cos(rad) * back;
@@ -1560,6 +1628,10 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
             spawnInit = true;       // 读档之后不要再"找站台发车"
         }
         // 车厢音乐：属于这台车的状态，要跨存档保留（上车坐下就该听见上次那首）
+        if (compound.hasKey("CarLen")) {
+            carLen = (float) clamp(compound.getFloat("CarLen"), TrainSpec.CAR_LEN_MIN, TrainSpec.CAR_LEN_MAX);
+            carW = (float) clamp(compound.getFloat("CarW"), TrainSpec.CAR_W_MIN, TrainSpec.CAR_W_MAX);
+        }
         if (compound.hasKey("TrainMusic")) {
             this.musicName = compound.getString("TrainMusic");
             this.musicLoop = !compound.hasKey("TrainMusicLoop") || compound.getBoolean("TrainMusicLoop");
@@ -1573,6 +1645,8 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
     @Override
     protected void writeEntityToNBT(NBTTagCompound compound) {
         compound.setIntArray("TrainState", core.saveState());
+        compound.setFloat("CarLen", carLen);
+        compound.setFloat("CarW", carW);
         compound.setString("TrainMusic", musicName == null ? "" : musicName);
         compound.setBoolean("TrainMusicLoop", musicLoop);
         compound.setBoolean("TrainMusicReasim", musicReasim);
@@ -1604,6 +1678,8 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
                 musicName == null ? "" : musicName);
         buffer.writeBoolean(musicLoop);
         buffer.writeBoolean(musicReasim);
+        buffer.writeFloat(carLen);
+        buffer.writeFloat(carW);
     }
 
     @Override
@@ -1622,6 +1698,10 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
                 this.musicName = net.minecraftforge.fml.common.network.ByteBufUtils.readUTF8String(additionalData);
                 this.musicLoop = additionalData.readBoolean();
                 this.musicReasim = additionalData.readBoolean();
+                this.carLen = (float) clamp(additionalData.readFloat(),
+                        TrainSpec.CAR_LEN_MIN, TrainSpec.CAR_LEN_MAX);
+                this.carW = (float) clamp(additionalData.readFloat(),
+                        TrainSpec.CAR_W_MIN, TrainSpec.CAR_W_MAX);
             } catch (Throwable t) {
                 // 老格式 / 半截包：音乐这一小段读不出来不影响车本身
                 RsAudio.warn("[列车] 生成数据里的音乐字段读不出来（%s）", t);

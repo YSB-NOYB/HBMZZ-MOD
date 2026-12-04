@@ -41,6 +41,8 @@ public class PacketTrainSync implements IMessage {
      * 那样一过弯，后面几节会横穿弯道。见 {@code TrainCore.poseBehind}。
      */
     private float[] poses = new float[0];
+    /** 车厢尺寸 {车长, 车宽}；0 = 没带（客户端用默认值） */
+    private float[] dims = new float[0];
 
     public PacketTrainSync() {
     }
@@ -55,8 +57,17 @@ public class PacketTrainSync implements IMessage {
         this.poses = poses == null ? new float[0] : poses;
     }
 
+    public PacketTrainSync(int entityId, int[] state, float[] poses, float carLen, float carW) {
+        this(entityId, state, poses);
+        this.dims = new float[] { carLen, carW };
+    }
+
     public float[] getPoses() {
         return poses;
+    }
+
+    public float[] getDims() {
+        return dims;
     }
 
     public int getEntityId() {
@@ -88,6 +99,14 @@ public class PacketTrainSync implements IMessage {
         for (int i = 0; i < pn; i++) {
             this.poses[i] = buf.readFloat();
         }
+        int dn = buf.readByte();
+        if (dn < 0 || dn > 8) {
+            dn = 0;
+        }
+        this.dims = new float[dn];
+        for (int i = 0; i < dn; i++) {
+            this.dims[i] = buf.readFloat();
+        }
     }
 
     @Override
@@ -106,6 +125,11 @@ public class PacketTrainSync implements IMessage {
         buf.writeShort(pn);
         for (int i = 0; i < pn; i++) {
             buf.writeFloat(poses[i]);
+        }
+        int dn = Math.min(dims == null ? 0 : dims.length, 8);
+        buf.writeByte(dn);
+        for (int i = 0; i < dn; i++) {
+            buf.writeFloat(dims[i]);
         }
     }
 
@@ -153,6 +177,11 @@ public class PacketTrainSync implements IMessage {
                     // （两边各跑一份内核会因扫描到的世界不同而分叉，表现为车在屏幕上抽搐）
                     ClientTrainState.put(message.entityId, message.state);
                     ClientTrainState.putPoses(message.entityId, message.getPoses());
+                    ClientTrainState.putDims(message.entityId, message.getDims());
+                    if (message.getDims().length >= 2 && e instanceof com.rsaudio.entity.EntityTrain) {
+                        ((com.rsaudio.entity.EntityTrain) e).applyDims(
+                                message.getDims()[0], message.getDims()[1]);
+                    }
                 }
             });
             return null;

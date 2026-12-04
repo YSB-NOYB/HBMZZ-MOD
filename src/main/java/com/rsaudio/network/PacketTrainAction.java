@@ -37,6 +37,8 @@ public class PacketTrainAction implements IMessage {
     public static final int ACT_MUSIC = 4;
     /** 停止音乐 */
     public static final int ACT_STOP_MUSIC = 5;
+    /** 调车厢尺寸：arg = 0 车长 / 1 车宽，amount = 变化量（格） */
+    public static final int ACT_SIZE = 6;
 
     private int entityId;
     private int action;
@@ -44,6 +46,8 @@ public class PacketTrainAction implements IMessage {
     private String soundName = "";
     private boolean loop;
     private boolean reasim;
+    /** 尺寸调整量（只对 ACT_SIZE 有效） */
+    private float amount;
 
     public PacketTrainAction() {
     }
@@ -62,6 +66,11 @@ public class PacketTrainAction implements IMessage {
         this.reasim = reasim;
     }
 
+    public PacketTrainAction(int entityId, int action, int arg, float amount) {
+        this(entityId, action, arg, "", true, false);
+        this.amount = amount;
+    }
+
     @Override
     public void fromBytes(ByteBuf buf) {
         this.entityId = buf.readInt();
@@ -70,6 +79,7 @@ public class PacketTrainAction implements IMessage {
         this.soundName = ByteBufUtils.readUTF8String(buf);
         this.loop = buf.readBoolean();
         this.reasim = buf.readBoolean();
+        this.amount = buf.readFloat();
     }
 
     @Override
@@ -80,6 +90,7 @@ public class PacketTrainAction implements IMessage {
         ByteBufUtils.writeUTF8String(buf, soundName == null ? "" : soundName);
         buf.writeBoolean(loop);
         buf.writeBoolean(reasim);
+        buf.writeFloat(amount);
     }
 
     public static class Handler implements IMessageHandler<PacketTrainAction, IMessage> {
@@ -119,6 +130,9 @@ public class PacketTrainAction implements IMessage {
                             break;
                         case ACT_MUSIC:
                             train.setMusic(message.soundName, message.loop, message.reasim);
+                            break;
+                        case ACT_SIZE:
+                            train.adjustSize(message.arg, message.amount);
                             break;
                         case ACT_STOP_MUSIC:
                             train.setMusic("", message.loop, message.reasim);

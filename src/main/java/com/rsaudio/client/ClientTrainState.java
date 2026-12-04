@@ -23,6 +23,8 @@ public final class ClientTrainState {
     private static final Map<Integer, float[]> POSES = new HashMap<Integer, float[]>();
     /** 上一份位姿：渲染时在 two 份之间插值，车厢不会一格一格跳 */
     private static final Map<Integer, float[]> PREV_POSES = new HashMap<Integer, float[]>();
+    /** 车厢尺寸 {车长, 车宽}，终端里可调 */
+    private static final Map<Integer, float[]> DIMS = new HashMap<Integer, float[]>();
 
     private ClientTrainState() {
     }
@@ -59,16 +61,28 @@ public final class ClientTrainState {
         return PREV_POSES.get(Integer.valueOf(entityId));
     }
 
+    public static void putDims(int entityId, float[] dims) {
+        if (dims != null && dims.length >= 2 && dims[0] > 0.1F && dims[1] > 0.1F) {
+            DIMS.put(Integer.valueOf(entityId), dims);
+        }
+    }
+
+    public static float[] dims(int entityId) {
+        return DIMS.get(Integer.valueOf(entityId));
+    }
+
     public static void remove(int entityId) {
         STATES.remove(Integer.valueOf(entityId));
         POSES.remove(Integer.valueOf(entityId));
         PREV_POSES.remove(Integer.valueOf(entityId));
+        DIMS.remove(Integer.valueOf(entityId));
     }
 
     public static void clear() {
         STATES.clear();
         POSES.clear();
         PREV_POSES.clear();
+        DIMS.clear();
     }
 
     // ---- 下标访问器（与 TrainCore.saveState 一一对应）

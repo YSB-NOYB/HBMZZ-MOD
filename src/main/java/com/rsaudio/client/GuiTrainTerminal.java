@@ -38,7 +38,7 @@ import java.util.Locale;
 public class GuiTrainTerminal extends GuiScreen {
 
     private static final int W = 348;
-    private static final int H = 224;
+    private static final int H = 276;
     /** 左边最多显示多少站（再多就画一行"还有 N 站未显示"） */
     private static final int MAX_STATIONS = 10;
     /** 右边一页显示多少首 */
@@ -52,6 +52,10 @@ public class GuiTrainTerminal extends GuiScreen {
     private static final int ID_LOOP = 221;
     private static final int ID_REASIM = 222;
     private static final int ID_NETEASE_PLAY = 223;
+    private static final int ID_SIZE_LEN_MINUS = 240;
+    private static final int ID_SIZE_LEN_PLUS = 241;
+    private static final int ID_SIZE_W_MINUS = 242;
+    private static final int ID_SIZE_W_PLUS = 243;
     private static final int ID_DISMOUNT = 230;
     private static final int ID_CLOSE = 231;
 
@@ -124,8 +128,15 @@ public class GuiTrainTerminal extends GuiScreen {
         buttonList.add(new GuiButton(ID_LOOP, rightX + 94, rowY + MUSIC_ROWS * 17 + 2, 38, 16, ""));
         buttonList.add(new GuiButton(ID_REASIM, rightX + 134, rowY + MUSIC_ROWS * 17 + 2, 40, 16, ""));
 
+        // ---- 车厢尺寸（按列车单独调）
+        int sizeY = guiTop + 156;
+        buttonList.add(new GuiButton(ID_SIZE_LEN_MINUS, rightX + 140, sizeY, 18, 16, "-"));
+        buttonList.add(new GuiButton(ID_SIZE_LEN_PLUS, rightX + 160, sizeY, 18, 16, "+"));
+        buttonList.add(new GuiButton(ID_SIZE_W_MINUS, rightX + 140, sizeY + 18, 18, 16, "-"));
+        buttonList.add(new GuiButton(ID_SIZE_W_PLUS, rightX + 160, sizeY + 18, 18, 16, "+"));
+
         // ---- 网易云输入框 + 播放
-        int fieldY = guiTop + H - 44;
+        int fieldY = guiTop + 196;
         String previous = this.neteaseField == null ? "" : this.neteaseField.getText();
         this.neteaseField = new GuiTextField(1, this.fontRenderer, rightX, fieldY, 138, 16);
         this.neteaseField.setMaxStringLength(64);
@@ -228,7 +239,7 @@ public class GuiTrainTerminal extends GuiScreen {
         drawDefaultBackground();
         drawRect(guiLeft, guiTop, guiLeft + W, guiTop + H, 0xE0101010);
         drawRect(guiLeft, guiTop, guiLeft + W, guiTop + 20, 0xFF2A3550);
-        drawRect(guiLeft + 160, guiTop + 22, guiLeft + 161, guiTop + H - 46, 0xFF404A60);
+        drawRect(guiLeft + 160, guiTop + 22, guiLeft + 161, guiTop + 252, 0xFF404A60);
         drawRect(guiLeft + 4, guiTop + H - 26, guiLeft + W - 4, guiTop + H - 4, 0x602A3550);
 
         fontRenderer.drawStringWithShadow(I18n.format("gui.rsaudio.train.title"),
@@ -242,22 +253,22 @@ public class GuiTrainTerminal extends GuiScreen {
                     guiLeft + 10, guiTop + 34, 0xFFFF8080);
         } else if (stations.length > MAX_STATIONS) {
             fontRenderer.drawString(I18n.format("gui.rsaudio.train.more_stations",
-                    stations.length - MAX_STATIONS), guiLeft + 8, guiTop + H - 62, 0xFFFFC060);
+                    stations.length - MAX_STATIONS), guiLeft + 8, guiTop + 206, 0xFFFFC060);
         }
         if (requested >= 0 && requested < stations.length) {
             fontRenderer.drawString(I18n.format("gui.rsaudio.train.requested",
-                    stations[requested]), guiLeft + 8, guiTop + H - 50, 0xFF60FF60);
+                    stations[requested]), guiLeft + 8, guiTop + 206, 0xFF60FF60);
         } else {
             fontRenderer.drawString(I18n.format("gui.rsaudio.train.request_none"),
-                    guiLeft + 8, guiTop + H - 50, 0xFF909090);
+                    guiLeft + 8, guiTop + 206, 0xFF909090);
         }
         fontRenderer.drawString(I18n.format("gui.rsaudio.train.pax", passengers, capacity)
                         + " · " + I18n.format(EntityTrainPhase.key(phase)),
-                guiLeft + 8, guiTop + H - 38, 0xFFB0B0B0);
+                guiLeft + 8, guiTop + 218, 0xFFB0B0B0);
         if (fail != 0) {
             fontRenderer.drawString(I18n.format("chat.rsaudio.train.fail_short",
                     I18n.format("train.fail." + com.rsaudio.train.TrainSpec.failName(fail))),
-                    guiLeft + 8, guiTop + H - 74, 0xFFFF6060);
+                    guiLeft + 8, guiTop + 230, 0xFFFF6060);
         }
 
         // ---- 右：音乐
@@ -269,10 +280,17 @@ public class GuiTrainTerminal extends GuiScreen {
                         ? I18n.format("gui.rsaudio.train.netease_prefix") + NeteaseMusic.displayNameOf(currentMusic)
                         : currentMusic);
         fontRenderer.drawString(I18n.format("gui.rsaudio.train.music_now", now),
-                guiLeft + 166, guiTop + H - 70, 0xFFB0D0FF);
+                guiLeft + 166, guiTop + 232, 0xFFB0D0FF);
         fontRenderer.drawString(I18n.format("gui.rsaudio.train.netease_hint"),
-                guiLeft + 166, guiTop + H - 58, 0xFF909090);
-        fontRenderer.drawString(status, guiLeft + 166, guiTop + H - 32, statusColor);
+                guiLeft + 166, guiTop + 216, 0xFF909090);
+        fontRenderer.drawString(status, guiLeft + 166, guiTop + 244, statusColor);
+
+        // ---- 车厢尺寸读数（按钮在 initGui 里）
+        float[] d = dims();
+        fontRenderer.drawString(I18n.format("gui.rsaudio.train.car_len",
+                String.format(Locale.ROOT, "%.1f", d[0])), guiLeft + 166, guiTop + 160, 0xFFE0E0E0);
+        fontRenderer.drawString(I18n.format("gui.rsaudio.train.car_w",
+                String.format(Locale.ROOT, "%.1f", d[1])), guiLeft + 166, guiTop + 178, 0xFFE0E0E0);
 
         // 音乐列表的页码
         fontRenderer.drawString((musicPage + 1) + "/" + pageCount(),
@@ -348,6 +366,18 @@ public class GuiTrainTerminal extends GuiScreen {
                             0, currentMusic, loop, reasim));
                 }
                 break;
+            case ID_SIZE_LEN_MINUS:
+                sendSize(0, (float) -com.rsaudio.train.TrainSpec.CAR_SIZE_STEP);
+                break;
+            case ID_SIZE_LEN_PLUS:
+                sendSize(0, (float) com.rsaudio.train.TrainSpec.CAR_SIZE_STEP);
+                break;
+            case ID_SIZE_W_MINUS:
+                sendSize(1, (float) -com.rsaudio.train.TrainSpec.CAR_SIZE_STEP);
+                break;
+            case ID_SIZE_W_PLUS:
+                sendSize(1, (float) com.rsaudio.train.TrainSpec.CAR_SIZE_STEP);
+                break;
             case ID_NETEASE_PLAY:
                 startNetease();
                 break;
@@ -416,6 +446,19 @@ public class GuiTrainTerminal extends GuiScreen {
         }, "rsaudio-train-netease");
         thread.setDaemon(true);
         thread.start();
+    }
+
+    private void sendSize(int which, float delta) {
+        send(new PacketTrainAction(entityId, PacketTrainAction.ACT_SIZE, which, delta));
+    }
+
+    private float[] dims() {
+        float[] d = ClientTrainState.dims(entityId);
+        if (d != null && d.length >= 2) {
+            return d;
+        }
+        return new float[] { (float) com.rsaudio.train.TrainSpec.CAR_LEN,
+                (float) com.rsaudio.train.TrainSpec.CAR_W };
     }
 
     private void send(PacketTrainAction packet) {

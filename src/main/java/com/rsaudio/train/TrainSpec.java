@@ -168,6 +168,30 @@ public final class TrainSpec {
     public static final double CAR_LEN = 4.60D;
     /** 车厢外宽（格，垂直于轨道） */
     public static final double CAR_W = 2.60D;
+
+    // ---------------------------------------------------- 可调车厢尺寸（终端界面）
+    /**
+     * 车厢尺寸可以在控制终端里按列车单独调。
+     * <p>
+     * ★ 只给范围，不给"几种预设"：玩家想拉一节 7 格长的观景车就该能拉。
+     * 上下限是从"还能贴着轨道跑"倒推的 —— 太窄装不下座位，太长过 90° 弯会切进月台。
+     */
+    public static final double CAR_LEN_MIN = 3.0D;
+    public static final double CAR_LEN_MAX = 8.0D;
+    public static final double CAR_W_MIN = 1.6D;
+    public static final double CAR_W_MAX = 4.0D;
+    /** 每次按 +/- 调整的步长（格） */
+    public static final double CAR_SIZE_STEP = 0.4D;
+
+    /**
+     * 编组节距：一节车厢占几格轨道。
+     * <p>
+     * ★ 必须跟着车长走：车厢变长而节距不变，两节车会直接插在一起。
+     * 留 0.4 格间隙，四舍五入到格（轨道是整格的）。
+     */
+    public static int cellPitch(double carLen) {
+        return Math.max(3, (int) Math.ceil(carLen + 0.4D));
+    }
     /** 车厢净高（车底到车顶，不含弧顶）（格） */
     public static final double CAR_H = 3.00D;
     /**

@@ -56,6 +56,8 @@ public class BlockConsole extends BlockContainer {
         setDefaultState(this.blockState.getBaseState().withProperty(UP, Boolean.TRUE));
         setHardness(2.5F);
         setResistance(12.0F);
+        // ★ 不设创造栏 = 物品在创造模式背包里根本不出现（注册了但没地方放）
+        setCreativeTab(net.minecraft.creativetab.CreativeTabs.REDSTONE);
     }
 
     @Override

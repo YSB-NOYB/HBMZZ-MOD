@@ -48,6 +48,7 @@ public class BlockPanelTorch extends BlockContainer {
         setDefaultState(this.blockState.getBaseState().withProperty(POWER, Integer.valueOf(0)));
         setHardness(1.0F);
         setLightLevel(0.25F);
+        setCreativeTab(net.minecraft.creativetab.CreativeTabs.REDSTONE);
     }
 
     @Override

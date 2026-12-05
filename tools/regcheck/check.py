@@ -1069,6 +1069,40 @@ def main():
     check(not wide_meta, "every block's meta must fit in 0..15",
           "meta uses a bit above 15: " + "; ".join(wide_meta[:6]))
 
+    # 61e. Every block that has an item form must sit in a creative tab.
+    #
+    # A block without setCreativeTab() is registered and craftable but never
+    # appears in the creative inventory - it looks like "the item is missing"
+    # and there is nothing in the log to explain it. Two console blocks shipped
+    # like that once.
+    #
+    # Only blocks with an ItemBlock are checked: structural parts (monitor part,
+    # gate part, curtain panel, ...) are not items and are not supposed to show.
+    content_src = read(os.path.join(ROOT, "src/main/java/com/hbmzz/ModContent.java"))
+    block_class = dict(re.findall(r"Block (\w+) = new ([\w.]+)\(", content_src))
+    with_item = set()
+    for m in re.finditer(r"new \w*ItemBlock\w*\(\s*BLOCK_(\w+)", content_src):
+        with_item.add("BLOCK_" + m.group(1))
+    tabless = []
+    for field in sorted(with_item):
+        cls = block_class.get(field)
+        if not cls:
+            continue
+        simple = cls.split(".")[-1]
+        path = None
+        for dirpath, _dirs, names in os.walk(os.path.join(ROOT, "src/main/java")):
+            if simple + ".java" in names:
+                path = os.path.join(dirpath, simple + ".java")
+                break
+        if path is None:
+            continue
+        body = read(path)
+        if "setCreativeTab" in body or "getCreativeTab" in body:
+            continue
+        tabless.append(os.path.relpath(path, ROOT))
+    check(not tabless, "every block with an item sits in a creative tab",
+          "no setCreativeTab: " + "; ".join(tabless[:6]))
+
     # 62. The three client model tables must stay aligned with the item registry.
     #
     # ClientProxy keeps item models, items and metadata in three parallel lists.

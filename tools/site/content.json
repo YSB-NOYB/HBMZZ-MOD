@@ -1,11 +1,11 @@
 {
   "_comment": "官网手工维护的内容。自动数据（版本号、代码规模、文件数）不写在这里，由 sync_site.py 从 build.gradle 与源码扫描后合并生成 docs/assets/data.js。siteVersion 覆盖站点顶部显示的版本号：留空则跟随最新 git tag，设置后一律以它为准（不影响 build.gradle / jar 命名）。",
-  "siteVersion": "5.0.0",
+  "siteVersion": "6.0.0",
   "site": {
     "name": "HBMZZ",
-    "fullName": "HBMZZ — DFC 监控屏 / 机器控制面板 / 制式枪械",
+    "fullName": "HBMZZ — DFC 监控屏 / 自定义控制台 / 机器控制面板 / 制式枪械",
     "tagline": "给 HBM 的核科技装一块真的显示器",
-    "description": "面向 HBM 的核科技社区版（NTM:CE）及 Leafia 诅咒版附属的 Minecraft 1.12.2 Forge 模组：DFC 实时监控屏、可自由编排的机器控制面板、移植自诅咒版的节点图控制台，外加制式枪械与线圈/喷气背包。",
+    "description": "面向 HBM 的核科技社区版（NTM:CE）及 Leafia 诅咒版附属的 Minecraft 1.12.2 Forge 模组：DFC 实时监控屏、可自由编排的机器控制面板、可自定义配色与控件的自定义控制台、移植自诅咒版的节点图控制台，外加制式枪械与线圈/喷气背包。",
     "repo": "https://github.com/ysb-discowave/HBMZZ-MOD",
     "site": "https://ysb-discowave.github.io/HBMZZ-MOD/",
     "license": "GPL-3.0-only",
@@ -142,6 +142,18 @@
         "完整配方"
       ],
       "href": "guide.html#extras"
+    },
+    {
+      "num": "07",
+      "title": "自定义控制台",
+      "summary": "一块能自己长成操作台的斜面板：配色可调（默认棕白 + 金属边框 + 警示色），仪表 / 开关 / 推杆 / 滑块四种控件各自绑定一条红石通道，布局能拖着摆，面板能平放也能斜着立起来。",
+      "points": [
+        "四种控件 · 各自映射红石通道",
+        "面板火把：把通道变成真正的红石信号",
+        "拖拽摆位 · 尺寸可调 · 倾斜 / 平放",
+        "标准化 API：别的 Mod 可注册控件、读写状态、听事件"
+      ],
+      "href": "guide.html#custom-console"
     }
   ],
   "quickstart": [
@@ -273,6 +285,22 @@
     }
   ],
   "timeline": [
+    {
+      "version": "6.0.0",
+      "title": "自定义控制台：能自己长成操作台的斜面板，控件、配色、工作流都是你的",
+      "items": [
+        "<strong>面板本体（照 CCP 的几何）：</strong>一个柜体 + 柜体顶面（或底面）上的一块斜板。四边裁剪 a/b/c/d 决定板子占多大、偏在哪，高端高度与倾角决定它平放还是斜着立起来，朝向写死成「人看得顺」——操作者站在南侧，低沿在近人这侧，布局的左右不会镜像。",
+        "<strong>编辑器两屏（照 CCP 的操作习惯）：</strong>布局屏拖动摆位、增删元件、改面板尺寸、平放 / 斜± / 翻转 / 四边挪动 / 高端高度±；属性屏给单个控件改通道、取反、量程、模式（保持 / 脉冲 / 边沿）、互锁、仪表样式与标签。",
+        "<strong>四种控件各绑一条红石通道：</strong>模拟仪表（指针式与数字式，读通道）、拨动开关、推杆、滑块（写通道）。一条通道上可以有多个输出元件，合并规则取最大值——确定、无包到达顺序依赖、可离线测。",
+        "<strong>控件工作流：</strong>每个元件自带取反、量程缩放（0–15 映射到 0–max）、模式（保持 / 脉冲 20 刻后自动回零 / 边沿）、互锁（指定通道为 1 时该控件才生效）。",
+        "<strong>面板火把（新方块）：</strong>潜行右键切换它跟着哪条通道，通道值多少就发多强的红石信号；面板每 tick 刷新 8 格内火把的状态，红石查询只读状态、零开销。",
+        "<strong>配色系统：</strong>默认棕白（深棕底板 + 米白面板 + 金属边框 + 警示黄点缀），另有夜间 / 警戒两套预设，八项颜色都能单独改，界面与世界里的面板读同一份配色。",
+        "<strong>控件改成真 3D 模型（照 CCP）：</strong>OBJ + 贴图、按部件分开渲染——base 底座 / needle|lever|rod|knob 可动件按值变换 / lamp_on|lamp_off 灯。灯效用「颜色乘 + 光图」点亮；操作音效默认用原版事件名，社区换资源包就能换手感。",
+        "<strong>社区自制控件包 / 音效包：</strong><code>config/rsaudio/console/packs/&lt;包名&gt;/pack.json</code> 里写每个控件用哪个模型、哪张贴图、哪个音效；同名控件后加载的覆盖先加载的，优先级「控件包 &gt; 资源包 &gt; 内置默认」，模型加载失败退回几何绘制不会缺件。",
+        "<strong>标准化 API：</strong><code>ConsoleApi</code> 提供注册控件类型 / 注册画法 / 读写通道 / 监听值变化 / 取面板状态，写入统一走一条路，仪表刷新、红石输出、事件通知不会各走各的。",
+        "<strong>验证：</strong>JDK 8 / Gradle 4.10.3 全量 <code>gradle build</code> BUILD SUCCESSFUL，regcheck 152/152，离线测试全绿；三处版本戳统一 6.0.0，产物 <code>hbmzz-6.0.0.jar</code>。"
+      ]
+    },
     {
       "version": "5.0.0",
       "title": "AI 直接接管 DFC + AI 终端 + 核弹档位制：机器异常有人判、有嘴喊、有手拦",
@@ -701,6 +729,10 @@
     }
   ],
   "roadmap": [
+    {
+      "state": "doing",
+      "text": "自定义控制台的社区控件包 / 音效包：pack.json 已能改模型、贴图与音效，接下来补包内预览与一键下载"
+    },
     {
       "state": "doing",
       "text": "官网与文档随版本自动同步（本页数据来自仓库扫描）"

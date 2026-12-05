@@ -94,8 +94,28 @@
 
         <div class="tl-item">
           <div class="tl-head">
-            <span class="tl-ver">v5.0.0</span>
+            <span class="tl-ver">v6.0.0</span>
             <span class="tag tag--amber">最新</span>
+          </div>
+          <h3>自定义控制台：能自己长成操作台的斜面板，控件、配色、工作流都是你的</h3>
+          <ul>
+            <li><strong>面板本体（照 CCP 的几何）：</strong>一个柜体 + 柜体顶面（或底面）上的一块斜板。四边裁剪 a/b/c/d 决定板子占多大、偏在哪，高端高度与倾角决定它平放还是斜着立起来，朝向写死成「人看得顺」——操作者站在南侧，低沿在近人这侧，布局的左右不会镜像。</li>
+            <li><strong>编辑器两屏（照 CCP 的操作习惯）：</strong>布局屏拖动摆位、增删元件、改面板尺寸、平放 / 斜± / 翻转 / 四边挪动 / 高端高度±；属性屏给单个控件改通道、取反、量程、模式（保持 / 脉冲 / 边沿）、互锁、仪表样式与标签。</li>
+            <li><strong>四种控件各绑一条红石通道：</strong>模拟仪表（指针式与数字式，读通道）、拨动开关、推杆、滑块（写通道）。一条通道上可以有多个输出元件，合并规则取最大值——确定、无包到达顺序依赖、可离线测。</li>
+            <li><strong>控件工作流：</strong>每个元件自带取反、量程缩放（0–15 映射到 0–max）、模式（保持 / 脉冲 20 刻后自动回零 / 边沿）、互锁（指定通道为 1 时该控件才生效）。</li>
+            <li><strong>面板火把（新方块）：</strong>潜行右键切换它跟着哪条通道，通道值多少就发多强的红石信号；面板每 tick 刷新 8 格内火把的状态，红石查询只读状态、零开销。</li>
+            <li><strong>配色系统：</strong>默认棕白（深棕底板 + 米白面板 + 金属边框 + 警示黄点缀），另有夜间 / 警戒两套预设，八项颜色都能单独改，界面与世界里的面板读同一份配色。</li>
+            <li><strong>控件改成真 3D 模型（照 CCP）：</strong>OBJ + 贴图、按部件分开渲染——base 底座 / needle|lever|rod|knob 可动件按值变换 / lamp_on|lamp_off 灯。灯效用「颜色乘 + 光图」点亮；操作音效默认用原版事件名，社区换资源包就能换手感。</li>
+            <li><strong>社区自制控件包 / 音效包：</strong><code>config/rsaudio/console/packs/&lt;包名&gt;/pack.json</code> 里写每个控件用哪个模型、哪张贴图、哪个音效；同名控件后加载的覆盖先加载的，优先级「控件包 &gt; 资源包 &gt; 内置默认」，模型加载失败退回几何绘制不会缺件。</li>
+            <li><strong>标准化 API：</strong><code>ConsoleApi</code> 提供注册控件类型 / 注册画法 / 读写通道 / 监听值变化 / 取面板状态，写入统一走一条路，仪表刷新、红石输出、事件通知不会各走各的。</li>
+            <li><strong>验证：</strong>JDK 8 / Gradle 4.10.3 全量 <code>gradle build</code> BUILD SUCCESSFUL，regcheck 152/152，离线测试全绿；三处版本戳统一 6.0.0，产物 <code>hbmzz-6.0.0.jar</code>。</li>
+          </ul>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-head">
+            <span class="tl-ver">v5.0.0</span>
+            <span class="tag">AI</span>
           </div>
           <h3>AI 直接接管 DFC + AI 终端 + 核弹档位制：机器异常有人判、有嘴喊、有手拦</h3>
           <ul>
@@ -769,7 +789,7 @@
 </footer>
 
 
-<script src="assets/data.js?v=e351556e72"></script>
+<script src="assets/data.js?v=af4d02f0e2"></script>
 <script src="assets/site.js?v=792c6c8990"></script>
 
   <script src="assets/reveal.js?v=2"></script>

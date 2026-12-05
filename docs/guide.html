@@ -646,6 +646,52 @@
   </section>
 
   <!-- ================= 07 枪械 / 线圈 / 喷气背包 ================= -->
+  <section class="section" id="custom-console">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">// 自定义控制台</div>
+        <h2>一块自己长成操作台的斜面板</h2>
+        <p>这是 6.0.0 新增的一套控制体系，与上面那套「节点图控制台」并列：它不谈节点、不谈变量，只谈<strong>控件、通道和红石</strong>——面板里摆什么控件、控件绑哪条通道、通道的值怎么变成红石信号，全是你定的。</p>
+      </div>
+
+      <div class="panel panel--flat" style="margin-bottom:18px">
+        <h3 style="margin-bottom:8px">面板本体</h3>
+        <p style="color:var(--text-dim);font-size:14px;margin:0">
+          放下<strong>自定义控制台</strong>方块，柜体顶面（或底面，朝下就是吊装）上会长出一块斜板。编辑界面里可以改四边的裁剪（板子占多大、偏在哪）、高端高度、倾角——倾角 0° 是平放的台面，30° 就是斜着的操作台。<strong>朝向按「人看得顺」定死</strong>：操作者站在南侧，低沿在近人这一侧，面板不会左右镜像。
+        </p>
+      </div>
+
+      <div class="grid g2" style="align-items:start">
+        <div class="card">
+          <h3>四种控件，各绑一条红石通道</h3>
+          <p style="margin:0 0 8px;font-size:14px"><b>模拟仪表</b>（指针式 / 数字式，读通道）、<b>拨动开关</b>、<b>推杆</b>、<b>滑块</b>（写通道）。面板有 16 条通道，对应红石强度 0–15；一条通道上可以挂多个输出元件，合并规则取最大值——确定、不受网络包到达顺序影响。</p>
+          <p style="margin:0;font-size:14px;color:var(--text-dim)"><b>面板火把</b>是真正发信号的那一块：放在面板 8 格内，潜行右键切换它跟着哪条通道，通道值多少就发多强的红石信号。</p>
+        </div>
+
+        <div class="card">
+          <h3>控件工作流</h3>
+          <p style="margin:0;font-size:14px">每个控件自带一条流水线：<b>互锁</b>（指定通道为 1 时才生效）→ <b>模式</b>（保持 / 脉冲 20 刻后自动回零 / 边沿只在变化那一刻输出）→ <b>取反</b> → <b>量程</b>（0–15 映射到 0–max）。通道里存的永远是红石强度，别的 Mod 读到的能直接当红石用。</p>
+        </div>
+      </div>
+
+      <div class="panel panel--quiet" style="margin-top:18px">
+        <h4>编辑器、社区与 API</h4>
+        <div class="table-wrap" style="margin-top:10px">
+          <table>
+            <thead><tr><th>要做什么</th><th>怎么做</th></tr></thead>
+            <tbody>
+              <tr><td>摆控件</td><td>潜行右键面板进编辑界面，拖动摆位（按格吸附）；属性屏里改通道、取反、量程、模式、互锁与标签</td></tr>
+              <tr><td>改配色</td><td>默认棕白 + 夜间 / 警戒两套预设，八项颜色都能单独改；界面与世界里的面板读同一份配色</td></tr>
+              <tr><td>换控件外观</td><td>3D 模型是 OBJ + 贴图（按 base / 可动件 / 灯 分部件），出资源包换掉即可</td></tr>
+              <tr><td>做自己的控件包</td><td><code>config/rsaudio/console/packs/&lt;包名&gt;/pack.json</code> 里写每个控件用哪个模型、哪张贴图、哪个音效；同名控件后加载的覆盖先加载的</td></tr>
+              <tr><td>让别的 Mod 联动</td><td><code>ConsoleApi</code>：注册控件类型 / 注册画法 / 读写通道 / 监听值变化 / 取面板状态</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="section" id="extras">
     <div class="wrap">
       <div class="section-head">
@@ -1272,7 +1318,7 @@
 </footer>
 
 
-<script src="assets/data.js?v=e351556e72"></script>
+<script src="assets/data.js?v=af4d02f0e2"></script>
 <script src="assets/site.js?v=792c6c8990"></script>
 
   <script src="assets/reveal.js?v=2"></script>

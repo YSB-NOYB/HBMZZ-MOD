@@ -2,11 +2,12 @@
  * 改内容去 tools/site/content.json；改版本号去 build.gradle。
  */
 window.HBMZZ_DATA = {
+  "siteVersion": "6.0.0",
   "site": {
     "name": "HBMZZ",
-    "fullName": "HBMZZ — DFC 监控屏 / 机器控制面板 / 制式枪械",
+    "fullName": "HBMZZ — DFC 监控屏 / 自定义控制台 / 机器控制面板 / 制式枪械",
     "tagline": "给 HBM 的核科技装一块真的显示器",
-    "description": "面向 HBM 的核科技社区版（NTM:CE）及 Leafia 诅咒版附属的 Minecraft 1.12.2 Forge 模组：DFC 实时监控屏、可自由编排的机器控制面板、移植自诅咒版的节点图控制台，外加制式枪械与线圈/喷气背包。",
+    "description": "面向 HBM 的核科技社区版（NTM:CE）及 Leafia 诅咒版附属的 Minecraft 1.12.2 Forge 模组：DFC 实时监控屏、可自由编排的机器控制面板、可自定义配色与控件的自定义控制台、移植自诅咒版的节点图控制台，外加制式枪械与线圈/喷气背包。",
     "repo": "https://github.com/ysb-discowave/HBMZZ-MOD",
     "site": "https://ysb-discowave.github.io/HBMZZ-MOD/",
     "license": "GPL-3.0-only",
@@ -57,6 +58,10 @@ window.HBMZZ_DATA = {
     {
       "label": "原声",
       "href": "ost.html"
+    },
+    {
+      "label": "工具",
+      "href": "tools.html"
     },
     {
       "label": "致谢",
@@ -139,6 +144,18 @@ window.HBMZZ_DATA = {
         "完整配方"
       ],
       "href": "guide.html#extras"
+    },
+    {
+      "num": "07",
+      "title": "自定义控制台",
+      "summary": "一块能自己长成操作台的斜面板：配色可调（默认棕白 + 金属边框 + 警示色），仪表 / 开关 / 推杆 / 滑块四种控件各自绑定一条红石通道，布局能拖着摆，面板能平放也能斜着立起来。",
+      "points": [
+        "四种控件 · 各自映射红石通道",
+        "面板火把：把通道变成真正的红石信号",
+        "拖拽摆位 · 尺寸可调 · 倾斜 / 平放",
+        "标准化 API：别的 Mod 可注册控件、读写状态、听事件"
+      ],
+      "href": "guide.html#custom-console"
     }
   ],
   "quickstart": [
@@ -210,6 +227,19 @@ window.HBMZZ_DATA = {
       ]
     },
     {
+      "title": "工具",
+      "links": [
+        {
+          "label": "reasim 工作台",
+          "href": "tools.html"
+        },
+        {
+          "label": "使用说明",
+          "href": "tools.html#faq"
+        }
+      ]
+    },
+    {
       "title": "项目",
       "links": [
         {
@@ -258,28 +288,114 @@ window.HBMZZ_DATA = {
   ],
   "timeline": [
     {
-      "version": "3.6.1",
-      "title": "渲染换成本项目自己的实现，外观一处未改",
+      "version": "6.0.0",
+      "title": "自定义控制台：能自己长成操作台的斜面板，控件、配色、工作流都是你的",
       "items": [
-        "ConsoleModel 重写：部件表 + 一次性变换 + 角点索引表发射六面，替换原先逐盒带 lambda 的写法。0.075 半厚 / 0.10 边框 / 0.012 缝等尺寸是设计事实，沿用不动。",
-        "TerminalCanvas 的画布上传管线重写：ARGB 整型按 GL_BGRA 直传（不再逐像素写四个字节）、尺寸不变走 glTexSubImage2D、边缘改 CLAMP；每帧少约 140 万次字节写入。",
-        "新增 PanelPainter，两个渲染器共用的绘制状态机（消隐、混合、纹理单元复位、图集归还），替掉原先各写一份的渲染段。",
-        "为什么敢改渲染：本机没有 Minecraft，所以新增 tools/rigcheck —— 6 种面板尺寸 × 5 个倾角 × 通电/吊装共 121 组参数的全部顶点导出比对，新旧逐位一致；指纹入库，谁改了几何会当场红。",
-        "授权链：节枝的那份书面授权继续保留，但覆盖范围缩小到方块/方块实体的格子结构与倾角锚点数学；逐文件状态见 NOTICE 的「重写记录」。",
-        "未验证：只有编译、几何指纹与离线检查；TESR 的绘制顺序、坠落动画、画布上传都没进游戏看过。"
+        "<strong>面板本体（照 CCP 的几何）：</strong>一个柜体 + 柜体顶面（或底面）上的一块斜板。四边裁剪 a/b/c/d 决定板子占多大、偏在哪，高端高度与倾角决定它平放还是斜着立起来，朝向写死成「人看得顺」——操作者站在南侧，低沿在近人这侧，布局的左右不会镜像。",
+        "<strong>编辑器两屏（照 CCP 的操作习惯）：</strong>布局屏拖动摆位、增删元件、改面板尺寸、平放 / 斜± / 翻转 / 四边挪动 / 高端高度±；属性屏给单个控件改通道、取反、量程、模式（保持 / 脉冲 / 边沿）、互锁、仪表样式与标签。",
+        "<strong>四种控件各绑一条红石通道：</strong>模拟仪表（指针式与数字式，读通道）、拨动开关、推杆、滑块（写通道）。一条通道上可以有多个输出元件，合并规则取最大值——确定、无包到达顺序依赖、可离线测。",
+        "<strong>控件工作流：</strong>每个元件自带取反、量程缩放（0–15 映射到 0–max）、模式（保持 / 脉冲 20 刻后自动回零 / 边沿）、互锁（指定通道为 1 时该控件才生效）。",
+        "<strong>面板火把（新方块）：</strong>潜行右键切换它跟着哪条通道，通道值多少就发多强的红石信号；面板每 tick 刷新 8 格内火把的状态，红石查询只读状态、零开销。",
+        "<strong>配色系统：</strong>默认棕白（深棕底板 + 米白面板 + 金属边框 + 警示黄点缀），另有夜间 / 警戒两套预设，八项颜色都能单独改，界面与世界里的面板读同一份配色。",
+        "<strong>控件改成真 3D 模型（照 CCP）：</strong>OBJ + 贴图、按部件分开渲染——base 底座 / needle|lever|rod|knob 可动件按值变换 / lamp_on|lamp_off 灯。灯效用「颜色乘 + 光图」点亮；操作音效默认用原版事件名，社区换资源包就能换手感。",
+        "<strong>社区自制控件包 / 音效包：</strong><code>config/rsaudio/console/packs/&lt;包名&gt;/pack.json</code> 里写每个控件用哪个模型、哪张贴图、哪个音效；同名控件后加载的覆盖先加载的，优先级「控件包 &gt; 资源包 &gt; 内置默认」，模型加载失败退回几何绘制不会缺件。",
+        "<strong>标准化 API：</strong><code>ConsoleApi</code> 提供注册控件类型 / 注册画法 / 读写通道 / 监听值变化 / 取面板状态，写入统一走一条路，仪表刷新、红石输出、事件通知不会各走各的。",
+        "<strong>验证：</strong>JDK 8 / Gradle 4.10.3 全量 <code>gradle build</code> BUILD SUCCESSFUL，regcheck 152/152，离线测试全绿；三处版本戳统一 6.0.0，产物 <code>hbmzz-6.0.0.jar</code>。"
+      ]
+    },
+    {
+      "version": "5.0.0",
+      "title": "AI 直接接管 DFC + AI 终端 + 核弹档位制：机器异常有人判、有嘴喊、有手拦",
+      "items": [
+        "<strong>AI 控制节点（新方块）：</strong><code>ai_control_node</code> 绑定机器后周期采样——DFC 核心走 AegisProbe 采温度/稳定/能量，通用方块实体走 NBT 数值——快照 POST 到可配置的 AI 接口。接口回一句「正常」就只把数据上监视屏；回「异常」就合成一次 TTS 语音流式下发全服，全图同时响，聊天栏同步告警。",
+        "<strong>AI 不只报警，还能上手：</strong>反射控制 NTM 的 DFC——稳定器/接收器/发射器与核心的启停都经 <code>DfcControl</code> 调到位；判定失控时的兜底 SCRAM 受 <code>autoScram</code> 门控，<strong>默认关</strong>。默认提示词是「只报告，等待指令」：AI 先把情况说清，动手要人点头。",
+        "<strong>AI 终端（新物品）：</strong>拿在手里右键开 GUI，打自然语言指令，服务端把机器上下文拼进提示词再问 AI，回复回显在终端里。个人提示词按玩家存，不用全员吃同一套话术。网络消息 ID 35/36。",
+        "<strong>提示词三层：</strong>预设（内置默认）/ 全局自定义（服务器级）/ 个人覆盖（按玩家），一层盖一层；改完下一句立即生效，不用重启。",
+        "<strong>核弹威力/引信档位制：</strong>威力 6 档（试验/战术/战略/重型/破芯/毁档），引信 6 档（5 秒~300 秒，默认 30）。斧子右键切威力、空手蹲右键切引信，倒计时中锁定。毁档（DELTA）爆炸力 120，并把上一版「大弹坑」改成真的——",
+        "<strong>毁档 = 湮灭波：</strong>服务端逐 tick 从爆点向外清除半径 512 内所有已加载区块的方块与实体，只留基岩/屏障，连地形一起抹掉；每 tick 限量不卡服，未加载区块不强制载入。按维度一实例，换存档不留波。",
+        "<strong>reasim 工作台上了官网：</strong>音频工作台（docs/tools.html）与本版混响声场同规格——8 条互不可通约梳线 + 5 级全通，衰减/音调/预延迟可调，网页侧独立开关，游戏内 TTS 音色不变。",
+        "<strong>验证：</strong>编译 JDK 8 / Gradle 4.10.3 全量 <code>gradle build</code> BUILD SUCCESSFUL，regcheck 150/150。三处版本戳（<code>build.gradle</code> / <code>mcmod.info</code> / <code>HBMZZ.VERSION</code>）统一 5.0.0，产物 <code>hbmzz-5.0.0.jar</code>。"
+      ]
+    },
+    {
+      "version": "4.1.0",
+      "title": "贴墙的神盾屏，和一根两下就连好的线",
+      "items": [
+        "<strong>贴墙壁挂屏：</strong>神盾终端不再是一块悬空的光板——背后补上深色金属外壳（背板 + 上下左右四壁，随屏幕尺寸变化、有真实厚度），一根支架把它锚在墙上；发光屏、霓虹边框、状态辉光都按当前宽高绘制，倾斜时整块屏连同外壳一起转。",
+        "<strong>可调倾斜角 / 宽 / 高：</strong>设置窗口「墙面安装」分区三行 −/+ 按钮——倾斜角 −45°~+45° 每次 5°、宽/高 0.5~2.0 格每次 0.08 格；<code>Z</code>/<code>X</code> 调倾斜、<code>[</code>/<code>]</code> 调宽、<code>-</code>/<code>=</code> 调高。服务端校验后写入存档，重启不丢；老存档没这些参数时保持原外观。",
+        "<strong>神盾连接工具（新物品）：</strong>铁锭 + 红石 + 比较器合成。右键 DFC 核心记下坐标，再右键神盾终端完成绑定；潜行右键终端清除绑定回到 16 格自动扫描；工具是空的时候右键终端直接开设置窗口，顺手当遥控器。绑定写在终端自己的存档里，工具丢了不影响。",
+        "<strong>验证：</strong>JDK 8 全量编译 BUILD SUCCESSFUL，regcheck 150/150；产物 <code>hbmzz-4.1.0.jar</code> 已部署游戏 <code>mods</code>（MD5 <code>5c5269af…</code>）。"
+      ]
+    },
+    {
+      "version": "4.0.0",
+      "title": "多区块 DFC 反应堆 + Aegis 遥测终端：五个方块拼一台堆，监控屏从零重写",
+      "items": [
+        "<strong>一台堆不再是一块方块：</strong>新增 <code>reactor_core</code>（堆芯，权威格）加四类部件——<code>reactor_emitter</code>（燃料，越多额定功率与废热越大）、<code>reactor_absorber</code>（冷却，越多冷却回路越满）、<code>reactor_stabiliser</code>（稳定器，越多温度负反馈越强）、<code>reactor_control_rod</code>（控制棒，深度 = 它收到的红石强度）。堆芯每 tick 扫一圈 26 邻居，把「每种部件有几块、每根棒插多深」折进规格与输入——物理判定本身一个字没改，全部落在既有的 <code>ReactorMachine</code> / <code>ReactorRules</code> 上。",
+        "<strong>温度系数就是稳定器：</strong>堆温越高、链式反应越该自己顶回去，那条 <code>1 − heat × feedback</code> 的负反馈（多普勒式）一直活在 <code>ReactorRules.targetFlux</code> 里。现在 <code>ReactorCoreMath</code> 把稳定器数量乘进 <code>feedback</code>（每块 +25%）——堆芯周围多摆两块稳定器，热失控前那根自动踩下去的刹车就重一截。燃料与冷却同理：<code>heatPerFlux ×(1+0.25e)</code>、<code>ratedOutput ×(1+0.5e)</code>、<code>coolPerFlow ×(1+0.4a)</code>，全部钳在 0..16 块有效上限内，三百块稳定器也造不出无穷规格。",
+        "<strong>控制棒：不摆就是全开，这是有意的。</strong>每根棒的红石强度就是插入深度（15 档），多根棒取平均再按根数做饱和衰减——十根全插满也不会比五根插满更「插」。一根都没有时堆芯全功率运行：控制棒是裸堆与急停之间唯一的东西，它的缺席应该被看见，不该藏在某个默认半插的假设后面。",
+        "<strong>冷却按八块算满：</strong>八块吸收体 = 冷却回路 100% 打开，再放没有意义；一块都没有，阀门就是关着的。堆芯 NBT 里只存 <code>ReactorState</code>（相位、通量、热量、功率）与面板写入的 <code>panelRod</code> 覆写值，其余一切——部件数、棒深、红石开停——都是当 tick 从世界重算的，读档不漂移。",
+        "<strong>机器控制面板直接能开堆：</strong>堆芯实现了 <code>IControllable</code>，进事件三条——<code>reactor_start</code>（升沿起堆，面板侧锁存）、<code>reactor_scram</code>（立即急停）、<code>reactor_set_rod</code>（level 0..100，覆写红石棒深）；出事件 <code>reactor_status</code> 带 flux / heat / power / phase；查询数据八项：phase / flux / heat / power / rod / coolant / rated / scramming。面板写 <code>reactor_set_rod</code> 优先于红石，拆掉面板信号红石接着接管，两条路不抢。",
+        "<strong>红石口位分面：</strong>背面红石上升沿 = 启动，右侧持续 2 tick = 急停，正面弱充能 = 功率档位 0..15（按额定功率折算），侧面一律 0——和门那批的规矩一样，输出只走一面，侧面通电就是「输出喂输入」的自锁。",
+        "<strong>紫黑免疫：</strong>五个新方块没有一个带新贴图——堆芯直接借 <code>control_panel</code> 的模型，四个部件是 <code>cube_all</code> 指到既有合法纹理。没重建资源包的整合包里，它们不可能以缺失模型的样子出现。",
+        "<strong>验证：</strong>regcheck <b>150/150</b>（ClientProxy 三张模型表 36/36/36 对齐，五个方块、五个物品、五个配方全在册）；<code>ReactorCoreMath</code> 留在纯函数包 <code>com.hbmzz.reactor</code> 里，<code>tools/reactorcheck</code> 可以不放任何方块就证明「稳定器买到了足够负反馈，控棒失效仍能急停」这条安全性质。",
+        "<strong>版本号说明：</strong>这是一整台新机器加四个可放置方块加一套控制面板接口，量级够主版本号——从 3.8.0 直接跳 <b>4.0.0</b>。<code>build.gradle</code> / <code>mcmod.info</code> / <code>HBMZZ.VERSION</code> 三处同步。",
+        "<strong>新增 Aegis 遥测终端（神盾）：</strong>DFC 监控屏<strong>从零重写</strong>，独立包 <code>com.hbmzz.aegis</code>，不复用旧代码。三页界面（概览 / 组件 / 诊断）、开机动画与 NO SIGNAL 断流态，右键切页、潜行右键重置绑定，独立配置 <code>hbmzz-aegis.cfg</code>，网络消息 ID 29/30/31。",
+        "<strong>首次真实编译通过：</strong><code>gradle build</code> 全量编译 BUILD SUCCESSFUL（JDK 8u512 + Gradle 4.10.3），Aegis 全部类编入 jar；同时修复 4.0.0 原有代码 4 处 1.12.2 不兼容 API。jar 已部署进游戏 mods。"
+      ]
+    },
+    {
+      "version": "3.8.0",
+      "title": "视频上墙：一面 32×32 的大屏，和屏正中的一台电视",
+      "items": [
+        "<strong>视频第一次能挂到墙上：</strong>一块屏就是一面墙，不是单单一个方块——控制器那格带方块实体，其余是同方块的填充格，画面只可能被画一次。四个朝向的方向、镜像、UV 一次算清，不会出现「北面正常、东西镜像、上下颠倒」。尺寸 <b>1~32 格</b>，从配置窗口调（蹲下右键控制器 / Shift + 右键大屏），变大补格、变小只收这面墙自己的格；拆一格整面消失、只掉一件，掉在被拆的那一格。",
+        "<strong>屏正中一台电视：</strong>对着大屏按右键，屏幕正中开一台电视——外壳、边框、屏幕内圈、底座、电源灯都在，世界压暗但不盖掉。屏幕比例跟着片子走：4:3 的片就是 4:3 的屏。按 <b>F</b> 收掉外壳铺满、再按一次回到这台电视（窗内右键同效）；全屏与否由这台电视自己记账，本来全屏玩游戏时按 F 只是收外壳，不会把游戏踢成 854×480。ESC 原样退出，回到看片前的桌面状态。",
+        "<strong>遥控器两步接上：</strong><code>hbmzz:video_remote</code>，16×16 手持机贴图，普通物品、不能放置。右键播放器对准 → 右键大屏（点任一格）就接上了，两者相距上限 64 格、人要够得着大屏。绑定落在服务端：大屏记住播放器、片名、音量，拆大屏自动解绑，不留指空的连接。接大屏只靠这一支遥控器，不用在墙上拉线。",
+        "<strong>mp4 丢进文件夹就能播：</strong>蹲下右键播放器 →「导入视频…」→ 选文件，后台拆帧 + 音轨 + 打包，带进度、可取消，转完直接进列表。容器白名单 <code>mp4 / mkv / mov / avi / webm / flv / wmv / ts / m4v / mpg / mpeg / 3gp</code>；帧率档位 6 / 8 / 10 / 12 / 15 / 24 / 30 / 48 / 60 / 90 / 120，导入与读取两端都以 120 为上限（帧数 = 时长 × 帧率，默认仍是 12fps）。包名支持中文，分隔符、空格、控制字符、结尾点号一律拒绝。",
+        "<strong>播放与拉杆：</strong>站立右键（接了屏且屏在本机已加载区）= 大屏展示，画面是屏自己的解码器给的，窗口里没有第二份播放实例；蹲下右键 = 菜单（片源、导入、打开文件夹、刷新列表、播放器设置）。红石只做开停：上升沿播、下降沿停，误触拉杆不会把谁切进全屏。接屏后播放器的普通右键什么都不开；没接屏时才是本机播放。片尾停在最后一帧，不自动循环。",
+        "<strong>顺手修掉的几处老毛病：</strong>4 分钟的片子转出来只剩 2:46——播放端帧数上限写死 20000，提到 <b>500000</b> 后旧包不用重转；音轨按 <code>frames / fps</code> 用 <code>-t</code> 截断、超时随时长放大，不再比画面长或干脆没有；画面跟不上时解码线程按播放头丢帧追上，只清过期帧；目录里的 mp4 不再被当坏文件静默忽略，刷新会点名「待导入 N 个」；长片转换不再卡半路（ffmpeg 输出由守护线程一路读走，失败提示带上它自己的最后一句话）。",
+        "<strong>墙上的画面不再发灰：</strong>同一部片在播放器窗口里正常、贴到大屏就发暗——原因是画面画在<b>世界渲染阶段</b>，那时光照贴图还挂在纹理单元上，而这块四边形没有自己的光照坐标，于是乘上了「上一个画过的东西的亮度」。现在绘制前后把光照钉在满亮 <b>240</b> 再还原。转码没有丢亮度：包内第 7201 帧与源 MP4 同时间参考帧逐像素比，平均亮度 30.96 对 30.87，meanRGB 差 &lt; 1。",
+        "<strong>验证：</strong>这一版在真实客户端逐项实测过——大屏四个朝向、32×32 铺格、电视窗观感与 F 的手感、遥控器两步连接、导入视频、进度条拖动、音量与音源仲裁，全部走通；离线 <code>gradlew build --offline</code> 出包，regcheck <b>150/150</b>、videocheck 30/30、rbmkcheck 50/50、termcheck 67/67、cecpcheck 8/8、linkercheck 21（1 跳过），<code>checkall --fast</code> 7/7。"
+      ]
+    },
+    {
+      "version": "3.7.1",
+      "title": "视频包终于能被找到了，片头片尾两条动画也配齐",
+      "items": [
+        "<strong>视频包终于能被找到了：</strong><code>VideoLibrary.init()</code> 之前根本没被主模组调用，<code>&lt;config&gt;/hbmzz/videos/</code> 不会创建、广播器清单也永远为空。现在 <code>preInit</code> 会自动建该目录并写出 <code>README.txt</code>，服务端与客户端都生效。",
+        "<strong>视频包怎么放：</strong>放到<b>每一台需要观看的客户端</b>的 <code>config/hbmzz/videos/</code>；服务端不需要放视频文件，但也要装同一个 jar，因为视频名白名单校验两端都会走。",
+        "<strong>片头动画工具：</strong>新增片头动画生成工具与分镜 / 验收文档，产出 <code>hbmzz-intro.zip</code>：24fps / 192 帧 / 8 秒 / 静音。",
+        "<strong>片尾致谢工具：</strong>新增片尾致谢动画生成工具与名单配置，产出 <code>hbmzz-credits.zip</code>：12fps / 2326 帧，BGM《The ending of melting》。",
+        "<strong>版本号统一：</strong><code>build.gradle</code> / <code>mcmod.info</code> / <code>HBMZZ.VERSION</code> 全部统一到 3.7.1。",
+        "<strong>验证：</strong>regcheck <b>63/63</b>、videocheck <b>26/26</b>、片头播放器包 <code>VideoLibrary</code> 读取校验 9/9（192 帧 / 24fps / 静音 / 首末帧可解码）全过；静态检查与离线播放器读取验证已完成。",
+        "<strong>许可：</strong>本体 GPL-3.0-only；附属包另见 <code>HBMZZ-MOD-addon</code> 仓库的 PolyForm Shield 声明，两者分开声明。"
+      ]
+    },
+    {
+      "version": "3.7.0",
+      "title": "防爆窗帘、纪念挂画，FFmpeg 改成在线下载",
+      "items": [
+        "<strong>一面能拉的防爆窗帘：</strong>布是布、不是门。顶部一根罗马杆、两端葫芦状柱头、一串挂环，杆固定不动、布收拢时挂环挤到两端；每 0.22 格一道手风琴竖向褶皱、前后起伏 0.032 格，下摆离地 0.05 格、两片对搭有前后层次、两端封边。开合方向在设置里循环切：上下 / 左右对开（默认）/ 向左收 / 向右收。放下那一刻检查周围 3×3×3，没有玻璃就撤掉方块、物品退回背包——原版玻璃、玻璃板、染色玻璃，别的模组的玻璃材质都认。",
+        "<strong>贴得合、不漏光：</strong>窗帘这一格按透明薄片参与渲染与光照，不会把邻格玻璃的面剔掉，也不会在布四周压出一圈 AO 黑边；碰撞盒压到布所在的那个门面（厚 0.12 格），正面背面都不留缝。宽高都能调到 <b>1 ~ 32 格</b>，开合那一瞬间逐格扫布面位置，持续开销和 3×3 一样；爆炸抗性 1000（防核门本体无限）。",
+        "<strong>给布换自己的图：</strong>设置里点「贴图…」打开的是<b>游戏内</b>选择器，不弹系统对话框（系统文件框的 owner 传空时会被游戏窗口盖住，玩家看到的是「点了没反应」）。把 PNG / JPG / BMP 放进 <code>config/rsaudio/curtain/</code>，点文件名即可，图自动裁成正方形、缩到 128×128。图存在服务端、所有玩家看到同一张，跟着存档走；单张上限 200 KB（Base64 后），点「恢复默认」回到自带的黑布。",
+        "<strong>纪念挂画：</strong>贴墙装饰，内置多张画面可翻页，多块相邻自动拼成一整幅。",
+        "<strong>内置 OST：</strong>首次启动把 jar 自带的曲目铺进 <code>config/rsaudio/audio/</code>，装完即可在播放器里选、播放，行为与玩家自己放进去的音轨完全一样，之后换、删、加曲目都不会被覆盖。随包三首：<code>HBMZZ OST 01 How to survive</code>、<code>02 When will it end</code>、<code>03 The ending of melting</code>。",
+        "<strong>FFmpeg 改成在线下载：</strong>jar 里不再内置 <code>ffmpeg.exe</code>，首次进游戏自动准备——弹一个下载进度页，显示阶段、分段数和百分比，后台下载、画面不卡。走代理取 BtbN 的 GitHub release 构建，<b>64 段并行 + 断点续传</b>，源包约 190 MB，断线不重头下；解压后缓存在 <code>config/rsaudiofm/bin/</code>，下次直接复用。代理与源地址可用 <code>-Drsaudiofm.ffmpeg.proxy=...</code> / <code>-Drsaudiofm.ffmpeg.source=...</code> 覆盖；失败自动跳过、回退到系统 PATH 或配置里的外置 ffmpeg，不卡启动。<code>mp3 / ogg / flac / wav / aiff</code> 始终直放，<code>aac / m4a / opus / wma / ape / wv</code> 走转码。",
+        "<strong>从上游 3.5.2 收进来的启动修复：</strong>三处启动 / 方块状态调整一并带上——<code>DfcBlastWatch.onServerStopped</code> 原本误挂 <code>@SubscribeEvent</code>，参数是 <code>FMLServerStoppedEvent</code>、不是 Forge <code>Event</code> 子类，会在 preInit 抛 <code>IllegalArgumentException</code> 让模组起不来，改为无参普通方法由 <code>HBMZZ.serverStopping</code> 显式调用；<code>rsaudio:giant_pipe</code> 六个布尔属性 = 64 态、超出 1.12.2 每方块 16 状态硬上限，压到水平四向 16 态；<code>hbmzz:ctrl_console</code> 与 <code>hbmzz:dfc_blast_sensor</code> 的变体键序改成属性名字母序，否则 16 条变体一条都不命中、显示紫黑缺失模型。判据不是「状态数 ≤ 16」，而是进 meta 的部分 ≤ 4 位。",
+        "<strong>验证与已知问题：</strong>到主菜单 13.9 s、<code>fatal=0</code>，43 个方块实例全部在册，<code>rsaudio</code> ERROR / Exception 与贴图加载失败都是 0；模型解析除上游 <code>tartarus_gate</code> 的既有报错外无新增。已知：竖直 T 形管道画不出来（16 态方案的固有代价，四向、碰撞盒、掉落、音效不受影响）；<code>tartarus_gate</code> 模型报错 12 条是上游自身缺陷；无网络且无外置 ffmpeg 时需要转码的格式不可播，<code>mp3 / flac / wav / aiff / au</code> 仍可。"
       ]
     },
     {
       "version": "3.6.0",
-      "title": "mp3 直接放，外加一处「点面板边缘会崩」的修复",
+      "title": "mp3 直接放，并掉一处点面板就崩的老 bug",
       "items": [
-        "并入 wzh3203 的 rsaudiofm（25 个文件、6,000 余行，com.rsaudio.formats）：config/rsaudio/audio 不再只认 .ogg，mp3 与 flac 放进去就能在播放器里选到、放出来。",
-        "MixinBooter 那一层拿掉了：原插件改不了宿主，只能靠 Mixin 注入 ClientSoundPlayer；合并后宿主同 jar，钩子直接写进 play/stop/stopAll/preview/stopPreview 五个方法，玩家不必再装 2.4 MB 的 coremod。",
-        "ffmpeg.exe 没有随包：他的 jar 41.6 MB 里约 35 MB 是这份二进制，而它只服务转码一条路。FfmpegFinder 仍按 config/rsaudiofm/bin → 游戏目录 → mods → PATH 探测，找不到就只关掉转码，直出照常。",
-        "四个解码库（JLayer / mp3spi / tritonus-share / jflac，约 0.48 MB）随仓库走并嵌进 jar；SPI 描述符必须合并，否则 mp3spi 与 jflac 的 AudioFileReader 互相覆盖，只有一种格式能被认出来且不报错。",
-        "修掉运行期 AbstractMethodError：填充板转发右键时走 IPanelOrigin.onBlockActivated，而 reobf 只把实现类改名成 func_180639_a，接口声明保持原名 → invokeinterface 找不到实现。现在按 Block 类型调用，接口里也不再声明它。3.1.0 起就在，只有真去点面板边缘才会撞上。",
-        "OST 三首烧了封面（mp3 走 ID3 APIC，ogg 走 METADATA_BLOCK_PICTURE），并统一了 artist / album / track：之前 ogg 的 artist 是 Yang Sibo、站点 mp3 是 HBMZZ。",
-        "主 jar 16,155,037 B → 17,054,958 B。编译一次过、离线检查全绿；本机仍无 Minecraft 实例，未做真机验证。"
+        "<strong>mp3 与 flac 放进去就能播：</strong>并入 wzh3203 的 <code>rsaudiofm</code>（25 个文件、6,000 余行，<code>com.rsaudio.formats</code>）。以前 <code>config/rsaudio/audio</code> 只认 <code>.ogg</code>，别的格式会被算成「放不了的文件」；现在 mp3、flac 放进去就能在播放器列表里选到、放出来，其余格式靠 ffmpeg 转码。<code>LibraryInjector</code> 把非 ogg 注入曲库，<code>PlaybackManager</code> 把解码后的 PCM 直接推给声卡。",
+        "<strong>MixinBooter 那一层拿掉了：</strong>原插件改不了宿主，只能靠 Mixin 注入 <code>ClientSoundPlayer</code>，玩家得额外装一个 2.4 MB 的 coremod。合并之后宿主代码就在同一枚 jar 里，钩子直接写进播放器的五个方法（<code>play</code> / <code>stop</code> / <code>stopAll</code> / <code>preview</code> / <code>stopPreview</code>）：直出接管时提前返回，返回 <code>false</code> 就照原样走原版引擎。两个 mixin 配置、加载器和第三方依赖一并消失。",
+        "<strong>ffmpeg.exe 没有随包：</strong>上游那版 41.6 MB 里约 35 MB 就是这份二进制，而它只服务「转码」一条路。<code>FfmpegFinder</code> 仍按 <code>config/rsaudiofm/bin</code> → 游戏目录 → <code>mods/</code> → <code>PATH</code> 找，找不到只关掉转码、直出照常。要用转码就把自己那份丢进 <code>config/rsaudiofm/bin/</code>。",
+        "<strong>SPI 描述符合并：</strong>四个解码库（JLayer / mp3spi / tritonus-share / jflac，约 0.48 MB）随仓库走并嵌进 jar。mp3spi 与 jflac 各带一个 <code>META-INF/services/javax.sound.sampled.spi.AudioFileReader</code>，直接叠在一起会互相覆盖——只有一种格式能被认出来，而且不报错。构建里的 <code>formatsServices</code> 任务把描述符并成一份。",
+        "<strong>修掉一处从 3.1.0 起就在的崩溃：</strong>点 2×2 吊装面板的三个填充格会抛 <code>AbstractMethodError</code>（点中间那格正常）。填充板转发右键原来走 <code>IPanelOrigin.onBlockActivated</code>，接口里这个方法叫这个名字，实现类的重写却被 reobf 改名成 <code>func_180639_a</code>，而接口不是 <code>Block</code> 的子类、映射表里没有它——<code>invokeinterface</code> 找到的是没人实现的方法。现在转发点直接按 <code>Block</code> 类型调用（塔塔鲁斯的 <code>BlockGatePart</code> 从第一天起就这么写），接口里也不再声明它。静态检查与编译都看不见，只有真去点面板边缘才撞上。",
+        "<strong>三首内置 OST 烧了封面：</strong>mp3 走 ID3v2.3 的 <code>APIC</code>、ogg 走 Vorbis comment 的 <code>METADATA_BLOCK_PICTURE</code>，同一张 512² 的 OST 标；标签也统一了——之前 ogg 的 artist 是 <code>Yang Sibo</code>、站点 mp3 是 <code>HBMZZ</code>，同一首歌显示两个作者名。<code>tools/audio/burn_cover.py</code> 现在是标签的唯一来源。",
+        "<strong>体积与验证：</strong>主 jar 从 <b>16,155,037 B</b> 增到 <b>17,054,958 B</b>（解码库 0.48 MB + 三首封面各约 0.13 MB）。编译器一次过，<code>checkall</code> 15 项全过（含 regcheck 63 条、statecheck、事件注解、内置 OST 资源、站点审计，以及 rbmk / cecp / term / video / linker / reasim / gate / dfc 八项构建档检查）。<b>已进游戏实测</b>：mp3 真的能响、点面板边缘不再崩，都在客户端确认过。"
       ]
     },
     {
@@ -617,6 +733,10 @@ window.HBMZZ_DATA = {
   "roadmap": [
     {
       "state": "doing",
+      "text": "自定义控制台的社区控件包 / 音效包：pack.json 已能改模型、贴图与音效，接下来补包内预览与一键下载"
+    },
+    {
+      "state": "doing",
       "text": "官网与文档随版本自动同步（本页数据来自仓库扫描）"
     },
     {
@@ -633,16 +753,17 @@ window.HBMZZ_DATA = {
     }
   ],
   "auto": {
-    "version": "3.6.1",
+    "version": "6.0.0",
+    "gradleVersion": "6.0.0",
     "mcVersion": "1.12.2",
     "forgeVersion": "14.23.5.2847",
     "stats": {
-      "javaFiles": 548,
-      "javaLines": 127382,
-      "resourceFiles": 573,
+      "javaFiles": 705,
+      "javaLines": 165133,
+      "resourceFiles": 766,
       "nodeTypes": 32,
       "controlTypes": 26
     },
-    "generatedAt": "2026-11-17"
+    "generatedAt": "2026-12-05"
   }
 };

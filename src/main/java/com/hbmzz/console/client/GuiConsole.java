@@ -1,6 +1,8 @@
 package com.hbmzz.console.client;
 
 import com.hbmzz.console.api.ConsoleApi;
+import com.hbmzz.console.client.ConsoleSounds;
+import com.hbmzz.console.client.ConsoleWidgetModels;
 import com.hbmzz.console.api.IConsoleWidgetRenderer;
 import com.hbmzz.console.core.ConsolePanelState;
 import com.hbmzz.console.core.ConsoleSpec;
@@ -120,6 +122,11 @@ public class GuiConsole extends GuiScreen {
             if (r.mouseClicked(this, w, mouseX, mouseY, button, x, y, ww, hh, w.value)) {
                 if (w.value != old) {
                     sendSetValue(i, w.value);
+                    // ★ 操作音效：控件类型自己的"点击声"，社区可以换
+                    ConsoleWidgetModels.Def def = ConsoleWidgetModels.get(w.type);
+                    if (def != null) {
+                        ConsoleSounds.play(def.click, 1.0F);
+                    }
                 }
                 return;
             }

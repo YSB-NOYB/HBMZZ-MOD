@@ -58,8 +58,16 @@ public class PanelMesh {
     private PanelMesh() {
     }
 
-    /** 建整块面板的网格 */
+    /** 建整块面板的网格（有 3D 模型的控件由客户端另外画，这里不画几何件） */
     public static void build(ConsolePanelState s, ConsoleTheme theme, Sink sink) {
+        build(s, theme, sink, null);
+    }
+
+    /**
+     * @param skipTypes 这些类型的控件<b>不</b>画几何件（它们有 3D 模型）
+     */
+    public static void build(ConsolePanelState s, ConsoleTheme theme, Sink sink,
+                             java.util.Set<String> skipTypes) {
         // ---- 柜体
         // ★ 柜体的高度 = 斜板的<b>低沿</b>：板子正好架在柜顶，不会被柜体吞掉。
         //   （第一版柜体是写死的 0.82，斜板整个埋在里面 —— 离线预览里只看得见
@@ -86,17 +94,7 @@ public class PanelMesh {
         //   布局的 x=0（界面左边）要落在操作者的左边，也就是世界的 +x 侧 ——
         //   否则整块面板从正面看是<b>左右镜像</b>的（"倒着来的"）。
         //   两处都搞反过一轮，这里把映射写死成"人看得顺"的方向。
-        float[] r = s.rect();
-        Frame f = new Frame();
-        f.ox = r[2];                       // u=0 在 +x 侧（操作者的左边）
-        f.spanX = r[0] - r[2];             // u 增大 = 世界 x 减小
-        f.oz = r[3];                       // v=0 在 +z 侧（近人的低沿）
-        f.spanZ = r[1] - r[3];             // v 增大 = 世界 z 减小（往远端走）
-        f.oy = s.heightAt(0.0F);           // 低沿（近人）
-        f.slope = s.heightAt(1.0F) - s.heightAt(0.0F);   // 往远端升高
-        double len = Math.sqrt(f.spanZ * f.spanZ + f.slope * f.slope);
-        f.ny = len > 1.0e-6D ? -f.spanZ / len : 1.0D;
-        f.nz = len > 1.0e-6D ? f.slope / len : 0.0D;
+        Frame f = frameOf(s);
 
         // 板面本体
         plateQuad(sink, f, 0.0D, 0.0D, 1.0D, 1.0D, 0.0D, theme.face());
@@ -124,6 +122,9 @@ public class PanelMesh {
         int cw = s.getWidth();
         int chh = s.getHeight();
         for (ConsoleWidgetState st : s.widgets()) {
+            if (skipTypes != null && skipTypes.contains(st.type)) {
+                continue;   // 有 3D 模型，客户端自己画
+            }
             // ★ 界面里 y 向下增大，世界里 v 往远端增大 —— 两者相反，取反。
             //   不取反的话，界面第一行会跑到面板的最远端（远得看不清），
             //   而且从正面看整个布局是上下颠倒的。
@@ -135,6 +136,27 @@ public class PanelMesh {
             double padV = 0.10D / Math.max(1, chh);
             drawWidget(sink, f, st, u0 + padU, v0 + padV, u1 - padU, v1 - padV, theme);
         }
+    }
+
+    /**
+     * 斜板的局部坐标系（客户端画 3D 模型时也要用）。
+     * <p>
+     * ★ 朝向写死成"人看得顺"：操作者在南侧（+z），
+     *   低沿在近人这侧、高沿在远端，u 增大 = 世界 x 减小。
+     */
+    public static Frame frameOf(ConsolePanelState s) {
+        float[] r = s.rect();
+        Frame f = new Frame();
+        f.ox = r[2];                       // u=0 在 +x 侧（操作者的左边）
+        f.spanX = r[0] - r[2];             // u 增大 = 世界 x 减小
+        f.oz = r[3];                       // v=0 在 +z 侧（近人的低沿）
+        f.spanZ = r[1] - r[3];             // v 增大 = 世界 z 减小（往远端走）
+        f.oy = s.heightAt(0.0F);           // 低沿（近人）
+        f.slope = s.heightAt(1.0F) - s.heightAt(0.0F);   // 往远端升高
+        double len = Math.sqrt(f.spanZ * f.spanZ + f.slope * f.slope);
+        f.ny = len > 1.0e-6D ? -f.spanZ / len : 1.0D;
+        f.nz = len > 1.0e-6D ? f.slope / len : 0.0D;
+        return f;
     }
 
     // ---------------------------------------------------------------- 控件

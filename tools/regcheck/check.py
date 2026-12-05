@@ -996,6 +996,30 @@ def main():
     check(not clashes, "no two shaped recipes share the same crafting grid",
           "the later registration can never be crafted: " + "; ".join(clashes))
 
+    # 61b. Every source file's package must match the directory it sits in.
+    #
+    # A file that declares "package com.hbmzz.client;" while living in
+    # com/hbmzz/console/client/ compiles into the wrong package: the class
+    # lands in the jar under a path that does not match its package, and every
+    # import of it fails with "cannot find symbol". The compile error points
+    # at the *importing* file, which is why this cost an hour.
+    mismatched = []
+    for dirpath, _dirs, names in os.walk(os.path.join(ROOT, "src/main/java")):
+        for name in names:
+            if not name.endswith(".java"):
+                continue
+            path = os.path.join(dirpath, name)
+            body = read(path)
+            m = re.search(r"^package\s+([\w.]+);", body, re.M)
+            if not m:
+                continue
+            expected = os.path.relpath(dirpath, os.path.join(ROOT, "src/main/java")).replace(os.sep, ".")
+            if m.group(1) != expected:
+                mismatched.append("%s: %s (expected %s)"
+                                  % (os.path.relpath(path, ROOT), m.group(1), expected))
+    check(not mismatched, "every package declaration matches the directory",
+          "; ".join(mismatched[:6]))
+
     # 62. The three client model tables must stay aligned with the item registry.
     #
     # ClientProxy keeps item models, items and metadata in three parallel lists.

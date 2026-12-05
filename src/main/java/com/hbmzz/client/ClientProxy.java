@@ -103,6 +103,9 @@ public class ClientProxy extends CommonProxy {
         ClientRegistry.bindTileEntitySpecialRenderer(com.hbmzz.console.tile.TileConsole.class,
                 new com.hbmzz.console.client.RenderConsole());
         com.hbmzz.console.client.ConsoleWidgets.register();
+        // 控件包 / 音效包：扫描 config/hbmzz/console/packs
+        com.hbmzz.console.client.ConsoleWidgetModels.reload(
+                new java.io.File(com.rsaudio.Config.getConfigDir(), "console/packs"));
         // 银行金库门：整扇门的钢框 / 门扇 / 旋钮 / 状态铭牌都由角落格子的 TESR
         // 画出来（门扇要平滑摆动，方块模型做不到），填充格不画任何东西。
         ClientRegistry.bindTileEntitySpecialRenderer(

@@ -1113,7 +1113,10 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
             player.sendStatusMessage(new TextComponentString(describe()), true);
             return true;
         }
-        if (isInsideCabin(player)) {
+        // ★ 终端：人在车厢里能开；门开着、人就站在门口（还没跨进去）也能开 ——
+        //   否则玩家站在站台上对着车门右键只会得到"先走进车厢"，看起来就是"没有终端"。
+        if (isInsideCabin(player)
+                || (core.doorOpen() && distanceToNearestCar(player) <= 3.6D)) {
             sendTerminalData(player);
             return true;
         }
@@ -1372,6 +1375,25 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
     /** 终端上的「开门/关门」：车停着才有效 */
     public boolean requestDoorToggle() {
         return core.requestDoorToggle();
+    }
+
+    /** 玩家离<b>最近的那节车厢</b>有多近（车头在前面十几米，不能拿车头算） */
+    public double distanceToNearestCar(EntityPlayer p) {
+        double[][] frames = carFrames();
+        double best = Double.MAX_VALUE;
+        for (double[] f : frames) {
+            if (f == null) {
+                continue;
+            }
+            double dx = p.posX - f[0];
+            double dy = p.posY - f[1];
+            double dz = p.posZ - f[2];
+            double d = dx * dx + dy * dy + dz * dz;
+            if (d < best) {
+                best = d;
+            }
+        }
+        return Math.sqrt(best);
     }
 
     /** 现在真站在车厢里的玩家数（不是内核的"计划载客数"） */
@@ -1731,13 +1753,21 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
     public AxisAlignedBB getEntityBoundingBox() {
         AxisAlignedBB head = super.getEntityBoundingBox();
         AxisAlignedBB out = head;
+        // ★ 编组节数在客户端必须用"读数包"里的 cars。
+        //   客户端那份内核是实体生成时的快照（客户端根本��跑内核），
+        //   core.cars() 拿到的可能是 0 或旧值 → 盒子只剩车头那一小块 →
+        //   人站在车厢里（车头在视锥外）整列车被剔除 → "车随便消失"。
         int cars = core.cars();
-        if (cars <= 0) {
-            return out;
-        }
         float[] poses = null;
         if (world != null && world.isRemote) {
+            int[] st = com.rsaudio.client.ClientTrainState.get(getEntityId());
+            if (st != null) {
+                cars = com.rsaudio.client.ClientTrainState.cars(st);
+            }
             poses = com.rsaudio.client.ClientTrainState.poses(getEntityId());
+        }
+        if (cars <= 0) {
+            return out;
         }
         double pitch = getPitch();
         for (int i = 1; i <= cars; i++) {

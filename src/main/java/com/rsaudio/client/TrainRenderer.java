@@ -616,12 +616,12 @@ public class TrainRenderer extends Render<EntityTrain> {
         double roof = TrainSpec.carRoofOffset();
         buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
         // 倒挂：设备箱镜像到车顶（贴着梁），落地：挂在车底
-        double a0 = y0 - 0.30D;
+        double a0 = y0 - 0.12D;
         double a1 = y0 - 0.02D;
-        double b0 = y0 - 0.24D;
-        double c0 = y0 - 0.09D;
-        double c1 = y0 - 0.04D;
-        double d0 = y0 - 0.16D;
+        double b0 = y0 - 0.08D;
+        double c0 = y0 - 0.05D;
+        double c1 = y0 - 0.02D;
+        double d0 = y0 - 0.08D;
         double d1 = y0 + 0.02D;
         box(buf, metal, -0.62D, 0.62D, my(a0, hanging, roof), my(a1, hanging, roof),
                 zc - 1.05D, zc - 0.15D, LIT_GEAR);
@@ -875,19 +875,30 @@ public class TrainRenderer extends Render<EntityTrain> {
     private void drawWallTerminal(BufferBuilder buf, TextureAtlasSprite gear,
                                   TextureAtlasSprite screen, double hw, double y0,
                                   double z0, double z1) {
-        double ty0 = y0 + 0.98D;
-        double ty1 = y0 + 1.56D;
-        double tz = (z0 + z1) * 0.5D + 1.55D;
+        double ty0 = y0 + 0.92D;
+        double ty1 = y0 + 1.74D;
+        double tz = (z0 + z1) * 0.5D + 1.45D;
         buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
         for (int s = -1; s <= 1; s += 2) {
             double xOuter = s * (hw - 0.02D);
             double xInner = s * (hw - 0.12D);
+            // 外壳
             box(buf, gear, Math.min(xOuter, xInner), Math.max(xOuter, xInner),
-                    ty0, ty1, tz - 0.36D, tz + 0.36D, 0.55F);
+                    ty0, ty1, tz - 0.46D, tz + 0.46D, 0.55F);
+            // ★ 操作台面：从墙里伸出来一块，屏幕就装在上面 —— 光靠一块薄面板
+            //   贴在墙上，玩家根本注意不到车厢里有终端（"根本没有终端"）。
+            box(buf, gear, Math.min(xInner, s * (hw - 0.52D)), Math.max(xInner, s * (hw - 0.52D)),
+                    y0 + 0.72D, ty0 + 0.04D, tz - 0.46D, tz + 0.46D, 0.62F);
+            // 屏幕
             double xs = s * (hw - 0.125D);
-            tintQuad(buf, screen, xs, ty0 + 0.06D, tz - 0.30D, xs, ty1 - 0.06D, tz - 0.30D,
-                    xs, ty1 - 0.06D, tz + 0.30D, xs, ty0 + 0.06D, tz + 0.30D,
+            tintQuad(buf, screen, xs, ty0 + 0.06D, tz - 0.40D, xs, ty1 - 0.06D, tz - 0.40D,
+                    xs, ty1 - 0.06D, tz + 0.40D, xs, ty0 + 0.06D, tz + 0.40D,
                     1.0F, 1.0F, 1.0F);
+            // 屏幕边框（深色）
+            box(buf, gear, Math.min(xOuter, xs), Math.max(xOuter, xs),
+                    ty0, ty1, tz - 0.46D, tz - 0.40D, 0.30F);
+            box(buf, gear, Math.min(xOuter, xs), Math.max(xOuter, xs),
+                    ty0, ty1, tz + 0.40D, tz + 0.46D, 0.30F);
         }
         Tessellator.getInstance().draw();
     }

@@ -232,7 +232,7 @@ public class TrainRenderer extends Render<EntityTrain> {
         boolean hanging = ClientTrainState.hanging(st);
         // 门正在开/关的过程中，给一个 0..1 的开度，让门扇连续滑动而不是突然出现
         // 手动开门（半路故障停车时的出路）也要把门画开
-        float doorAjar = doorAjar(phase, ClientTrainState.manualDoor(st));
+        float doorAjar = com.rsaudio.train.TrainGeometry.doorAjar(phase, ClientTrainState.manualDoor(st));
 
         // ---- 画
         GlStateManager.pushMatrix();
@@ -407,9 +407,12 @@ public class TrainRenderer extends Render<EntityTrain> {
             faceQuad(buf, side, -hwBot, y0, z0, -hw, y1, z0, -hw, y1, z1, -hwBot, y0, z1, LIT_SIDE);
         } else {
             // 门洞宽度和碰撞箱一致（1.44），否则"看着开着却撞在门框上"
-            double gap0 = zc - 0.72D;
-            double gap1 = zc + 0.72D;
-            double doorTop = y0 + 2.10D;
+            // ★ 门洞位置来自 TrainGeometry（纯函数，测试覆盖）——
+            //   外壳、内饰、碰撞三处必须用同一个洞。
+            double[] gap = com.rsaudio.train.TrainGeometry.doorGap(zc);
+            double gap0 = gap[0];
+            double gap1 = gap[1];
+            double doorTop = y0 + com.rsaudio.train.TrainGeometry.DOOR_TOP;
             // 上带（门洞以上）
             faceQuad(buf, side, hwBot, doorTop, z1, hw, y1, z1, hw, y1, z0, hwBot, doorTop, z0, LIT_SIDE);
             faceQuad(buf, side, -hwBot, doorTop, z0, -hw, y1, z0, -hw, y1, z1, -hwBot, doorTop, z1, LIT_SIDE);
@@ -792,9 +795,10 @@ public class TrainRenderer extends Render<EntityTrain> {
         //   以前内饰侧墙是一整面，外壳挖了门洞、门叶也滑开了，可门洞后面
         //   正好是内饰的墙 —— 于是"门永远关着"（外壳开了，里面堵着）。
         //   门洞宽度和碰撞箱一致（1.44），门楣 2.10。
-        double gap0 = zc - 0.72D;
-        double gap1 = zc + 0.72D;
-        double doorTop = y0 + 2.10D;
+        double[] gap = com.rsaudio.train.TrainGeometry.doorGap(zc);
+        double gap0 = gap[0];
+        double gap1 = gap[1];
+        double doorTop = y0 + com.rsaudio.train.TrainGeometry.DOOR_TOP;
         for (int s = -1; s <= 1; s += 2) {
             double x = s * in;
             // 门洞两侧的整墙

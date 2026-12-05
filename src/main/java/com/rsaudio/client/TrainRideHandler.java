@@ -253,7 +253,7 @@ public class TrainRideHandler {
         //   墙比这薄就会被"一 tick 穿过去"（隧道效应）。
         double th = 0.30D;
         double floorTh = 0.40D;
-        double doorHalf = 0.72D;
+        double doorHalf = com.rsaudio.train.TrainGeometry.DOOR_HALF;
         double doorTop = floor + 2.10D;
 
         // 车头：没有车门，两侧是整面墙（驾驶室）

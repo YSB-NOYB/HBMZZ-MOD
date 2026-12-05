@@ -60,6 +60,9 @@ public class ClientProxy extends CommonProxy {
         super.preInit(event);
         MinecraftForge.EVENT_BUS.register(new ClientTickHandler());
         MinecraftForge.EVENT_BUS.register(new WorldUnloadHandler());
+        // ★ 客户端自检命令：/traindiag —— 把"看得见的/碰得到的/摸得着的"一次说清楚。
+        net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(
+                new com.rsaudio.client.TrainDiagCommand());
         // ★ 车厢控制终端的"右键打开"：只挂客户端。
         //   人在车厢里时视线打不到车头实体（射线要么打空、要么打在底板下面的轨道上），
         //   所以必须在 RightClickEmpty / RightClickBlock 两处都补一次 —— 见类注释。

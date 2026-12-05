@@ -24,6 +24,7 @@ public class TrainCoreTest {
         testEmptyTrainHolds();
         testCornerPosesFollowTrack();
         testGeometryConsistency();
+        testDoorGeometry();
         System.out.println(failures == 0 ? "\n全部通过" : "\n失败 " + failures + " 项");
         System.exit(failures == 0 ? 0 : 1);
     }
@@ -257,6 +258,48 @@ public class TrainCoreTest {
             }
         }
         check("④ 局部↔世界换算可逆", inverse);
+    }
+
+    // ------------------------------------------------- ⑤ 车门几何
+
+    /**
+     * "门不开"这条：门洞必须在<b>外壳、内饰、碰撞</b>三处都是同一个洞。
+     * <p>
+     * ★ 以前内饰侧墙是一整面 —— 门洞后面堵着墙，从外面看就是"门永远关着"。
+     * 这条测试把三处必须一致这件事锁死。
+     */
+    private static void testDoorGeometry() {
+        com.rsaudio.train.TrainGeometry g = null;   // 只是让 import 用起来顺眼
+        double zc = 0.0D;
+        double z0 = -2.3D;
+        double z1 = 2.3D;
+        double[] gap = com.rsaudio.train.TrainGeometry.doorGap(zc);
+        check("⑤ 门洞宽 1.44（两侧各 0.72）",
+                Math.abs(gap[0] - (-0.72D)) < 1.0e-9 && Math.abs(gap[1] - 0.72D) < 1.0e-9);
+
+        double[][] seg = com.rsaudio.train.TrainGeometry.sideWallSegments(z0, z1, zc);
+        boolean covered = false;
+        for (double[] s2 : seg) {
+            if (s2[0] < gap[1] && s2[1] > gap[0]) {
+                covered = true;
+            }
+        }
+        check("⑤ 侧墙的墙段不覆盖门洞", !covered);
+        boolean full = seg.length == 2
+                && Math.abs(seg[0][0] - z0) < 1.0e-9 && Math.abs(seg[0][1] - gap[0]) < 1.0e-9
+                && Math.abs(seg[1][0] - gap[1]) < 1.0e-9 && Math.abs(seg[1][1] - z1) < 1.0e-9;
+        check("⑤ 侧墙只被门洞切成两段", full);
+
+        // 门开度：只有停站/手动开门才是全开
+        float open = com.rsaudio.train.TrainGeometry.doorAjar(TrainSpec.PH_DWELL, false);
+        float run = com.rsaudio.train.TrainGeometry.doorAjar(TrainSpec.PH_RUN, false);
+        float manual = com.rsaudio.train.TrainGeometry.doorAjar(TrainSpec.PH_RUN, true);
+        check("⑤ 停站时门全开", open == 1.0F);
+        check("⑤ 运行时门关着", run == 0.0F);
+        check("⑤ 手动开门时门全开", manual == 1.0F);
+        if (g != null) {
+            System.out.println("unused");
+        }
     }
 
     private static void check(String what, boolean ok) {

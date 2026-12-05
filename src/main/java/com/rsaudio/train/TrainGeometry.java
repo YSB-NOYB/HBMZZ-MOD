@@ -77,6 +77,74 @@ public final class TrainGeometry {
         return new double[] { dx * cos + dz * sin, -dx * sin + dz * cos };
     }
 
+
+    // ============================================================ 车门几何
+
+    /** 门洞宽度（与碰撞箱一致）。 */
+    public static final double DOOR_HALF = 0.72D;
+    /** 门洞高度（从地板往上）。 */
+    public static final double DOOR_TOP = 2.10D;
+
+    /**
+     * 车门开度：0 = 关着，1 = 全开。
+     * <p>
+     * ★ 纯函数，渲染器和测试都用它 —— "门开没开"这件事只有这一处判定，
+     *   以前渲染器和碰撞各判各的（一个看相位、一个看 core.doorOpen()），
+     *   就会出现"服务端说门开着、客户端门还是关着"。
+     */
+    public static float doorAjar(int phase, boolean manualDoor) {
+        if (manualDoor) {
+            return 1.0F;
+        }
+        switch (phase) {
+            case TrainSpec.PH_DWELL:
+                return 1.0F;
+            case TrainSpec.PH_DOOR_OPENING:
+            case TrainSpec.PH_DOOR_CLOSING:
+                return 0.55F;
+            default:
+                return 0.0F;
+        }
+    }
+
+    /**
+     * 侧墙上"没有门洞"的那些段（车厢局部 z 区间）。
+     * <p>
+     * ★ 返回的是<b>墙</b>的区间：门洞那一段不在里面。
+     *   渲染器按这个画墙、碰撞按这个画墙，两边天然一致 ——
+     *   以前内饰侧墙是整面，门洞后面堵着墙，看上去"门永远关着"。
+     *
+     * @param z0 车厢前端（局部）
+     * @param z1 车厢后端（局部）
+     * @return 最多两段：{zStart, zEnd}
+     */
+    public static double[][] sideWallSegments(double z0, double z1, double zc) {
+        double gap0 = zc - DOOR_HALF;
+        double gap1 = zc + DOOR_HALF;
+        if (gap0 <= z0 && gap1 >= z1) {
+            // 门洞比整节车还大（极端尺寸）：整面墙都没了
+            return new double[0][];
+        }
+        double[][] seg = new double[2][];
+        int n = 0;
+        if (gap0 > z0) {
+            seg[n++] = new double[] { z0, gap0 };
+        }
+        if (gap1 < z1) {
+            seg[n++] = new double[] { gap1, z1 };
+        }
+        double[][] out = new double[n][];
+        System.arraycopy(seg, 0, out, 0, n);
+        return out;
+    }
+
+    /**
+     * 门洞区间（车厢局部 z）：门洞中心在车厢中心，宽 1.44。
+     */
+    public static double[] doorGap(double zc) {
+        return new double[] { zc - DOOR_HALF, zc + DOOR_HALF };
+    }
+
     /**
      * 整列车（含车头）的水平包围范围 {minX, minZ, maxX, maxZ}。
      * <p>

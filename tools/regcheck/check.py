@@ -1045,6 +1045,30 @@ def main():
     check(not nameless, "every registered block has a registry name",
           "no setRegistryName: " + "; ".join(nameless[:6]))
 
+    # 61d. A block's meta must fit in 0..15.
+    #
+    # Forge's block-registration callback fills a boolean[16] with the result of
+    # getMetaFromState for every state of the block - a meta above 15 throws
+    # ArrayIndexOutOfBoundsException while the game is still initialising, and
+    # the crash report blames the registry event instead of the block.
+    # Two console blocks shipped with a 16x16 state space and killed startup.
+    wide_meta = []
+    for dirpath, _dirs, names in os.walk(os.path.join(ROOT, "src/main/java")):
+        for name in names:
+            if not name.endswith(".java"):
+                continue
+            path = os.path.join(dirpath, name)
+            body = read(path)
+            if "getMetaFromState" not in body:
+                continue
+            # 先去掉注释：文档里常写"meta 只有 4 位"这类说明，不能当代码判
+            code = re.sub(r"/\*.*?\*/", "", body, flags=re.S)
+            code = re.sub(r"//[^\n]*", "", code)
+            if re.search(r"getMetaFromState[\s\S]{0,400}<<\s*4", code):
+                wide_meta.append(os.path.relpath(path, ROOT))
+    check(not wide_meta, "every block's meta must fit in 0..15",
+          "meta uses a bit above 15: " + "; ".join(wide_meta[:6]))
+
     # 62. The three client model tables must stay aligned with the item registry.
     #
     # ClientProxy keeps item models, items and metadata in three parallel lists.

@@ -2,7 +2,9 @@ package com.hbmzz.console.block;
 
 import com.hbmzz.console.core.ConsoleSpec;
 
-import net.minecraft.block.Block;
+import com.hbmzz.console.tile.TilePanelTorch;
+
+import net.minecraft.block.BlockContainer;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyInteger;
 import net.minecraft.block.state.BlockStateContainer;
@@ -32,12 +34,10 @@ import net.minecraft.world.World;
  * 把通道值写进火把的方块状态；火把发信号时只读自己的状态 ——
  * 红石查询每 tick 要调用很多次，那条路上不能做扫描。
  */
-public class BlockPanelTorch extends Block {
+public class BlockPanelTorch extends BlockContainer {
 
-    /** 跟着哪条通道（0..15） */
-    public static final PropertyInteger CHANNEL =
-            PropertyInteger.create("channel", 0, ConsoleSpec.CHANNEL_MAX);
-    /** 当前输出强度（0..15），由面板刷新 */
+    /** 当前输出强度（0..15），由面板刷新 —— 只留这一项进方块状态，
+     *  因为 Forge 注册时要求 meta ≤ 15（见 {@link TilePanelTorch} 的说明）。 */
     public static final PropertyInteger POWER = PropertyInteger.create("power", 0, 15);
 
     public BlockPanelTorch() {
@@ -45,28 +45,39 @@ public class BlockPanelTorch extends Block {
         // ★ 同上：注册名不给，game 直接起不来
         setRegistryName(com.hbmzz.HBMZZ.MODID, "panel_torch");
         setUnlocalizedName(com.hbmzz.HBMZZ.MODID + ".panel_torch");
-        setDefaultState(this.blockState.getBaseState()
-                .withProperty(CHANNEL, Integer.valueOf(0))
-                .withProperty(POWER, Integer.valueOf(0)));
+        setDefaultState(this.blockState.getBaseState().withProperty(POWER, Integer.valueOf(0)));
         setHardness(1.0F);
         setLightLevel(0.25F);
     }
 
     @Override
     protected BlockStateContainer createBlockState() {
-        return new BlockStateContainer(this, CHANNEL, POWER);
+        return new BlockStateContainer(this, POWER);
     }
 
     @Override
     public IBlockState getStateFromMeta(int meta) {
-        return getDefaultState()
-                .withProperty(CHANNEL, Integer.valueOf(meta & 15))
-                .withProperty(POWER, Integer.valueOf((meta >> 4) & 15));
+        // ★ meta 只能 0..15：通道不放状态里，方块实体存
+        return getDefaultState().withProperty(POWER, Integer.valueOf(meta & 15));
     }
 
     @Override
     public int getMetaFromState(IBlockState state) {
-        return state.getValue(CHANNEL) | (state.getValue(POWER) << 4);
+        return state.getValue(POWER);
+    }
+
+    @Override
+    public net.minecraft.tileentity.TileEntity createNewTileEntity(World world, int meta) {
+        return new TilePanelTorch();
+    }
+
+    /** 读这个火把跟着哪条通道（没有方块实体就当 0） */
+    public static int channelOf(World world, BlockPos pos) {
+        net.minecraft.tileentity.TileEntity te = world.getTileEntity(pos);
+        if (te instanceof TilePanelTorch) {
+            return ((TilePanelTorch) te).channel();
+        }
+        return 0;
     }
 
     @Override
@@ -89,13 +100,15 @@ public class BlockPanelTorch extends Block {
             return false;
         }
         if (!world.isRemote) {
-            int ch = state.getValue(CHANNEL);
+            int ch = channelOf(world, pos);
             if (player.isSneaking()) {
-                // 潜行右键：切换它跟着哪条通道
-                int next = (ch + 1) % ConsoleSpec.CHANNELS;
-                world.setBlockState(pos, state
-                        .withProperty(CHANNEL, Integer.valueOf(next))
-                        .withProperty(POWER, Integer.valueOf(0)), 3);
+                // 潜行右键：切换它跟着哪条通道（通道在方块实体里）
+                net.minecraft.tileentity.TileEntity te = world.getTileEntity(pos);
+                int next = ch;
+                if (te instanceof TilePanelTorch) {
+                    next = ((TilePanelTorch) te).nextChannel();
+                }
+                world.setBlockState(pos, state.withProperty(POWER, Integer.valueOf(0)), 3);
                 world.notifyNeighborsOfStateChange(pos, this, false);
                 player.sendStatusMessage(new TextComponentTranslation(
                         "chat.hbmzz.console.torch_channel", Integer.valueOf(next)), true);

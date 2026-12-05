@@ -114,6 +114,8 @@ public class HBMZZ {
                 new ResourceLocation(MODID, "aegis_terminal"));
         GameRegistry.registerTileEntity(com.hbmzz.tile.TileEntityCtrlPanel.class,
                 new ResourceLocation(MODID, "control_panel"));
+        GameRegistry.registerTileEntity(com.hbmzz.console.tile.TilePanelTorch.class,
+                new ResourceLocation(MODID, "panel_torch"));
         GameRegistry.registerTileEntity(com.hbmzz.console.tile.TileConsole.class,
                 new ResourceLocation(MODID, "console_panel"));
         GameRegistry.registerTileEntity(com.hbmzz.cecp.tile.TileEntityCtrlConsole.class,

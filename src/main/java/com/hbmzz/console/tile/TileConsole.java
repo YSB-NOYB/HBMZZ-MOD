@@ -238,7 +238,8 @@ public class TileConsole extends TileEntity implements ITickable {
             if (!(b instanceof com.hbmzz.console.block.BlockPanelTorch)) {
                 continue;
             }
-            int ch = st.getValue(com.hbmzz.console.block.BlockPanelTorch.CHANNEL);
+            // ★ 通道在火把的方块实体里（meta 只能 0..15，见 BlockPanelTorch）
+            int ch = com.hbmzz.console.block.BlockPanelTorch.channelOf(world, p);
             int power = core.state().value(ch);
             if (st.getValue(com.hbmzz.console.block.BlockPanelTorch.POWER) != power) {
                 world.setBlockState(p, st.withProperty(

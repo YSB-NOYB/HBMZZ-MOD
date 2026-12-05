@@ -1,0 +1,111 @@
+package com.hbmzz.console.block;
+
+import com.hbmzz.console.tile.TileConsole;
+
+import net.minecraft.block.BlockContainer;
+import net.minecraft.block.material.Material;
+import net.minecraft.block.properties.PropertyDirection;
+import net.minecraft.block.state.BlockStateContainer;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemBlock;
+import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import net.minecraftforge.fml.common.network.internal.FMLNetworkHandler;
+
+/**
+ * 自定义控制台面板：<b>一台能自由排布的操作台</b>。
+ *
+ * <h3>两种右键</h3>
+ * <ul>
+ *   <li><b>空手右键</b> → 打开操作界面：看仪表、扳开关、推推杆、拉滑块；</li>
+ *   <li><b>潜行右键</b> → 打开编辑界面：拖元件、增删元件、改面板尺寸和配色。</li>
+ * </ul>
+ *
+ * <h3>★ 面板本身不发红石</h3>
+ * 面板本体只是"一块有内容的板"。要发信号，玩家自己在旁边摆
+ * {@link BlockPanelTorch} 面板火把，告诉它"我跟着哪条通道"。
+ * 理由：一块 16×10 的面板若自己就是信号源，贴着机器放就会到处干扰。
+ *
+ * <h3>★ 整块面板由方块实体渲染器画</h3>
+ * 面板是"贴面上的内容"，不是普通方块模型：所以渲染类型是
+ * {@code ENTITYBLOCK_ANIMATED}，模型不画，全部交给
+ * {@link com.hbmzz.console.client.RenderConsole} 逐帧画。
+ */
+public class BlockConsole extends BlockContainer {
+
+    /** 面板朝哪一面 */
+    public static final PropertyDirection FACING =
+            PropertyDirection.create("facing", EnumFacing.Plane.HORIZONTAL);
+
+    public BlockConsole() {
+        super(Material.IRON);
+        setDefaultState(this.blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH));
+        setHardness(2.5F);
+        setResistance(12.0F);
+    }
+
+    @Override
+    protected BlockStateContainer createBlockState() {
+        return new BlockStateContainer(this, FACING);
+    }
+
+    @Override
+    public int getMetaFromState(IBlockState state) {
+        return state.getValue(FACING).getIndex();
+    }
+
+    @Override
+    public IBlockState getStateFromMeta(int meta) {
+        return getDefaultState().withProperty(FACING, EnumFacing.getFront(meta & 3));
+    }
+
+    @Override
+    public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing,
+                                           float hitX, float hitY, float hitZ, int meta,
+                                           EntityLivingBase placer, EnumHand hand) {
+        return getDefaultState().withProperty(FACING, placer.getHorizontalFacing().getOpposite());
+    }
+
+    @Override
+    public TileEntity createNewTileEntity(World world, int meta) {
+        return new TileConsole();
+    }
+
+    /** ★ 整块面板由渲染器画，不用方块模型 */
+    @Override
+    public net.minecraft.util.EnumBlockRenderType getRenderType(IBlockState state) {
+        return net.minecraft.util.EnumBlockRenderType.ENTITYBLOCK_ANIMATED;
+    }
+
+    @Override
+    public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
+                                    EntityPlayer player, EnumHand hand, EnumFacing facing,
+                                    float hitX, float hitY, float hitZ) {
+        ItemStack held = player.getHeldItem(hand);
+        // ★ 手持方块时不要吞掉这次点击 —— 否则玩家拿着轨道砖右键面板，砖头放不下去。
+        if (!held.isEmpty() && held.getItem() instanceof ItemBlock) {
+            return false;
+        }
+        if (!world.isRemote) {
+            boolean editing = player.isSneaking();
+            FMLNetworkHandler.openGui(player, com.hbmzz.HBMZZ.instance,
+                    editing ? com.hbmzz.console.net.ConsoleGuiHandler.GUI_EDITOR
+                            : com.hbmzz.console.net.ConsoleGuiHandler.GUI_OPERATE,
+                    world, pos.getX(), pos.getY(), pos.getZ());
+        }
+        return true;
+    }
+
+    @Override
+    public void breakBlock(World world, BlockPos pos, IBlockState state) {
+        super.breakBlock(world, pos, state);
+        world.removeTileEntity(pos);
+        com.hbmzz.console.api.ConsoleApi.unregisterPanel(pos);
+    }
+}

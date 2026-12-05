@@ -172,3 +172,7 @@ hbmzz.ai.help.preset=/ai preset <name> picks a behaviour preset; /ai presets lis
 hbmzz.ai.help.autoscram=/ai autoscram on|off gates the local threshold SCRAM when the AI gives no action (off by default).
 
 tile.hbmzz.rbmk_wreckage.name=Reactor Wreckage
+tile.hbmzz.console_panel.name=Custom Console
+tile.hbmzz.panel_torch.name=Panel Torch
+chat.hbmzz.console.torch_channel=Panel torch switched to channel %s
+chat.hbmzz.console.torch_info=Panel torch: channel %s, level %s

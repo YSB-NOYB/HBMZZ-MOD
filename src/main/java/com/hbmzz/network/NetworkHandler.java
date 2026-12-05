@@ -119,6 +119,11 @@ public final class NetworkHandler {
         // these two packets and never opens the window.
         INSTANCE.registerMessage(AiCommandMessage.Handler.class, AiCommandMessage.class, 35, Side.SERVER);
         INSTANCE.registerMessage(AiReplyMessage.Handler.class, AiReplyMessage.class, 36, Side.CLIENT);
+        // Custom console: one action packet up, one state packet down.
+        INSTANCE.registerMessage(com.hbmzz.console.net.PacketConsoleAction.Handler.class,
+                com.hbmzz.console.net.PacketConsoleAction.class, 37, Side.SERVER);
+        INSTANCE.registerMessage(com.hbmzz.console.net.PacketConsoleSync.Handler.class,
+                com.hbmzz.console.net.PacketConsoleSync.class, 38, Side.CLIENT);
     }
 
     public static void sendTo(EntityPlayerMP player, IMessage message) {

@@ -1,0 +1,8 @@
+{
+    "variants": {
+        "facing=north": { "model": "hbmzz:console_panel" },
+        "facing=south": { "model": "hbmzz:console_panel" },
+        "facing=east":  { "model": "hbmzz:console_panel" },
+        "facing=west":  { "model": "hbmzz:console_panel" }
+    }
+}

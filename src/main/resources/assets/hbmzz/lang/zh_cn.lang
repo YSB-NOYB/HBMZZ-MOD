@@ -173,3 +173,7 @@ hbmzz.ai.help.preset=/ai preset <名称> 切换行为预设；/ai presets 列出
 hbmzz.ai.help.autoscram=/ai autoscram on|off 控制无动作时是否本地兜底停堆（默认关，AI 只报告等指令）。
 
 tile.hbmzz.rbmk_wreckage.name=反应堆残骸
+tile.hbmzz.console_panel.name=自定义控制台
+tile.hbmzz.panel_torch.name=面板火把
+chat.hbmzz.console.torch_channel=面板火把切换到通道 %s
+chat.hbmzz.console.torch_info=面板火把：通道 %s，当前强度 %s

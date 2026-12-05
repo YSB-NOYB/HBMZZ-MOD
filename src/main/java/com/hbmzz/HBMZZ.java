@@ -114,6 +114,8 @@ public class HBMZZ {
                 new ResourceLocation(MODID, "aegis_terminal"));
         GameRegistry.registerTileEntity(com.hbmzz.tile.TileEntityCtrlPanel.class,
                 new ResourceLocation(MODID, "control_panel"));
+        GameRegistry.registerTileEntity(com.hbmzz.console.tile.TileConsole.class,
+                new ResourceLocation(MODID, "console_panel"));
         GameRegistry.registerTileEntity(com.hbmzz.cecp.tile.TileEntityCtrlConsole.class,
                 new ResourceLocation(MODID, "ctrl_console"));
         GameRegistry.registerTileEntity(com.hbmzz.tile.TileEntityVideoBroadcaster.class,
@@ -176,6 +178,9 @@ public class HBMZZ {
         // mod needs a gui handler even though the id is always 0.
         net.minecraftforge.fml.common.network.NetworkRegistry.INSTANCE.registerGuiHandler(
                 instance, new com.hbmzz.cecp.CtrlConsoleGuiHandler());
+        // 自定义控制台：操作界面 / 编辑界面
+        net.minecraftforge.fml.common.network.NetworkRegistry.INSTANCE.registerGuiHandler(
+                instance, new com.hbmzz.console.net.ConsoleGuiHandler());
         // Cursed Edition filled these three registries from its own MainRegistry.
         // Nothing else does it here, and an empty ControlRegistry means the
         // "new control" list would be blank, so this has to happen before any

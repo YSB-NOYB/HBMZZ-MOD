@@ -99,6 +99,10 @@ public class ClientProxy extends CommonProxy {
                 com.hbmzz.tile.TileEntityAlarmBeacon.class, new RenderAlarmBeacon());
         ClientRegistry.bindTileEntitySpecialRenderer(com.hbmzz.cecp.tile.TileEntityCtrlConsole.class,
                 new com.hbmzz.cecp.client.RenderCtrlConsole());
+        // 自定义控制台：世界里的面板 + 内置控件的画法
+        ClientRegistry.bindTileEntitySpecialRenderer(com.hbmzz.console.tile.TileConsole.class,
+                new com.hbmzz.console.client.RenderConsole());
+        com.hbmzz.console.client.ConsoleWidgets.register();
         // 银行金库门：整扇门的钢框 / 门扇 / 旋钮 / 状态铭牌都由角落格子的 TESR
         // 画出来（门扇要平滑摆动，方块模型做不到），填充格不画任何东西。
         ClientRegistry.bindTileEntitySpecialRenderer(
@@ -210,6 +214,9 @@ public class ClientProxy extends CommonProxy {
         list.add(loc("ai_control_node"));
         // 银行金库门：和塔塔鲁斯门一样必须有模型位置，否则物品栏里先是一排紫黑块。
         list.add(loc("vault_door"));
+        // 自定义控制台：面板 + 面板火把
+        list.add(loc("console_panel"));
+        list.add(loc("panel_torch"));
         return list;
     }
 
@@ -262,6 +269,8 @@ public class ClientProxy extends CommonProxy {
         list.add(ModContent.ITEM_AEGIS_LINKER);
         list.add(ModContent.ITEM_BLOCK_AI_CONTROL_NODE);
         list.add(ModContent.ITEM_BLOCK_VAULT_DOOR);
+        list.add(Item.getItemFromBlock(ModContent.BLOCK_CONSOLE_PANEL));
+        list.add(Item.getItemFromBlock(ModContent.BLOCK_PANEL_TORCH));
         return list;
     }
 
@@ -297,6 +306,8 @@ public class ClientProxy extends CommonProxy {
             //  ai_control_node
             0,
             //  vault_door
+            //  console_panel  panel_torch
+            0, 0,
             0
     };
 

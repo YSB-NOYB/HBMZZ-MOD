@@ -67,6 +67,16 @@ public final class ModContent {
     public static final Block BLOCK_CTRL_PANEL = new BlockCtrlPanel();
     /** Cursed-Edition style console: free-form control layout with a node graph. */
     public static final Block BLOCK_CTRL_CONSOLE = new com.hbmzz.cecp.block.BlockCtrlConsole();
+
+    /**
+     * 自定义控制台面板（新系统，{@code com.hbmzz.console}）。
+     * <p>
+     * 与 {@link #BLOCK_CTRL_CONSOLE}（CCP 移植，节点系统那套）是<b>两套东西</b>：
+     * 这个是"一块能自由排布的面板"，控件直接映射红石通道，给别的 Mod 用 API 联动。
+     */
+    public static final Block BLOCK_CONSOLE_PANEL = new com.hbmzz.console.block.BlockConsole();
+    /** 面板火把：把控制台的某条通道变成红石信号 */
+    public static final Block BLOCK_PANEL_TORCH = new com.hbmzz.console.block.BlockPanelTorch();
     /** Takes over the screens of the players a selector names. */
     public static final Block BLOCK_VIDEO_BROADCASTER = new com.hbmzz.block.BlockVideoBroadcaster();
     /**
@@ -86,6 +96,8 @@ public final class ModContent {
     public static final Item ITEM_BLOCK_MONITOR_CAMERA = new ItemBlock(BLOCK_MONITOR_CAMERA);
     public static final Item ITEM_BLOCK_CTRL_PANEL = new ItemBlock(BLOCK_CTRL_PANEL);
     public static final Item ITEM_BLOCK_CTRL_CONSOLE = new ItemBlock(BLOCK_CTRL_CONSOLE);
+    public static final Item ITEM_BLOCK_CONSOLE_PANEL = new ItemBlock(BLOCK_CONSOLE_PANEL);
+    public static final Item ITEM_BLOCK_PANEL_TORCH = new ItemBlock(BLOCK_PANEL_TORCH);
     public static final Item ITEM_BLOCK_VIDEO_BROADCASTER = new ItemBlock(BLOCK_VIDEO_BROADCASTER);
     public static final Item ITEM_BLOCK_VIDEO_SCREEN =
             new com.hbmzz.item.ItemBlockVideoScreen(BLOCK_VIDEO_SCREEN);
@@ -217,6 +229,8 @@ public final class ModContent {
         event.getRegistry().register(BLOCK_MONITOR_CAMERA);
         event.getRegistry().register(BLOCK_CTRL_PANEL);
         event.getRegistry().register(BLOCK_CTRL_CONSOLE);
+        event.getRegistry().register(BLOCK_CONSOLE_PANEL);
+        event.getRegistry().register(BLOCK_PANEL_TORCH);
         event.getRegistry().register(BLOCK_VIDEO_BROADCASTER);
         event.getRegistry().register(BLOCK_VIDEO_SCREEN);
         event.getRegistry().register(BLOCK_NUKE);
@@ -263,6 +277,10 @@ public final class ModContent {
         event.getRegistry().register(ITEM_BLOCK_CTRL_PANEL);
         ITEM_BLOCK_CTRL_CONSOLE.setRegistryName(BLOCK_CTRL_CONSOLE.getRegistryName());
         event.getRegistry().register(ITEM_BLOCK_CTRL_CONSOLE);
+        ITEM_BLOCK_CONSOLE_PANEL.setRegistryName(BLOCK_CONSOLE_PANEL.getRegistryName());
+        event.getRegistry().register(ITEM_BLOCK_CONSOLE_PANEL);
+        ITEM_BLOCK_PANEL_TORCH.setRegistryName(BLOCK_PANEL_TORCH.getRegistryName());
+        event.getRegistry().register(ITEM_BLOCK_PANEL_TORCH);
         ITEM_BLOCK_VIDEO_BROADCASTER.setRegistryName(BLOCK_VIDEO_BROADCASTER.getRegistryName());
         event.getRegistry().register(ITEM_BLOCK_VIDEO_BROADCASTER);
         ITEM_BLOCK_VIDEO_SCREEN.setRegistryName(BLOCK_VIDEO_SCREEN.getRegistryName());

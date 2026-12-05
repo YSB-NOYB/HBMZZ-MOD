@@ -107,7 +107,7 @@ public class GuiConsoleEditor extends GuiConsole {
         buttonList.add(new GuiButton(ID_ADD_SLIDER, 148, y, 46, 20, "滑块"));
         buttonList.add(new GuiButton(ID_DEL, 196, y, 40, 20, "删除"));
         buttonList.add(new GuiButton(ID_PROPS, 238, y, 46, 20, "属性"));
-        buttonList.add(new GuiButton(ID_DONE, this.width - 22, y, 18, 20, "×"));
+        buttonList.add(new GuiButton(ID_DONE, this.width - 22, y, 18, 20, "X"));
         buttonList.add(new GuiButton(ID_W_MINUS, 4, y2, 24, 18, "W-"));
         buttonList.add(new GuiButton(ID_W_PLUS, 30, y2, 24, 18, "W+"));
         buttonList.add(new GuiButton(ID_H_MINUS, 56, y2, 24, 18, "H-"));
@@ -116,10 +116,10 @@ public class GuiConsoleEditor extends GuiConsole {
         buttonList.add(new GuiButton(ID_TILT_MINUS, 144, y2, 34, 18, "斜-"));
         buttonList.add(new GuiButton(ID_TILT_PLUS, 180, y2, 34, 18, "斜+"));
         buttonList.add(new GuiButton(ID_FLIP, 216, y2, 34, 18, "翻转"));
-        buttonList.add(new GuiButton(ID_OFF_LEFT, 252, y2, 30, 18, "←"));
-        buttonList.add(new GuiButton(ID_OFF_RIGHT, 284, y2, 30, 18, "→"));
-        buttonList.add(new GuiButton(ID_OFF_BACK, 316, y2, 30, 18, "↑"));
-        buttonList.add(new GuiButton(ID_OFF_FRONT, 348, y2, 30, 18, "↓"));
+        buttonList.add(new GuiButton(ID_OFF_LEFT, 252, y2, 30, 18, "<"));
+        buttonList.add(new GuiButton(ID_OFF_RIGHT, 284, y2, 30, 18, ">"));
+        buttonList.add(new GuiButton(ID_OFF_BACK, 316, y2, 30, 18, "^"));
+        buttonList.add(new GuiButton(ID_OFF_FRONT, 348, y2, 30, 18, "v"));
         buttonList.add(new GuiButton(ID_PH_MINUS, 380, y2, 30, 18, "低-"));
         buttonList.add(new GuiButton(ID_PH_PLUS, 412, y2, 30, 18, "高+"));
     }
@@ -176,7 +176,7 @@ public class GuiConsoleEditor extends GuiConsole {
             Gui.drawRect(px + w.x * CELL - 1, py + w.y * CELL - 1,
                     px + (w.x + w.w) * CELL + 1, py + (w.y + w.h) * CELL + 1, 0xE0A32E);
         }
-        this.fontRenderer.drawString("拖动摆位 · 面板 " + s.getWidth() + "×" + s.getHeight()
+        this.fontRenderer.drawString("拖动摆位 · 面板 " + s.getWidth() + "X" + s.getHeight()
                 + " 格 · 倾角 " + Math.round(s.tiltDeg()) + "° · 高端 "
                 + String.format("%.2f", s.panelHeight())
                 + (s.faceUp() ? " · 朝上" : " · 朝下"),

@@ -73,6 +73,10 @@ public class GuiConsoleEditor extends GuiConsole {
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+        // ★ 拖动时元件要<b>跟着鼠标走</b>（本地预览）。
+        //   这个版本没有 mouseDragged（1.12 的 GuiScreen 没这个回调），
+        //   但 mouseX/mouseY 每帧都在更新，所以在 drawScreen 里算一次就够。
+        applyDrag(mouseX, mouseY);
         super.drawScreen(mouseX, mouseY, partialTicks);
         ConsolePanelState s = state();
         if (s == null) {
@@ -184,8 +188,29 @@ public class GuiConsoleEditor extends GuiConsole {
         selected = -1;
     }
 
+    /** 把正在拖的元件挪到鼠标所在的那一格（只改本地，松手才发包） */
+    private void applyDrag(int mouseX, int mouseY) {
+        if (!dragging || dragIndex < 0) {
+            return;
+        }
+        ConsolePanelState s = state();
+        if (s == null || dragIndex >= s.widgets().size()) {
+            return;
+        }
+        ConsoleWidgetState w = s.widgets().get(dragIndex);
+        int px = panelX();
+        int py = panelY();
+        int nx = (mouseX - dragOffsetX - px) / CELL;
+        int ny = (mouseY - dragOffsetY - py) / CELL;
+        nx = Math.max(0, Math.min(s.getWidth() - w.w, nx));
+        ny = Math.max(0, Math.min(s.getHeight() - w.h, ny));
+        w.x = nx;
+        w.y = ny;
+    }
+
     @Override
     protected void mouseReleased(int mouseX, int mouseY, int button) {
+        applyDrag(mouseX, mouseY);
         if (dragging && dragIndex >= 0) {
             ConsolePanelState s = state();
             if (s != null && dragIndex < s.widgets().size()) {

@@ -42,6 +42,9 @@ public class BlockPanelTorch extends Block {
 
     public BlockPanelTorch() {
         super(Material.ROCK);
+        // ★ 同上：注册名不给，game 直接起不来
+        setRegistryName(com.hbmzz.HBMZZ.MODID, "panel_torch");
+        setUnlocalizedName(com.hbmzz.HBMZZ.MODID + ".panel_torch");
         setDefaultState(this.blockState.getBaseState()
                 .withProperty(CHANNEL, Integer.valueOf(0))
                 .withProperty(POWER, Integer.valueOf(0)));

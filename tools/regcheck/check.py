@@ -1020,6 +1020,31 @@ def main():
     check(not mismatched, "every package declaration matches the directory",
           "; ".join(mismatched[:6]))
 
+    # 61c. Every block that goes into the Forge registry needs a registry name.
+    #
+    # A block without setRegistryName() has a null registry name and
+    # ForgeRegistry.add throws "Can't use a null-name for the registry" while
+    # the game is still initialising - the crash report blames the registry
+    # event, not the block. Two console blocks shipped like that once.
+    nameless = []
+    for dirpath, _dirs, names in os.walk(os.path.join(ROOT, "src/main/java")):
+        for name in names:
+            if not name.endswith(".java"):
+                continue
+            path = os.path.join(dirpath, name)
+            body = read(path)
+            if "extends Block" not in body and "extends BlockContainer" not in body:
+                continue
+            if "abstract class" in body:
+                continue      # 抽象基类不进注册表
+            if "setRegistryName" in body:
+                continue
+            if "public static final Block" in body:
+                continue
+            nameless.append(os.path.relpath(path, ROOT))
+    check(not nameless, "every registered block has a registry name",
+          "no setRegistryName: " + "; ".join(nameless[:6]))
+
     # 62. The three client model tables must stay aligned with the item registry.
     #
     # ClientProxy keeps item models, items and metadata in three parallel lists.

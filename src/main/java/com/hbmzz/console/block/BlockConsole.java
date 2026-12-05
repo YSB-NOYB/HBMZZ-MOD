@@ -49,6 +49,10 @@ public class BlockConsole extends BlockContainer {
 
     public BlockConsole() {
         super(Material.IRON);
+        // ★ 注册名必须在构造时给：不设就是 null，ForgeRegistry.add 直接抛
+        //   "Can't use a null-name for the registry" —— 整个游戏起不来。
+        setRegistryName(com.hbmzz.HBMZZ.MODID, "console_panel");
+        setUnlocalizedName(com.hbmzz.HBMZZ.MODID + ".console_panel");
         setDefaultState(this.blockState.getBaseState().withProperty(UP, Boolean.TRUE));
         setHardness(2.5F);
         setResistance(12.0F);

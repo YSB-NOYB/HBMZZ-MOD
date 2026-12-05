@@ -1,0 +1,182 @@
+/*
+ * 离线测试：不动 Minecraft，直接跑内核（TrainCore 零 Minecraft 依赖）。
+ * 用法：
+ *   javac -cp build/libs/hbmzz-5.0.0.jar -d build/tmp/tests tools/tests/TrainCoreTest.java
+ *   java  -cp build/libs/hbmzz-5.0.0.jar;build/tmp/tests TrainCoreTest
+ *
+ * 覆盖三件反复出问题的事：
+ *   ① 到站开门（相位机：RUN → BRAKING → DOOR_OPENING → DWELL → DOOR_CLOSING）
+ *   ② 空载不发车（车里没人、站台没人 → 继续停着）
+ *   ③ 弯道时车厢跟着轨道走（位姿不是"车头直线往后排"）
+ */
+import com.rsaudio.train.TrainCore;
+import com.rsaudio.train.TrainSettings;
+import com.rsaudio.train.TrainSpec;
+
+public class TrainCoreTest {
+
+    private static int failures = 0;
+    /** 当前测试铺过的轨道格（用来判断车厢位姿有没有贴在轨道上） */
+    private static final java.util.List<int[]> RAIL_CELLS = new java.util.ArrayList<int[]>();
+
+    public static void main(String[] args) {
+        testDoorOpensAtStation();
+        testEmptyTrainHolds();
+        testCornerPosesFollowTrack();
+        System.out.println(failures == 0 ? "\n全部通过" : "\n失败 " + failures + " 项");
+        System.exit(failures == 0 ? 0 : 1);
+    }
+
+    // ---------------------------------------------------------------- ① 开门
+
+    private static void testDoorOpensAtStation() {
+        TrainCore core = new TrainCore(new TrainSettings());
+        for (int z = 0; z <= 19; z++) {
+            core.addRail(0, 4, z, TrainSpec.DIR_POS_Z, false);
+        }
+        core.addStation(0, 4, 2, "A", 100);
+        core.addStation(0, 4, 12, "B", 100);
+        core.rebuildLinks();
+        while (core.cars() < 3) {
+            core.addCar();
+        }
+        core.startAtStation(0);
+        core.setPassengers(1);   // 有人上车，停站结束才关门（空载会一直停着）
+
+        boolean sawDwell = false;
+        boolean sawOpen = false;
+        boolean sawClose = false;
+        int openTick = -1;
+        int phaseAtOpen = -1;
+        for (int i = 0; i < 4000; i++) {
+            core.tick();
+            core.setPassengers(1);
+            int phase = core.getPhase();
+            if (phase == TrainSpec.PH_DWELL) {
+                sawDwell = true;
+            }
+            if (core.doorOpen()) {
+                sawOpen = true;
+                if (openTick < 0) {
+                    openTick = i;
+                    phaseAtOpen = phase;
+                }
+            }
+            if (sawOpen && phase == TrainSpec.PH_DOOR_CLOSING) {
+                sawClose = true;
+            }
+            if (sawClose) {
+                break;
+            }
+        }
+        check("① 到站会进 DWELL", sawDwell);
+        check("① 停站时门是开的", sawOpen);
+        check("① 停完会关门", sawClose);
+        check("① 失败原因不是故障（fail=" + core.getFail() + "）", core.getFail() == TrainSpec.FAIL_NONE);
+        if (openTick >= 0) {
+            System.out.println("   开门发生在第 " + openTick + " tick，相位=" + phaseAtOpen);
+        }
+    }
+
+    // ---------------------------------------------------------------- ② 空载
+
+    private static void testEmptyTrainHolds() {
+        TrainCore core = new TrainCore(new TrainSettings());
+        for (int z = 0; z <= 19; z++) {
+            core.addRail(0, 4, z, TrainSpec.DIR_POS_Z, false);
+        }
+        core.addStation(0, 4, 2, "A", 100);
+        core.addStation(0, 4, 12, "B", 100);
+        core.rebuildLinks();
+        while (core.cars() < 3) {
+            core.addCar();
+        }
+        core.startAtStation(0);
+        // 模拟 MC 层：车里没人、站台也没人等
+        core.setPassengers(0);
+        core.setWaiting(0);
+
+        boolean dwell = false;
+        boolean left = false;
+        for (int i = 0; i < 4000; i++) {
+            core.tick();
+            core.setPassengers(0);
+            core.setWaiting(0);
+            if (core.getPhase() == TrainSpec.PH_DWELL) {
+                dwell = true;
+            }
+            if (dwell && core.getPhase() == TrainSpec.PH_ACCEL) {
+                left = true;
+            }
+            if (left) {
+                break;
+            }
+        }
+        check("② 空载到站会停着开门", dwell);
+        check("② 空载不会自己开走", !left);
+    }
+
+    // ---------------------------------------------------------------- ③ 弯道
+
+    private static void testCornerPosesFollowTrack() {
+        TrainCore core = new TrainCore(new TrainSettings());
+        // L 形：z=0..9 沿 +Z，再 x=1..9 沿 +X（拐角在 (0,4,9)）
+        RAIL_CELLS.clear();
+        for (int z = 0; z <= 9; z++) {
+            core.addRail(0, 4, z, TrainSpec.DIR_POS_Z, false);
+            RAIL_CELLS.add(new int[] { 0, 4, z });
+        }
+        for (int x = 1; x <= 9; x++) {
+            core.addRail(x, 4, 9, TrainSpec.DIR_POS_X, false);
+            RAIL_CELLS.add(new int[] { x, 4, 9 });
+        }
+        core.addStation(0, 4, 0, "起", 60);
+        core.rebuildLinks();
+        while (core.cars() < 3) {
+            core.addCar();
+        }
+        core.startAtStation(0);
+
+        double pitch = TrainSpec.CELLS_PER_CAR;
+        boolean checked = false;
+        boolean onTrack = true;
+        String detail = "";
+        for (int t = 0; t < 3000; t++) {
+            core.tick();
+            core.setPassengers(1);   // 有人乘车，车才发车（空载规则）
+            double hz = core.worldZ();
+            double hx = core.worldX();
+            if (hz > 5.0D && hz < 10.0D && hx < 1.5D) {
+                double[] car = core.poseBehind(pitch);
+                if (car != null) {
+                    checked = true;
+                    double best = Double.MAX_VALUE;
+                    for (int[] c : RAIL_CELLS) {
+                        double dx = car[0] - (c[0] + 0.5D);
+                        double dz = car[2] - (c[2] + 0.5D);
+                        double d = Math.sqrt(dx * dx + dz * dz);
+                        if (d < best) {
+                            best = d;
+                        }
+                    }
+                    if (best > 1.2D) {
+                        onTrack = false;
+                        detail = String.format("车厢位姿 %.2f,%.2f 离最近轨道 %.2f 格",
+                                car[0], car[2], best);
+                    }
+                }
+            }
+            if (checked && !onTrack) {
+                break;
+            }
+        }
+        check("③ 弯道上车厢位姿落在轨道上（" + detail + "）", checked && onTrack);
+    }
+
+    private static void check(String what, boolean ok) {
+        System.out.println((ok ? "PASS  " : "FAIL  ") + what);
+        if (!ok) {
+            failures++;
+        }
+    }
+}

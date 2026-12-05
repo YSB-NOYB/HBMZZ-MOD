@@ -498,6 +498,7 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
         float yaw = previous ? prevRotationYaw : rotationYaw;
         double halfW = carW * 0.5D + 0.15D;
         double halfL = carLen * 0.5D + 0.15D;
+        double pitch = getPitch();
         // ★ 按每节车厢自己的轨道位姿判定（过弯时车厢不在车头正后方）
         double[][] frames = carFrames();
         for (int i = 1; i < frames.length; i++) {
@@ -517,7 +518,11 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
             if (wy < floor - 0.80D || wy > top) {
                 continue;
             }
-            if (Math.abs(lx) <= halfW && Math.abs(lz) <= halfL) {
+            // ★ 判定范围要把"贯通道"那一段算进来：两节车厢之间有 0.4 格的空隙，
+            //   站在那儿的人也在车上（以前 |lz| 超出车长一半 → 判成"不在车上"
+            //   → 不被随车搬运 → 车一动就被甩下来）。
+            double backZ = (i < frames.length - 1) ? -(pitch - halfL) : -halfL;
+            if (Math.abs(lx) <= halfW && lz >= backZ && lz <= halfL) {
                 return new double[] { lx, wy - f[1], lz, i };
             }
         }
@@ -1149,6 +1154,7 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
         }
         double halfW = carW * 0.5D - 0.10D;
         double halfL = carLen * 0.5D - 0.10D;
+        double pitch = getPitch();
         // ★ 编组节数以"服务端推来的读数"为准（客户端那份内核的 cars 是实体生成时的快照，
         //   中途挂车厢不会更新）。拿错了会少判一节车厢 —— 表现在最后一节"进得去、听不见"。
         int cars = core.cars();
@@ -1178,7 +1184,8 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
             if (entity.posY < floor - 0.6D || entity.posY > top) {
                 continue;
             }
-            if (Math.abs(lx) <= halfW && Math.abs(lz) <= halfL) {
+            double backZ = (i < frames.length - 1) ? -(pitch - halfL) : -halfL;
+            if (Math.abs(lx) <= halfW && lz >= backZ && lz <= halfL) {
                 return true;
             }
         }

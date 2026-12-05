@@ -258,7 +258,8 @@ public class TrainRideHandler {
 
         // 车头：没有车门，两侧是整面墙（驾驶室）
         addCar(out, train, train.posX, train.posY, train.posZ, train.rotationYaw,
-                hw, hl, floor, top, th, floorTh, doorHalf, doorTop, false, false);
+                hw, hl, floor, top, th, floorTh, doorHalf, doorTop, false, false,
+                -hl, true, true);
 
         float[] poses = ClientTrainState.poses(train.getEntityId());
         for (int i = 1; i <= cars; i++) {
@@ -279,8 +280,12 @@ public class TrainRideHandler {
                 //   玩家会撞到一个悬在半空的箱子。这一节直接不生成碰撞面。
                 continue;
             }
+            // 贯通道：车厢 i 与 i+1 之间那 0.4 格也要有地板，
+            // 否则人站在两节车厢之间脚下是空的（"没有碰撞箱"）。
+            double backZ = (i < cars) ? -(train.getPitch() - hl) : -hl;
             addCar(out, train, cx, cy, cz, yaw, hw, hl, floor, top, th, floorTh,
-                    doorHalf, doorTop, true, train.isDoorOpen());
+                    doorHalf, doorTop, true, train.isDoorOpen(), backZ,
+                    i == 1, i == cars);
         }
         return out;
     }
@@ -290,13 +295,18 @@ public class TrainRideHandler {
                                double cx, double cy, double cz, float yaw,
                                double hw, double hl, double floor, double top,
                                double th, double floorTh, double doorHalf, double doorTop,
-                               boolean hasDoor, boolean doorOpen) {
-        // 地板 / 车顶
-        out.add(worldBox(cx, cy, cz, yaw, -hw, floor - floorTh, -hl, hw, floor, hl));
-        out.add(worldBox(cx, cy, cz, yaw, -hw, top, -hl, hw, top + th, hl));
-        // 两端墙
-        out.add(worldBox(cx, cy, cz, yaw, -hw, floor, -hl, hw, top, -hl + th));
-        out.add(worldBox(cx, cy, cz, yaw, -hw, floor, hl - th, hw, top, hl));
+                               boolean hasDoor, boolean doorOpen,
+                               double backZ, boolean frontWall, boolean rearWall) {
+        // 地板 / 车顶：一直铺到下一节车厢（贯通道），所以是 backZ..+hl
+        out.add(worldBox(cx, cy, cz, yaw, -hw, floor - floorTh, backZ, hw, floor, hl));
+        out.add(worldBox(cx, cy, cz, yaw, -hw, top, backZ, hw, top + th, hl));
+        // 端墙：只在编组的最前/最后保留 —— 中间那几道墙正好堵住贯通道
+        if (frontWall) {
+            out.add(worldBox(cx, cy, cz, yaw, -hw, floor, hl - th, hw, top, hl));
+        }
+        if (rearWall) {
+            out.add(worldBox(cx, cy, cz, yaw, -hw, floor, backZ, hw, top, backZ + th));
+        }
         // 两侧
         for (int s = -1; s <= 1; s += 2) {
             double xOuter = s * hw;
@@ -304,10 +314,10 @@ public class TrainRideHandler {
             double xa = Math.min(xOuter, xInner);
             double xb = Math.max(xOuter, xInner);
             if (!hasDoor) {
-                out.add(worldBox(cx, cy, cz, yaw, xa, floor, -hl, xb, top, hl));
+                out.add(worldBox(cx, cy, cz, yaw, xa, floor, backZ, xb, top, hl));
                 continue;
             }
-            out.add(worldBox(cx, cy, cz, yaw, xa, floor, -hl, xb, top, -doorHalf));
+            out.add(worldBox(cx, cy, cz, yaw, xa, floor, backZ, xb, top, -doorHalf));
             out.add(worldBox(cx, cy, cz, yaw, xa, floor, doorHalf, xb, top, hl));
             out.add(worldBox(cx, cy, cz, yaw, xa, doorTop, -doorHalf, xb, top, doorHalf));
             if (!doorOpen) {

@@ -82,6 +82,10 @@ public class TrainRideHandler {
                 }
                 LAST_POS.put(Integer.valueOf(train.getEntityId()),
                         new double[] { train.posX, train.posY, train.posZ });
+                TrainDebug.lastCarryDx = dx;
+                TrainDebug.lastCarryDy = dy;
+                TrainDebug.lastCarryDz = dz;
+                TrainDebug.lastInside = true;
                 if (dx * dx + dy * dy + dz * dz > 1.0e-10D) {
                     player.setPosition(player.posX + dx, player.posY + dy, player.posZ + dz);
                 }
@@ -128,6 +132,7 @@ public class TrainRideHandler {
      * </ul>
      */
     private static void resolve(EntityTrain train, EntityPlayer player) {
+        TrainDebug.lastInside = train.isInsideCabin(player);
         if (train.isInsideCabin(player)) {
             resolveInterior(train, player);
             return;
@@ -193,11 +198,15 @@ public class TrainRideHandler {
         double pitch = train.getPitch();
         double floor = TrainSpec.CAR_FLOOR_Y;
         double top = TrainSpec.CAR_Y0 + TrainSpec.CAR_H;
-        int cars = train.getCore().cars();
-        for (int i = 1; i <= cars; i++) {
-            double cz = -i * (double) pitch;
-            AxisAlignedBB hull = worldBox(train.posX, train.posY, train.posZ, train.rotationYaw,
-                    -hw, floor, cz - hl, hw, top, cz + hl);
+        // ★ 用每节车厢自己的轨道位姿（车头 + 各车厢），不要"车头直线往后排"
+        double[][] frames = train.carFrames();
+        for (int i = 1; i < frames.length; i++) {
+            double[] f = frames[i];
+            if (f == null) {
+                continue;
+            }
+            AxisAlignedBB hull = worldBox(f[0], f[1], f[2], (float) f[3],
+                    -hw, floor, -hl, hw, top, hl);
             AxisAlignedBB pb = player.getEntityBoundingBox();
             if (hull.maxX <= pb.minX || hull.minX >= pb.maxX
                     || hull.maxY <= pb.minY || hull.minY >= pb.maxY

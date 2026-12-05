@@ -396,6 +396,7 @@ public class ClientProxy extends CommonProxy {
                 //   不放进 ClientSoundPlayer：那是"按方块位置放音"的一套表，
                 //   和"按实体 id 放音"是两件事，混在一起会出现两套表抢同一路音源。
                 com.rsaudio.client.TrainCabinAudio.tick();
+                com.rsaudio.client.TrainDebug.tick();
             } catch (Throwable t) {
                 RsAudio.warn("音频结束检测异常: " + t);
             }

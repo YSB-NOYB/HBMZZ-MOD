@@ -437,33 +437,88 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
      *
      * @param previous true = 用上一 tick 的位置/朝向判断（"他刚才在不在车里"）
      */
+    /**
+     * 每节车厢的<b>世界坐标框架</b> {x, y, z, yaw}，下标 0 是车头。
+     * <p>
+     * ★ 车厢必须按轨道位姿算，不能"车头位置 + 直线往后排"：
+     *   过弯时后者会把车厢算到弯道外侧 —— 人站在车厢里会被判定成"不在车上"，
+     *   车门判定、随车搬运、碰撞箱全都跟着错（表现为"上车就被甩下来"）。
+     * <p>
+     * 客户端用同步来的位姿，服务端用内核的 {@code poseBehind}，两边一致。
+     */
+    public double[][] carFrames() {
+        int cars = core.cars();
+        if (world != null && world.isRemote) {
+            int[] st = com.rsaudio.client.ClientTrainState.get(getEntityId());
+            if (st != null) {
+                cars = com.rsaudio.client.ClientTrainState.cars(st);
+            }
+        }
+        double[][] out = new double[Math.max(1, cars + 1)][];
+        out[0] = new double[] { posX, posY, posZ, rotationYaw };
+        float[] poses = (world != null && world.isRemote)
+                ? com.rsaudio.client.ClientTrainState.poses(getEntityId()) : null;
+        double pitch = getPitch();
+        for (int i = 1; i <= cars; i++) {
+            double x;
+            double y;
+            double z;
+            double yaw;
+            if (poses != null && poses.length >= i * 4) {
+                int o = (i - 1) * 4;
+                x = poses[o];
+                y = poses[o + 1];
+                z = poses[o + 2];
+                yaw = poses[o + 3];
+            } else {
+                double[] p = core.poseBehind(i * pitch);
+                if (p != null) {
+                    x = p[0];
+                    y = p[1];
+                    z = p[2];
+                    yaw = p[3];
+                } else {
+                    // 兜底：直线往后挂
+                    double rad = Math.toRadians(this.rotationYaw);
+                    x = posX + Math.sin(rad) * i * pitch;
+                    y = posY;
+                    z = posZ - Math.cos(rad) * i * pitch;
+                    yaw = this.rotationYaw;
+                }
+            }
+            out[i] = new double[] { x, y, z, yaw };
+        }
+        return out;
+    }
+
     public double[] cabinLocal(double wx, double wy, double wz, boolean previous) {
         double baseX = previous ? prevPosX : posX;
         double baseY = previous ? prevPosY : posY;
         double baseZ = previous ? prevPosZ : posZ;
         float yaw = previous ? prevRotationYaw : rotationYaw;
-        double dx = wx - baseX;
-        double dz = wz - baseZ;
-        double rad = Math.toRadians(yaw);
-        double cos = Math.cos(rad);
-        double sin = Math.sin(rad);
-        double lx = dx * cos + dz * sin;
-        double lz = -dx * sin + dz * cos;
-        double floor = baseY + TrainSpec.CAR_FLOOR_Y;
-        double top = baseY + TrainSpec.CAR_Y0 + TrainSpec.CAR_H;
-        if (wy < floor - 0.80D || wy > top) {
-            return null;
-        }
-        int cars = core.cars();
-        // 判定范围比车体略宽一点：站在门洞边缘（半个身子在外面）也算"在车上"，
-        // 否则跨门槛那一 tick 会掉出去。
         double halfW = carW * 0.5D + 0.15D;
         double halfL = carLen * 0.5D + 0.15D;
-        int pitch = getPitch();
-        for (int i = 1; i <= cars; i++) {
-            double center = -i * (double) pitch;
-            if (Math.abs(lx) <= halfW && Math.abs(lz - center) <= halfL) {
-                return new double[] { lx, wy - baseY, lz, i };
+        // ★ 按每节车厢自己的轨道位姿判定（过弯时车厢不在车头正后方）
+        double[][] frames = carFrames();
+        for (int i = 1; i < frames.length; i++) {
+            double[] f = frames[i];
+            if (f == null) {
+                continue;
+            }
+            double dx = wx - f[0];
+            double dz = wz - f[2];
+            double rad = Math.toRadians(f[3]);
+            double cos = Math.cos(rad);
+            double sin = Math.sin(rad);
+            double lx = dx * cos + dz * sin;
+            double lz = -dx * sin + dz * cos;
+            double floor = f[1] + TrainSpec.CAR_FLOOR_Y;
+            double top = f[1] + TrainSpec.CAR_Y0 + TrainSpec.CAR_H;
+            if (wy < floor - 0.80D || wy > top) {
+                continue;
+            }
+            if (Math.abs(lx) <= halfW && Math.abs(lz) <= halfL) {
+                return new double[] { lx, wy - f[1], lz, i };
             }
         }
         return null;
@@ -1092,20 +1147,6 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
         if (entity == null) {
             return false;
         }
-        double dx = entity.posX - this.posX;
-        double dz = entity.posZ - this.posZ;
-        double rad = Math.toRadians(this.rotationYaw);
-        double cos = Math.cos(rad);
-        double sin = Math.sin(rad);
-        double lx = dx * cos + dz * sin;
-        double lz = -dx * sin + dz * cos;
-
-        double floor = this.posY + TrainSpec.CAR_FLOOR_Y;
-        double top = this.posY + TrainSpec.CAR_Y0 + TrainSpec.CAR_H;
-        // 脚底可以略低于地板（刚跨进门那一瞬），但不接受"人在车底下面"
-        if (entity.posY < floor - 0.6D || entity.posY > top) {
-            return false;
-        }
         double halfW = carW * 0.5D - 0.10D;
         double halfL = carLen * 0.5D - 0.10D;
         // ★ 编组节数以"服务端推来的读数"为准（客户端那份内核的 cars 是实体生成时的快照，
@@ -1117,10 +1158,27 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
                 cars = com.rsaudio.client.ClientTrainState.cars(st);
             }
         }
-        int pitch = getPitch();
-        for (int i = 1; i <= cars; i++) {
-            double center = -i * (double) pitch;
-            if (Math.abs(lx) <= halfW && Math.abs(lz - center) <= halfL) {
+        // ★ 同样按每节车厢的轨道位姿判定
+        double[][] frames = carFrames();
+        for (int i = 1; i < frames.length; i++) {
+            double[] f = frames[i];
+            if (f == null) {
+                continue;
+            }
+            double dx = entity.posX - f[0];
+            double dz = entity.posZ - f[2];
+            double rad = Math.toRadians(f[3]);
+            double cos = Math.cos(rad);
+            double sin = Math.sin(rad);
+            double lx = dx * cos + dz * sin;
+            double lz = -dx * sin + dz * cos;
+            double floor = f[1] + TrainSpec.CAR_FLOOR_Y;
+            double top = f[1] + TrainSpec.CAR_Y0 + TrainSpec.CAR_H;
+            // 脚底可以略低于地板（刚跨进门那一瞬），但不接受"人在车底下面"
+            if (entity.posY < floor - 0.6D || entity.posY > top) {
+                continue;
+            }
+            if (Math.abs(lx) <= halfW && Math.abs(lz) <= halfL) {
                 return true;
             }
         }

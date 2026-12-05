@@ -173,7 +173,9 @@ public class TrainRenderer extends Render<EntityTrain> {
         if (CameraFeedRenderer.isRenderingOffscreen()) {
             return;
         }
+        TrainDebug.renderFrames++;
         Minecraft mc = Minecraft.getMinecraft();
+        TrainDebug.lastRenderTick = mc.world == null ? -1L : mc.world.getTotalWorldTime();
         if (mc.player == null || mc.world == null) {
             return;
         }
@@ -196,11 +198,20 @@ public class TrainRenderer extends Render<EntityTrain> {
         double dyp = entity.posY - entity.prevPosY;
         double dzp = entity.posZ - entity.prevPosZ;
         boolean prevSane = (dxp * dxp + dyp * dyp + dzp * dzp) <= 1.0D;
-        double ix = prevSane ? entity.prevPosX + dxp * partialTicks : entity.posX;
-        double iy = prevSane ? entity.prevPosY + dyp * partialTicks : entity.posY;
-        double iz = prevSane ? entity.prevPosZ + dzp * partialTicks : entity.posZ;
         float dyaw = normalizeDeg(entity.rotationYaw - entity.prevRotationYaw);
         float iyaw = prevSane ? entity.prevRotationYaw + dyaw * partialTicks : entity.rotationYaw;
+
+        // ★★★ 坐标系：原版把实体位置<b>减去摄像机位置</b>之后交给渲染器
+        //   （RenderManager 里 {@code x - renderPosX}），也就是传进来的 x/y/z
+        //   已经是"相对摄像机"的坐标。
+        //   以前这里用 entity.posX（绝对世界坐标）再 translate 一次 ——
+        //   等于把车画到了"摄像机旁边 1080 格"的地方：玩家站在车厢里，
+        //   眼前是空的（车厢内饰全在远处），碰撞箱却在脚下 —— 全对不上。
+        //   现在车头直接用传进来的 x/y/z，摄像机位置由它们反推，
+        //   车厢位姿（世界坐标）也用同一个摄像机位置换算，两边就对得上了。
+        double camX = entity.posX - x;
+        double camY = entity.posY - y;
+        double camZ = entity.posZ - z;
 
         // ---- 读数（客户端可能还没收到包，全部有兜底）
         int[] st = ClientTrainState.get(entity.getEntityId());
@@ -228,7 +239,7 @@ public class TrainRenderer extends Render<EntityTrain> {
         // ★ 位置用**插值后**的 ix/iy/iz，不是渲染器拿到的 x/y/z。
         //   实体坐标是服务端每 3 刻推一次的离散快照，直接用 x/y/z 的话车是
         //   "一格一格跳"的；iy 尤其重要 —— 漏掉它车会在坡道上上下抽动。
-        GlStateManager.translate(ix, iy, iz);
+        GlStateManager.translate(x, y, z);
         // 车体几何按"车头朝 +Z"写，而 MC 的朝向是 (-sin yaw, cos yaw)，
         // 所以这里必须是 -iyaw（详见类注释里那一段）。
         GlStateManager.rotate(-iyaw, 0.0F, 1.0F, 0.0F);
@@ -310,19 +321,22 @@ public class TrainRenderer extends Render<EntityTrain> {
                 //   必须减掉 viewerPos。2026-12-04 的"连车都没有"就是这个：
                 //   车头正常画出来了，三节车厢全被送到屏幕外。
                 GlStateManager.pushMatrix();
-                GlStateManager.translate(cx - this.renderManager.viewerPosX,
-                        cy - this.renderManager.viewerPosY,
-                        cz - this.renderManager.viewerPosZ);
+                GlStateManager.translate(cx - camX, cy - camY, cz - camZ);
                 GlStateManager.rotate(-cyaw, 0.0F, 1.0F, 0.0F);
                 GlStateManager.scale(sizeX, 1.0D, sizeZ);
                 drawCar(buf, side, roof, nose, end, door, bogie, metal, glass, interior, terminal,
                         -halfHead, halfHead, false, i == cars, hanging, doorAjar, phase);
                 GlStateManager.popMatrix();
             } else {
-                // 还没收到位姿（刚生成的头 2 tick）：退回直线挂在车头后面（车头局部坐标）
+                // 还没收到位姿（刚生成的头几 tick）：退回"车头直线往后挂"，
+                // 但仍然用<b>摄像机相对坐标</b>（原来这里用的是绝对世界坐标 ix/iy/iz，
+                // 等于把车厢画到摄像机旁边一千多格的地方 —— 就是"车厢全没了"）。
                 double center = -i * TrainSpec.CELLS_PER_CAR;
+                double rad0 = Math.toRadians(iyaw);
+                double bx = entity.posX + Math.sin(rad0) * -center;
+                double bz = entity.posZ + Math.cos(rad0) * -center;
                 GlStateManager.pushMatrix();
-                GlStateManager.translate(ix, iy, iz);
+                GlStateManager.translate(bx - camX, entity.posY - camY, bz - camZ);
                 GlStateManager.rotate(-iyaw, 0.0F, 1.0F, 0.0F);
                 GlStateManager.scale(sizeX, 1.0D, sizeZ);
                 drawCar(buf, side, roof, nose, end, door, bogie, metal, glass, interior, terminal,

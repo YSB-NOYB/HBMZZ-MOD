@@ -29,6 +29,8 @@ public class ConsoleCoreTest {
         testGaugeReadsChannel();
         testLayoutClamp();
         testTheme();
+        testWorkflow();
+        testGeometry();
         System.out.println(failures == 0 ? "\n全部通过" : "\n失败 " + failures + " 项");
         System.exit(failures == 0 ? 0 : 1);
     }
@@ -100,6 +102,81 @@ public class ConsoleCoreTest {
         c.accent = 0x123456;
         check("⑥ 单独改一项生效", c.accent() == 0x123456);
         check("⑥ 没改的仍取预设", c.face() == t.face());
+    }
+
+    // ------------------------------------------------- ⑦ 控件工作流
+
+    /**
+     * 工作流：取反 / 量程 / 模式 / 互锁 / 多元件合并。
+     */
+    private static void testWorkflow() {
+        ConsoleCore core = new ConsoleCore();
+        ConsoleWidgetState t = new ConsoleWidgetState(ConsoleSpec.TYPE_TOGGLE, 0, 0, 2, 2, 1);
+        core.state().add(t);
+        // 取反：原始 15 → 通道 0
+        t.invert = true;
+        core.setWidgetValue(0, 15);
+        check("⑦ 取反：15 变 0", core.readChannel(1) == 0);
+        core.setWidgetValue(0, 0);
+        check("⑦ 取反：0 变 15", core.readChannel(1) == 15);
+        // 量程：0..15 映射到 0..5
+        t.invert = false;
+        t.scaleMax = 5;
+        core.setWidgetValue(0, 15);
+        check("⑦ 量程：15 映射成 5", core.readChannel(1) == 5);
+        core.setWidgetValue(0, 8);
+        check("⑦ 量程：8 映射成 3", core.readChannel(1) == 3);
+        // 互锁：互锁通道为 0 时本控件不输出
+        t.scaleMax = -1;
+        t.interlock = 2;
+        core.setWidgetValue(0, 15);
+        check("⑦ 互锁未满足时不输出", core.readChannel(1) == 0);
+        core.writeChannel(2, 1, ConsoleCore.SOURCE_API);
+        core.recompute(10L);
+        check("⑦ 互锁满足后恢复输出", core.readChannel(1) == 15);
+        // 多元件合并：取最大值（两个控件写同一条通道）
+        ConsoleWidgetState a = new ConsoleWidgetState(ConsoleSpec.TYPE_SLIDER, 4, 0, 3, 2, 7);
+        core.state().add(a);
+        core.setWidgetValue(1, 9);
+        ConsoleWidgetState b = new ConsoleWidgetState(ConsoleSpec.TYPE_TOGGLE, 8, 4, 2, 2, 7);
+        core.state().add(b);
+        core.setWidgetValue(2, 4);
+        check("⑦ 同通道多元件取最大值", core.readChannel(7) == 9);
+        // 脉冲：置位后过一会儿自动回零
+        ConsoleWidgetState p = new ConsoleWidgetState(ConsoleSpec.TYPE_PUSHROD, 8, 0, 2, 3, 8);
+        p.mode = ConsoleSpec.MODE_PULSE;
+        core.state().add(p);
+        // ★ 用真实下标，别写死 —— 前面加过元件，下标会往后挪
+        int pidx = core.state().widgets().indexOf(p);
+        core.setWidgetValue(pidx, 15);
+        check("⑦ 脉冲刚触发时输出 15", core.readChannel(8) == 15);
+        core.recompute(100L);
+        check("⑦ 脉冲过期后回零", core.readChannel(8) == 0);
+    }
+
+    // ------------------------------------------------- ⑧ 面板几何（照 CCP）
+
+    /**
+     * 斜面高度：{@code h(z) = (H − 0.5·tanα) + tanα·z}。
+     * 平放（角度 0）时整块板是一个高度；斜着时前后沿有落差。
+     */
+    private static void testGeometry() {
+        ConsolePanelState s = new ConsolePanelState();
+        s.setGeometry(0.0F, 0.0F, 0.0F, 0.0F, 1.0F, 0.0F, true);
+        float back = s.heightAt(0.0F);
+        float front = s.heightAt(1.0F);
+        check("⑧ 平放时前后沿同高", Math.abs(back - front) < 1.0e-4F);
+        check("⑧ 平放高度就是设定值", Math.abs(back - 1.0F) < 1.0e-4F);
+        s.setGeometry(0.0F, 0.0F, 0.0F, 0.0F, 1.0F, 30.0F, true);
+        float b2 = s.heightAt(0.0F);
+        float f2 = s.heightAt(1.0F);
+        check("⑧ 斜放时前高后低", f2 > b2);
+        // 裁剪：矩形必须是 a..1-c
+        s.setGeometry(0.1F, 0.2F, 0.3F, 0.15F, 1.0F, 0.0F, true);
+        float[] r = s.rect();
+        check("⑧ 裁剪后的矩形正确",
+                Math.abs(r[0] - 0.1F) < 1.0e-6F && Math.abs(r[1] - 0.2F) < 1.0e-6F
+                        && Math.abs(r[2] - 0.7F) < 1.0e-6F && Math.abs(r[3] - 0.85F) < 1.0e-6F);
     }
 
     private static void check(String what, boolean ok) {

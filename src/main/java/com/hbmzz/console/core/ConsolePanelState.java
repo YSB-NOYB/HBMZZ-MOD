@@ -22,6 +22,23 @@ public class ConsolePanelState {
     /** 每个通道当前的红石强度（0..15） */
     private final int[] channels = new int[ConsoleSpec.CHANNELS];
 
+    // ---- 面板几何（照 CCP：方块面上的一块斜板） ----
+
+    /** 左边的裁剪（0..0.9） */
+    private float aOff = 0.0F;
+    /** 后边的裁剪（0..0.9） */
+    private float bOff = 0.0F;
+    /** 右边的裁剪（0..0.9） */
+    private float cOff = 0.0F;
+    /** 前边的裁剪（0..0.9） */
+    private float dOff = 0.0F;
+    /** 斜面高端的高度（格）：0 = 完全贴面/平贴地面 */
+    private float panelHeight = 1.0F;
+    /** 倾角（度）：0 = 平放，>0 = 斜着伸出去 */
+    private float tiltDeg = 0.0F;
+    /** 朝上还是朝下（天花板上的面板要朝下） */
+    private boolean faceUp = true;
+
     public int getWidth() {
         return width;
     }
@@ -39,6 +56,75 @@ public class ConsolePanelState {
 
     public ConsoleTheme theme() {
         return theme;
+    }
+
+    // ---------------------------------------------------------------- 面板几何
+
+    public float aOff() {
+        return aOff;
+    }
+
+    public float bOff() {
+        return bOff;
+    }
+
+    public float cOff() {
+        return cOff;
+    }
+
+    public float dOff() {
+        return dOff;
+    }
+
+    /** 斜面高端高度 */
+    public float panelHeight() {
+        return panelHeight;
+    }
+
+    /** 倾角（度） */
+    public float tiltDeg() {
+        return tiltDeg;
+    }
+
+    /** 朝上还是朝下 */
+    public boolean faceUp() {
+        return faceUp;
+    }
+
+    /** 一次性改几何参数 */
+    public void setGeometry(float a, float b, float c, float d,
+                             float height, float tilt, boolean up) {
+        this.aOff = ConsoleSpec.clampOffset(a);
+        this.bOff = ConsoleSpec.clampOffset(b);
+        this.cOff = ConsoleSpec.clampOffset(c);
+        this.dOff = ConsoleSpec.clampOffset(d);
+        this.panelHeight = ConsoleSpec.clampPanelHeight(height);
+        this.tiltDeg = ConsoleSpec.clampTilt(tilt);
+        this.faceUp = up;
+    }
+
+    /** 面板在方块面上的矩形 {x0, z0, x1, z1}（0..1） */
+    public float[] rect() {
+        return new float[] { aOff, bOff, 1.0F - cOff, 1.0F - dOff };
+    }
+
+    /**
+     * 斜面上某个深度处的高度。
+     * <p>
+     * ★ 与 CCP 的 {@code getSlopeHeightFromZ} 同一个式子：
+     *   {@code h(z) = (H - 0.5·tanα) + tanα·z}
+     *   z 是<b>裁剪后</b>的归一化深度（0..1）。角度为 0 时退化成"平的一块板"。
+     */
+    public float heightAt(float z) {
+        double ang = Math.toRadians(tiltDeg);
+        double halfH = 0.5D * Math.tan(ang);
+        return (float) ((panelHeight - halfH) + Math.tan(ang) * z);
+    }
+
+    /** 斜面在 z 方向的总落差（格） */
+    public float slopeDrop() {
+        double ang = Math.toRadians(tiltDeg);
+        return (float) (Math.tan(ang) * (rect()[3] - rect()[1]));
     }
 
     public List<ConsoleWidgetState> widgets() {

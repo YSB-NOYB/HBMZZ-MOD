@@ -71,7 +71,7 @@ public class TileConsole extends TileEntity implements ITickable {
     public void update() {
         // ★ 每 tick 重算一次：元件值是"真相"，通道是"输出"。
         //   谁改了元件（界面 / API / 别的 Mod），这一 tick 都会同步到通道上。
-        core.recompute();
+        core.recompute(world == null ? 0L : world.getTotalWorldTime());
     }
 
     @Override
@@ -100,6 +100,14 @@ public class TileConsole extends TileEntity implements ITickable {
         ConsolePanelState s = core.state();
         tag.setInteger("W", s.getWidth());
         tag.setInteger("H", s.getHeight());
+        // 面板几何（照 CCP）
+        tag.setFloat("GA", s.aOff());
+        tag.setFloat("GB", s.bOff());
+        tag.setFloat("GC", s.cOff());
+        tag.setFloat("GD", s.dOff());
+        tag.setFloat("GH", s.panelHeight());
+        tag.setFloat("GT", s.tiltDeg());
+        tag.setBoolean("GU", s.faceUp());
         ConsoleTheme t = s.theme();
         tag.setInteger("Theme", t.palette);
         tag.setInteger("TBg", t.background);
@@ -123,6 +131,11 @@ public class TileConsole extends TileEntity implements ITickable {
             c.setInteger("V", w.value);
             c.setInteger("GM", w.gaugeMode);
             c.setString("Lb", w.label);
+            c.setBoolean("Inv", w.invert);
+            c.setInteger("SMin", w.scaleMin);
+            c.setInteger("SMax", w.scaleMax);
+            c.setInteger("Mode", w.mode);
+            c.setInteger("Lock", w.interlock);
             list.appendTag(c);
         }
         tag.setTag("Widgets", list);
@@ -141,6 +154,8 @@ public class TileConsole extends TileEntity implements ITickable {
         super.readFromNBT(tag);
         ConsolePanelState s = core.state();
         s.setSize(tag.getInteger("W"), tag.getInteger("H"));
+        s.setGeometry(tag.getFloat("GA"), tag.getFloat("GB"), tag.getFloat("GC"), tag.getFloat("GD"),
+                tag.getFloat("GH"), tag.getFloat("GT"), tag.getBoolean("GU"));
         ConsoleTheme t = s.theme();
         t.palette = tag.getInteger("Theme");
         t.background = tag.getInteger("TBg");
@@ -169,6 +184,11 @@ public class TileConsole extends TileEntity implements ITickable {
             w.value = c.getInteger("V");
             w.gaugeMode = c.getInteger("GM");
             w.label = c.getString("Lb");
+            w.invert = c.getBoolean("Inv");
+            w.scaleMin = c.getInteger("SMin");
+            w.scaleMax = c.getInteger("SMax");
+            w.mode = c.getInteger("Mode");
+            w.interlock = c.getInteger("Lock");
             s.widgets().add(w);
         }
         NBTTagList chans = tag.getTagList("Chans", 10);
@@ -239,6 +259,14 @@ public class TileConsole extends TileEntity implements ITickable {
         ConsolePanelState s = core.state();
         tag.setInteger("W", s.getWidth());
         tag.setInteger("H", s.getHeight());
+        // 面板几何（照 CCP）
+        tag.setFloat("GA", s.aOff());
+        tag.setFloat("GB", s.bOff());
+        tag.setFloat("GC", s.cOff());
+        tag.setFloat("GD", s.dOff());
+        tag.setFloat("GH", s.panelHeight());
+        tag.setFloat("GT", s.tiltDeg());
+        tag.setBoolean("GU", s.faceUp());
         ConsoleTheme t = s.theme();
         tag.setInteger("Theme", t.palette);
         tag.setInteger("TBg", t.background);
@@ -261,6 +289,11 @@ public class TileConsole extends TileEntity implements ITickable {
             c.setInteger("V", w.value);
             c.setInteger("GM", w.gaugeMode);
             c.setString("Lb", w.label);
+            c.setBoolean("Inv", w.invert);
+            c.setInteger("SMin", w.scaleMin);
+            c.setInteger("SMax", w.scaleMax);
+            c.setInteger("Mode", w.mode);
+            c.setInteger("Lock", w.interlock);
             list.appendTag(c);
         }
         tag.setTag("Widgets", list);
@@ -274,13 +307,13 @@ public class TileConsole extends TileEntity implements ITickable {
         return tag;
     }
 
-    /** 面板正对着哪一面（渲染用） */
-    public EnumFacing facing() {
+    /** 斜板朝上还是朝下（渲染用） */
+    public boolean faceUp() {
         IBlockState st = world == null ? null : world.getBlockState(getPos());
         if (st == null) {
-            return EnumFacing.NORTH;
+            return true;
         }
-        return st.getValue(com.hbmzz.console.block.BlockConsole.FACING);
+        return st.getValue(com.hbmzz.console.block.BlockConsole.UP);
     }
 
     /** 供界面用：元件列表 */

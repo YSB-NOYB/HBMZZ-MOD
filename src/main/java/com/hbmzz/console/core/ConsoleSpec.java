@@ -65,6 +65,31 @@ public final class ConsoleSpec {
     /** 推杆/滑块的档位数（0..15） */
     public static final int STEPS = 16;
 
+    // ---------------------------------------------------------------- 面板几何（照 CCP）
+
+    /** 面板在方块面上左右两边的裁剪（0..0.9） */
+    public static final float OFF_MAX = 0.9F;
+    /** 面板高端的最大高度（格） */
+    public static final float HEIGHT_MAX = 1.6F;
+    /** 倾角一步多少度 */
+    public static final float TILT_STEP_DEG = 15.0F;
+    /** 倾角上限（度） */
+    public static final float TILT_MAX_DEG = 60.0F;
+    /** 裁剪一步多少格 */
+    public static final float OFF_STEP = 0.05F;
+
+    // ---------------------------------------------------------------- 控件工作流
+
+    /** 工作流：保持（值一直有效） */
+    public static final int MODE_HOLD = 0;
+    /** 工作流：脉冲（置位后过 N 刻自动回零） */
+    public static final int MODE_PULSE = 1;
+    /** 工作流：边沿（只在值变化的那一刻输出） */
+    public static final int MODE_EDGE = 2;
+
+    /** 脉冲宽度（刻），1 秒 */
+    public static final int PULSE_TICKS = 20;
+
     // ---------------------------------------------------------------- 网络
 
     /** 客户端 → 服务端：操作元件（扳开关 / 推杆 / 滑块 / 改仪表目标） */
@@ -97,6 +122,30 @@ public final class ConsoleSpec {
             return VALUE_MAX;
         }
         return v;
+    }
+
+    /** 把倾角夹到 0..60 度 */
+    public static float clampTilt(float deg) {
+        if (deg < 0.0F) {
+            return 0.0F;
+        }
+        return deg > TILT_MAX_DEG ? TILT_MAX_DEG : deg;
+    }
+
+    /** 把裁剪量夹到 0..0.9 */
+    public static float clampOffset(float v) {
+        if (v < 0.0F) {
+            return 0.0F;
+        }
+        return v > OFF_MAX ? OFF_MAX : v;
+    }
+
+    /** 把面板高端高度夹到 0..1.6 */
+    public static float clampPanelHeight(float v) {
+        if (v < 0.0F) {
+            return 0.0F;
+        }
+        return v > HEIGHT_MAX ? HEIGHT_MAX : v;
     }
 
     /** 把面板宽高夹到合法范围 */

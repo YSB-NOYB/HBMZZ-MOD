@@ -4,7 +4,7 @@ import com.hbmzz.console.tile.TileConsole;
 
 import net.minecraft.block.BlockContainer;
 import net.minecraft.block.material.Material;
-import net.minecraft.block.properties.PropertyDirection;
+import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
@@ -39,37 +39,43 @@ import net.minecraftforge.fml.common.network.internal.FMLNetworkHandler;
  */
 public class BlockConsole extends BlockContainer {
 
-    /** 面板朝哪一面 */
-    public static final PropertyDirection FACING =
-            PropertyDirection.create("facing", EnumFacing.Plane.HORIZONTAL);
+    /**
+     * 斜板朝上还是朝下。
+     * <p>
+     * ★ 照 CCP：控制台是"一个柜体 + 柜体顶面（或底面）上的一块斜板"。
+     *   贴顶面 = 站在地上用的操作台；贴底面 = 吊在天花板上、朝下操作。
+     */
+    public static final PropertyBool UP = PropertyBool.create("up");
 
     public BlockConsole() {
         super(Material.IRON);
-        setDefaultState(this.blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH));
+        setDefaultState(this.blockState.getBaseState().withProperty(UP, Boolean.TRUE));
         setHardness(2.5F);
         setResistance(12.0F);
     }
 
     @Override
     protected BlockStateContainer createBlockState() {
-        return new BlockStateContainer(this, FACING);
+        return new BlockStateContainer(this, UP);
     }
 
     @Override
     public int getMetaFromState(IBlockState state) {
-        return state.getValue(FACING).getIndex();
+        return state.getValue(UP) ? 0 : 1;
     }
 
     @Override
     public IBlockState getStateFromMeta(int meta) {
-        return getDefaultState().withProperty(FACING, EnumFacing.getFront(meta & 3));
+        return getDefaultState().withProperty(UP, Boolean.valueOf((meta & 1) == 0));
     }
 
     @Override
     public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing,
                                            float hitX, float hitY, float hitZ, int meta,
                                            EntityLivingBase placer, EnumHand hand) {
-        return getDefaultState().withProperty(FACING, placer.getHorizontalFacing().getOpposite());
+        // 点顶面 → 板朝上；点底面 → 板朝下；点侧面 → 跟玩家的朝向（默认朝上）
+        boolean up = facing == EnumFacing.UP ? true : (facing == EnumFacing.DOWN ? false : true);
+        return getDefaultState().withProperty(UP, Boolean.valueOf(up));
     }
 
     @Override

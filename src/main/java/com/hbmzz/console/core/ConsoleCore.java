@@ -38,6 +38,11 @@ public class ConsoleCore {
 
     private final ConsolePanelState state = new ConsolePanelState();
     private final List<ValueListener> listeners = new ArrayList<ValueListener>();
+    /** 脉冲/边沿的到期时刻（元件下标 → 时刻），由 {@link #recompute(long)} 用 */
+    private final java.util.Map<Integer, Long> until =
+            new java.util.HashMap<Integer, Long>();
+    /** 最近一次重算的时刻 */
+    private long tick;
 
     public ConsolePanelState state() {
         return state;
@@ -64,9 +69,20 @@ public class ConsoleCore {
             return false;
         }
         int v = ConsoleSpec.clampValue(newValue);
+        boolean changed = w.value != v;
         w.value = v;
         if (w.isOutput()) {
-            return writeChannel(w.channel, v, SOURCE_PLAYER);
+            if (changed) {
+                // ★ 工作流：脉冲 / 边沿在这一刻"起计时"
+                if (w.mode == ConsoleSpec.MODE_PULSE) {
+                    until.put(Integer.valueOf(widgetIndex),
+                            Long.valueOf(tick + ConsoleSpec.PULSE_TICKS));
+                } else if (w.mode == ConsoleSpec.MODE_EDGE) {
+                    until.put(Integer.valueOf(widgetIndex), Long.valueOf(tick + 1L));
+                }
+            }
+            recompute(tick);
+            return true;
         }
         // 仪表这类只读元件：改它自己的显示值不影响通道
         return false;
@@ -104,14 +120,42 @@ public class ConsoleCore {
      * <p>
      * ★ 每个 tick 调一次：元件值是"真相"，通道是"输出"。
      *   谁改了元件（界面、API、别的 Mod），下一次重算都会同步到通道上。
+     * <p>
+     * ★ 一条通道上可以有<b>多个</b>输出元件，合并规则是<b>取最大值</b>：
+     *   确定、无顺序依赖、离线可测。比"最后一个动的赢"好 —— 后者在
+     *   两个 Mod 同时写的时候结果取决于包的到达顺序。
+     * <p>
+     * 每个元件的加工顺序：互锁 → 工作流模式 → 取反 → 量程。
      */
-    public void recompute() {
+    public void recompute(long now) {
+        this.tick = now;
         for (int ch = 0; ch < ConsoleSpec.CHANNELS; ch++) {
-            ConsoleWidgetState w = state.outputOf(ch);
-            if (w != null) {
-                writeChannel(ch, w.value, SOURCE_INTERNAL);
+            int out = 0;
+            for (int i = 0; i < state.widgets().size(); i++) {
+                ConsoleWidgetState w = state.widgets().get(i);
+                if (!w.isOutput() || w.channel != ch) {
+                    continue;
+                }
+                // 互锁：只有指定通道为 1 时这个控件才生效
+                if (w.interlock >= 0 && state.value(w.interlock) <= 0) {
+                    continue;
+                }
+                int v;
+                if (w.mode == ConsoleSpec.MODE_PULSE || w.mode == ConsoleSpec.MODE_EDGE) {
+                    Long end = until.get(Integer.valueOf(i));
+                    v = (end != null && now < end.longValue()) ? ConsoleSpec.VALUE_MAX : 0;
+                } else {
+                    v = w.toChannelValue(w.value);
+                }
+                out = Math.max(out, v);
             }
+            writeChannel(ch, out, SOURCE_INTERNAL);
         }
+    }
+
+    /** 兼容旧调用：没有时刻的重算 */
+    public void recompute() {
+        recompute(tick);
     }
 
     private void fireValue(int channel, int oldValue, int newValue, int source) {

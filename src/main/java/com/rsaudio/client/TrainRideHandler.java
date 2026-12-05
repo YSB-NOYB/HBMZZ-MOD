@@ -330,23 +330,14 @@ public class TrainRideHandler {
     private static AxisAlignedBB worldBox(double cx, double cy, double cz, float yaw,
                                           double x0, double y0, double z0,
                                           double x1, double y1, double z1) {
-        double rad = Math.toRadians(yaw);
-        double cos = Math.cos(rad);
-        double sin = Math.sin(rad);
-        double minX = Double.MAX_VALUE;
-        double minZ = Double.MAX_VALUE;
-        double maxX = -Double.MAX_VALUE;
-        double maxZ = -Double.MAX_VALUE;
-        for (int i = 0; i < 4; i++) {
-            double lx = (i == 0 || i == 3) ? x0 : x1;
-            double lz = (i < 2) ? z0 : z1;
-            double wx = cx + lx * cos - lz * sin;
-            double wz = cz + lx * sin + lz * cos;
-            minX = Math.min(minX, wx);
-            maxX = Math.max(maxX, wx);
-            minZ = Math.min(minZ, wz);
-            maxZ = Math.max(maxZ, wz);
-        }
+        // ★ 用 TrainGeometry 里那一份换算（渲染/碰撞/包围盒共用同一个算法）
+        double[] frame = new double[] { cx, cy, cz, yaw };
+        double[] a = com.rsaudio.train.TrainGeometry.localToWorld(frame, x0, z0);
+        double[] b = com.rsaudio.train.TrainGeometry.localToWorld(frame, x1, z1);
+        double minX = Math.min(a[0], b[0]);
+        double maxX = Math.max(a[0], b[0]);
+        double minZ = Math.min(a[1], b[1]);
+        double maxZ = Math.max(a[1], b[1]);
         return new AxisAlignedBB(minX, cy + y0, minZ, maxX, cy + y1, maxZ);
     }
 }

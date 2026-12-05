@@ -448,47 +448,33 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
      */
     public double[][] carFrames() {
         int cars = core.cars();
+        float[] poses = null;
         if (world != null && world.isRemote) {
             int[] st = com.rsaudio.client.ClientTrainState.get(getEntityId());
             if (st != null) {
                 cars = com.rsaudio.client.ClientTrainState.cars(st);
             }
-        }
-        double[][] out = new double[Math.max(1, cars + 1)][];
-        out[0] = new double[] { posX, posY, posZ, rotationYaw };
-        float[] poses = (world != null && world.isRemote)
-                ? com.rsaudio.client.ClientTrainState.poses(getEntityId()) : null;
-        double pitch = getPitch();
-        for (int i = 1; i <= cars; i++) {
-            double x;
-            double y;
-            double z;
-            double yaw;
-            if (poses != null && poses.length >= i * 4) {
-                int o = (i - 1) * 4;
-                x = poses[o];
-                y = poses[o + 1];
-                z = poses[o + 2];
-                yaw = poses[o + 3];
-            } else {
+            poses = com.rsaudio.client.ClientTrainState.poses(getEntityId());
+        } else {
+            // 服务端：位姿由内核按轨道算（客户端那份是同一份数据的另一个通道）
+            double pitch = getPitch();
+            float[] arr = new float[Math.max(0, cars) * 4];
+            for (int i = 1; i <= cars; i++) {
                 double[] p = core.poseBehind(i * pitch);
-                if (p != null) {
-                    x = p[0];
-                    y = p[1];
-                    z = p[2];
-                    yaw = p[3];
-                } else {
-                    // 兜底：直线往后挂
-                    double rad = Math.toRadians(this.rotationYaw);
-                    x = posX + Math.sin(rad) * i * pitch;
-                    y = posY;
-                    z = posZ - Math.cos(rad) * i * pitch;
-                    yaw = this.rotationYaw;
+                if (p == null) {
+                    continue;
                 }
+                int o = (i - 1) * 4;
+                arr[o] = (float) p[0];
+                arr[o + 1] = (float) p[1];
+                arr[o + 2] = (float) p[2];
+                arr[o + 3] = (float) p[3];
             }
-            out[i] = new double[] { x, y, z, yaw };
+            poses = arr;
         }
-        return out;
+        // ★ 唯一的几何入口：渲染、碰撞、包围盒都用这一份（TrainGeometry）。
+        return com.rsaudio.train.TrainGeometry.carFrames(cars, poses,
+                posX, posY, posZ, rotationYaw, getPitch());
     }
 
     public double[] cabinLocal(double wx, double wy, double wz, boolean previous) {
@@ -1769,30 +1755,25 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
         if (cars <= 0) {
             return out;
         }
-        double pitch = getPitch();
-        for (int i = 1; i <= cars; i++) {
-            double x;
-            double y;
-            double z;
-            if (poses != null && poses.length >= i * 4) {
-                int o = (i - 1) * 4;
-                x = poses[o];
-                y = poses[o + 1];
-                z = poses[o + 2];
-            } else {
-                double[] p = core.poseBehind(i * pitch);
-                if (p == null) {
+        double[][] frames = carFrames();
+        double hw = getCarW() * 0.5D + 0.2D;
+        double hl = getCarLen() * 0.5D + 0.2D;
+        // ★★ 车厢是<b>转过角度</b>的长条：朝向 90° 时长度在 X 上、宽度在 Z 上。
+        //   以前一律按"X 用半车宽、Z 用半车长"算盒子 → 盒子在短的那条轴上
+        //   根本盖不住车身 → 人站在车厢里时视锥剔除把整列车剔掉 → "车随便消失"。
+        //   现在用 TrainGeometry.consistBounds：按每节车厢自己的朝向算出真正的 AABB。
+        double[] b = com.rsaudio.train.TrainGeometry.consistBounds(frames, hw, hl);
+        if (b != null) {
+            double minY = Double.MAX_VALUE;
+            double maxY = -Double.MAX_VALUE;
+            for (double[] f : frames) {
+                if (f == null) {
                     continue;
                 }
-                x = p[0];
-                y = p[1];
-                z = p[2];
+                minY = Math.min(minY, f[1] - 0.5D);
+                maxY = Math.max(maxY, f[1] + TrainSpec.CAR_H + 0.5D);
             }
-            // 车厢自身的大小（半车宽 / 半车长 + 车高），比车头大得多
-            double hw = getCarW() * 0.5D + 0.2D;
-            double hl = getCarLen() * 0.5D + 0.2D;
-            out = out.union(new AxisAlignedBB(x - hw, y - 0.5D, z - hl,
-                    x + hw, y + TrainSpec.CAR_H + 0.5D, z + hl));
+            out = out.union(new AxisAlignedBB(b[0], minY, b[1], b[2], maxY, b[3]));
         }
         return out;
     }

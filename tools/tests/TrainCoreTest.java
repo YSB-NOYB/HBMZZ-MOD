@@ -23,6 +23,7 @@ public class TrainCoreTest {
         testDoorOpensAtStation();
         testEmptyTrainHolds();
         testCornerPosesFollowTrack();
+        testGeometryConsistency();
         System.out.println(failures == 0 ? "\n全部通过" : "\n失败 " + failures + " 项");
         System.exit(failures == 0 ? 0 : 1);
     }
@@ -171,6 +172,91 @@ public class TrainCoreTest {
             }
         }
         check("③ 弯道上车厢位姿落在轨道上（" + detail + "）", checked && onTrack);
+    }
+
+    // ------------------------------------------------- ④ 渲染/碰撞/包围盒一致
+
+    /**
+     * 车厢位置只有一个算法（TrainGeometry），三处（渲染、碰撞、剔除用的包围盒）
+     * 共用它。这条测试锁死三件事：
+     *   a) 客户端拿到的位姿和服务端内核算出来的是同一批数；
+     *   b) 包围盒盖得住每一节车厢（否则站在车厢里整列车会被剔除 → "车消失"）；
+     *   c) 局部↔世界换算是可逆的（碰撞箱和画出来的车不会错位）。
+     */
+    private static void testGeometryConsistency() {
+        TrainCore core = new TrainCore(new TrainSettings());
+        for (int z = 0; z <= 14; z++) {
+            core.addRail(0, 4, z, TrainSpec.DIR_POS_Z, false);
+        }
+        for (int x = 1; x <= 8; x++) {
+            core.addRail(x, 4, 14, TrainSpec.DIR_POS_X, false);
+        }
+        core.addStation(0, 4, 0, "起", 60);
+        core.rebuildLinks();
+        while (core.cars() < 3) {
+            core.addCar();
+        }
+        core.startAtStation(0);
+        for (int t = 0; t < 400; t++) {
+            core.tick();
+            core.setPassengers(1);
+        }
+        int cars = core.cars();
+        double pitch = TrainSpec.CELLS_PER_CAR;
+        float[] poses = new float[cars * 4];
+        boolean same = true;
+        String detail = "";
+        for (int i = 1; i <= cars; i++) {
+            double[] p = core.poseBehind(i * pitch);
+            if (p == null) {
+                continue;
+            }
+            int o = (i - 1) * 4;
+            poses[o] = (float) p[0];
+            poses[o + 1] = (float) p[1];
+            poses[o + 2] = (float) p[2];
+            poses[o + 3] = (float) p[3];
+        }
+        double[][] frames = com.rsaudio.train.TrainGeometry.carFrames(cars, poses,
+                core.worldX(), core.worldY(), core.worldZ(), 0.0F, pitch);
+        for (int i = 1; i <= cars; i++) {
+            int o = (i - 1) * 4;
+            if (Math.abs(frames[i][0] - poses[o]) > 1.0e-4
+                    || Math.abs(frames[i][2] - poses[o + 2]) > 1.0e-4) {
+                same = false;
+                detail = String.format("第 %d 节：内核 %.3f,%.3f ≠ 位姿 %.3f,%.3f",
+                        i, frames[i][0], frames[i][2], poses[o], poses[o + 2]);
+            }
+        }
+        check("④ 客户端位姿 = 服务端内核算出的位置（" + detail + "）", same);
+
+        double hw = TrainSpec.CAR_W * 0.5D + 0.2D;
+        double hl = TrainSpec.CAR_LEN * 0.5D + 0.2D;
+        double[] b = com.rsaudio.train.TrainGeometry.consistBounds(frames, hw, hl);
+        boolean covered = b != null;
+        for (int i = 1; i <= cars && covered; i++) {
+            double[] f = frames[i];
+            // 车厢是转过角度的长条：四个角都要落在包围盒里
+            for (int c = 0; c < 4 && covered; c++) {
+                double lx = (c == 0 || c == 3) ? -hw : hw;
+                double lz = (c < 2) ? -hl : hl;
+                double[] w = com.rsaudio.train.TrainGeometry.localToWorld(f, lx, lz);
+                covered = w[0] >= b[0] - 1.0e-6 && w[0] <= b[2] + 1.0e-6
+                        && w[1] >= b[1] - 1.0e-6 && w[1] <= b[3] + 1.0e-6;
+            }
+        }
+        check("④ 剔除用的包围盒盖得住每一节车厢", covered);
+
+        boolean inverse = true;
+        for (int i = 1; i <= cars; i++) {
+            double[] f = frames[i];
+            double[] w = com.rsaudio.train.TrainGeometry.localToWorld(f, 0.8D, -1.2D);
+            double[] l = com.rsaudio.train.TrainGeometry.worldToLocal(f, w[0], w[1]);
+            if (Math.abs(l[0] - 0.8D) > 1.0e-6 || Math.abs(l[1] + 1.2D) > 1.0e-6) {
+                inverse = false;
+            }
+        }
+        check("④ 局部↔世界换算可逆", inverse);
     }
 
     private static void check(String what, boolean ok) {

@@ -106,6 +106,16 @@ public class ConsoleTheme {
         return resolve(bezel, presetColor(palette, 2));
     }
 
+    /**
+     * 金属件实际色（表圈、推杆、螺丝……）。
+     * <p>
+     * ★ 单独给一项：边框是"漆过的金属"，金属件是"裸金属"，
+     *   两者混成一种颜色的话，斜板上就分不清哪个是框、哪个是零件。
+     */
+    public int metal() {
+        return resolve(bezel, presetColor(palette, 2));
+    }
+
     /** 点缀实际色 */
     public int accent() {
         return resolve(accent, presetColor(palette, 3));

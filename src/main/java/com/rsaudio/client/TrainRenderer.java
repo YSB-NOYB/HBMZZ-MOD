@@ -776,18 +776,37 @@ public class TrainRenderer extends Render<EntityTrain> {
         double cy = y1 - 0.03D;
         double zA = z0 + 0.06D;
         double zB = z1 - 0.06D;
+        double zc = (z0 + z1) * 0.5D;
         double wy0 = y0 + WIN_BOT;
         double wy1 = Math.min(y1 - 0.08D, y0 + WIN_TOP);
 
         buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
         faceQuad(buf, gear, -in, fy, zB, in, fy, zB, in, fy, zA, -in, fy, zA, 0.72F);
         faceQuad(buf, roof, -in, cy, zA, in, cy, zA, in, cy, zB, -in, cy, zB, 0.78F);
+        // ★ 内侧的侧墙必须和外壳一样<b>留出门口</b>。
+        //   以前内饰侧墙是一整面，外壳挖了门洞、门叶也滑开了，可门洞后面
+        //   正好是内饰的墙 —— 于是"门永远关着"（外壳开了，里面堵着）。
+        //   门洞宽度和碰撞箱一致（1.44），门楣 2.10。
+        double gap0 = zc - 0.72D;
+        double gap1 = zc + 0.72D;
+        double doorTop = y0 + 2.10D;
         for (int s = -1; s <= 1; s += 2) {
             double x = s * in;
-            faceQuad(buf, wall, x, y0, zA, x, wy0, zA, x, wy0, zB, x, y0, zB, 1.0F);
+            // 门洞两侧的整墙
+            for (int seg = 0; seg < 2; seg++) {
+                double za = seg == 0 ? zA : gap1;
+                double zb = seg == 0 ? gap0 : zB;
+                faceQuad(buf, wall, x, y0, za, x, wy0, za, x, wy0, zb, x, y0, zb, 1.0F);
+                tintQuad(buf, wall, x, wy0, za, x, wy1, za, x, wy1, zb, x, wy0, zb,
+                        0.30F, 0.36F, 0.44F);
+            }
+            // 窗上墙（整段）
             faceQuad(buf, wall, x, wy1, zA, x, y1, zA, x, y1, zB, x, wy1, zB, 1.0F);
-            tintQuad(buf, wall, x, wy0, zA, x, wy1, zA, x, wy1, zB, x, wy0, zB,
-                    0.30F, 0.36F, 0.44F);
+            // 门楣：门洞正上方那一小条
+            if (doorTop < wy1) {
+                faceQuad(buf, wall, x, doorTop, gap0, x, wy1, gap0,
+                        x, wy1, gap1, x, doorTop, gap1, 1.0F);
+            }
         }
         for (int end = 0; end < 2; end++) {
             double z = end == 0 ? zA : zB;

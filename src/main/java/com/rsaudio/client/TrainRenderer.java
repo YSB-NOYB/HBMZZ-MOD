@@ -256,6 +256,10 @@ public class TrainRenderer extends Render<EntityTrain> {
         GlStateManager.enableTexture2D();
         GlStateManager.enableRescaleNormal();
         GlStateManager.disableBlend();
+        // ★★ 关掉光照：手写顶点<b>没有法线</b>，开着光照时法线取默认值，
+        //   算出来几乎是黑的 —— 车皮在游戏里暗得看不出结构（"不亮"）。
+        //   画完在下面成对恢复。
+        GlStateManager.disableLighting();
         // ★★ 关掉背面剔除：手写顶点的绕序写反了那一面就会整块消失。
         //   画完在下面成对恢复（世界渲染的其余部分都指望它是开着的）。
         GlStateManager.disableCull();
@@ -350,6 +354,7 @@ public class TrainRenderer extends Render<EntityTrain> {
         //   不要在这里"顺手 enableBlend" —— 那是下一个渲染器的默认之一，
         //   替别人改状态会让后续的绘制莫名变半透明（本项目踩过一次类似的状态泄漏）。
         GlStateManager.enableCull();
+        GlStateManager.enableLighting();
         GlStateManager.disableRescaleNormal();
     }
 

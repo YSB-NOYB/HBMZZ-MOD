@@ -32,6 +32,12 @@ window.HBMZZ_DATA = {
       "href": "guide.html",
       "kind": "ghost",
       "note": "从安装开始"
+    },
+    {
+      "label": "附属：聊天平板",
+      "href": "https://github.com/YSB-NOYB/HBMZZPJ-TH/releases/latest",
+      "kind": "ghost",
+      "note": "HBMZZPJ-TH"
     }
   ],
   "nav": [

@@ -1,5 +1,52 @@
 {
     "variants": {
-        "normal": { "model": "hbmzz:panel_torch" }
+        "power=0": {
+            "model": "hbmzz:panel_torch"
+        },
+        "power=1": {
+            "model": "hbmzz:panel_torch"
+        },
+        "power=2": {
+            "model": "hbmzz:panel_torch"
+        },
+        "power=3": {
+            "model": "hbmzz:panel_torch"
+        },
+        "power=4": {
+            "model": "hbmzz:panel_torch"
+        },
+        "power=5": {
+            "model": "hbmzz:panel_torch"
+        },
+        "power=6": {
+            "model": "hbmzz:panel_torch"
+        },
+        "power=7": {
+            "model": "hbmzz:panel_torch"
+        },
+        "power=8": {
+            "model": "hbmzz:panel_torch"
+        },
+        "power=9": {
+            "model": "hbmzz:panel_torch"
+        },
+        "power=10": {
+            "model": "hbmzz:panel_torch"
+        },
+        "power=11": {
+            "model": "hbmzz:panel_torch"
+        },
+        "power=12": {
+            "model": "hbmzz:panel_torch"
+        },
+        "power=13": {
+            "model": "hbmzz:panel_torch"
+        },
+        "power=14": {
+            "model": "hbmzz:panel_torch"
+        },
+        "power=15": {
+            "model": "hbmzz:panel_torch"
+        }
     }
 }

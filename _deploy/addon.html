@@ -16,8 +16,8 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="附加包 hbmzz:addon — HBMZZ">
 <meta property="og:description" content="本体与控制台附加包分开的缘由、装法与许可。">
-<link rel="stylesheet" href="assets/site.css?v=254a655cd9">
-  <link rel="stylesheet" href="assets/reveal.css?v=1">
+<link rel="stylesheet" href="assets/site.css?v=74056d427c">
+  <link rel="stylesheet" href="assets/reveal.css?v=2">
 </head>
 <body>
 
@@ -33,9 +33,10 @@
       <a href="addon.html" aria-current="page">附加包</a>
       <a href="changelog.html">更新日志</a>
       <a href="ost.html">原声</a>
+      <a href="tools.html">工具</a>
       <a href="thanks.html">致谢</a>
       <a href="license.html">许可</a>
-      <a class="nav-gh" href="https://github.com/ysb-discowave/HBMZZ-MOD">GitHub ↗</a>
+      <a class="nav-gh" href="https://github.com/YSB-NOYB/HBMZZ-MOD">GitHub ↗</a>
     </nav>
   </div>
 </header>
@@ -121,7 +122,7 @@
       </div>
       <div class="panel panel--bolted">
         <p>
-          仓库已建：<a href="https://github.com/ysb-discowave/HBMZZ-MOD-addon">ysb-discowave/HBMZZ-MOD-addon</a>（公开）。
+          仓库已建：<a href="https://github.com/YSB-NOYB/HBMZZ-MOD-addon">YSB-NOYB/HBMZZ-MOD-addon</a>（公开）。
           工程骨架、资源与许可文件正在往里搬，第一个版本号是 <code>0.1.0</code>。
         </p>
         <p style="margin-bottom:0">
@@ -142,6 +143,11 @@
         <p>面向 HBM 的核科技社区版与 Leafia 诅咒版附属的 Minecraft 1.12.2 Forge 附属模组。与 NTM:CE、Leafia 官方无关，仅为社区附属。</p>
       </div>
       <div>
+        <h4>工具</h4>
+        <a href="tools.html">reasim 工作台</a>
+        <a href="tools.html#faq">使用说明</a>
+      </div>
+      <div>
         <h4>文档</h4>
         <a href="guide.html">使用指南</a>
         <a href="reference.html">参考手册</a>
@@ -151,10 +157,10 @@
       </div>
       <div>
         <h4>项目</h4>
-        <a href="https://github.com/ysb-discowave/HBMZZ-MOD">GitHub 仓库</a>
-        <a href="https://github.com/ysb-discowave/HBMZZ-MOD-addon">附加包仓库</a>
-        <a href="https://github.com/ysb-discowave/HBMZZ-MOD/releases">Releases</a>
-        <a href="https://github.com/ysb-discowave/HBMZZ-MOD/issues">问题反馈</a>
+        <a href="https://github.com/YSB-NOYB/HBMZZ-MOD">GitHub 仓库</a>
+        <a href="https://github.com/YSB-NOYB/HBMZZ-MOD-addon">附加包仓库</a>
+        <a href="https://github.com/YSB-NOYB/HBMZZ-MOD/releases">Releases</a>
+        <a href="https://github.com/YSB-NOYB/HBMZZ-MOD/issues">问题反馈</a>
       </div>
       <div>
         <h4>许可与致谢</h4>
@@ -175,8 +181,60 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=cfc01e1332"></script>
-<script src="assets/site.js?v=95371114ff"></script>
-  <script src="assets/reveal.js?v=1"></script>
+
+<script src="assets/data.js?v=71d213bdea"></script>
+<script src="assets/site.js?v=792c6c8990"></script>
+
+  <script src="assets/reveal.js?v=2"></script>
+
+  <section class="section" id="hbmzzpj-th">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">// 附属模组</div>
+        <h2>HBMZZPJ-TH：一块能聊天的平板</h2>
+        <p>这个和上面的 <code>hbmzz:addon</code> <b>不是一回事</b>：<code>hbmzz:addon</code> 是同一个仓库里拆出来的控制台包，
+          而 <b>HBMZZPJ-TH</b> 是一个<b>独立仓库的附属模组</b>（modid <code>hbmzzpj_th</code>），单独一枚 jar。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:start">
+        <div class="card">
+          <h3>它做什么</h3>
+          <p style="margin:0 0 8px;font-size:14px">一个物品：<b>聊天平板</b>。右键打开聊天窗口，
+            消息直接从玩家客户端发到自己的聊天服务器 <code>liaotian.ysbdwz.dpdns.org</code>（「云聊」），
+            支持实时接收、发送和本地历史。聊天走客户端直连——<b>服务端不需要装这个模组</b>，
+            消息也不进存档，换服换档记录都跟着人走。</p>
+          <p style="margin:0;font-size:14px;color:var(--text-dim)">默认房间是服务器上现成的「HBM交流」，
+            进去就能和装了这个附属的人聊天。</p>
+        </div>
+
+        <div class="card">
+          <h3>账号：默认按玩家 UUID 自动建</h3>
+          <p style="margin:0 0 8px;font-size:14px">第一次打开平板，用玩家 UUID 派生一个云聊账号
+            （<code>mc</code> + UUID 去横线），自动注册、自动登录，再把昵称设成玩家名——
+            聊天里显示「斯博」而不是一串十六进制。</p>
+          <p style="margin:0;font-size:14px;color:var(--text-dim)">想在电脑/手机客户端和游戏里用同一个号，
+            就在 <code>config/hbmzzpj_th.cfg</code> 填 <code>username</code> / <code>password</code>，它会优先用自己的账号。</p>
+        </div>
+      </div>
+
+      <div class="panel panel--quiet" style="margin-top:18px">
+        <h4>装法与通信</h4>
+        <div class="table-wrap" style="margin-top:10px">
+          <table>
+            <thead><tr><th style="width:26%">项目</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td>怎么装</td><td>把 <code>HBMZZPJ-TH-1.0.0.jar</code> 放进 <code>mods</code>。HBMZZ 是软依赖（<code>after:hbmzz</code>），装不装都能跑。</td></tr>
+              <tr><td>怎么拿</td><td>创造「杂项」栏，或 3×3 合成：铁锭 / 玻璃板 / 红石</td></tr>
+              <tr><td>房间</td><td><code>chat.room</code>，默认「HBM交流」；服务器上还有「大厅~ 都来看看吧」</td></tr>
+              <tr><td>接口</td><td><code>POST /api/login</code>、<code>GET/POST /api/messages/&lt;房间&gt;</code>、<code>GET /api/rooms</code>，请求头 <code>X-Auth: {"{"}"username":"…"{"}"}</code></td></tr>
+              <tr><td>验证</td><td>注册 → 登录 → 改昵称 → 发一条 → 拉回来，整条链路在真服务上跑通过（见仓库 README）</td></tr>
+              <tr><td>许可 / 仓库</td><td>GPL-3.0-only · <a href="https://github.com/YSB-NOYB/HBMZZPJ-TH">YSB-NOYB/HBMZZPJ-TH</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
 </body>
 </html>

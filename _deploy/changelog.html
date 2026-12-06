@@ -108,6 +108,7 @@
             <li><strong>控件改成真 3D 模型（照 CCP）：</strong>OBJ + 贴图、按部件分开渲染——base 底座 / needle|lever|rod|knob 可动件按值变换 / lamp_on|lamp_off 灯。灯效用「颜色乘 + 光图」点亮；操作音效默认用原版事件名，社区换资源包就能换手感。</li>
             <li><strong>社区自制控件包 / 音效包：</strong><code>config/rsaudio/console/packs/&lt;包名&gt;/pack.json</code> 里写每个控件用哪个模型、哪张贴图、哪个音效；同名控件后加载的覆盖先加载的，优先级「控件包 &gt; 资源包 &gt; 内置默认」，模型加载失败退回几何绘制不会缺件。</li>
             <li><strong>标准化 API：</strong><code>ConsoleApi</code> 提供注册控件类型 / 注册画法 / 读写通道 / 监听值变化 / 取面板状态，写入统一走一条路，仪表刷新、红石输出、事件通知不会各走各的。</li>
+            <li><strong>附属模组 HBMZZPJ-TH（独立仓库）：</strong>一个物品「聊天平板」，右键打开聊天窗口，消息从玩家客户端直连自己的聊天服务器「云聊」（liaotian.ysbdwz.dpdns.org），支持实时收发与本地历史；账号默认按玩家 UUID 自动注册登录并把昵称设成玩家名，也可以在配置里填自己的云聊账号。接口（login / messages / rooms）已在真服务上端到端验过。详见<a href="addon.html#hbmzzpj-th">附加包页</a>与 <a href="https://github.com/YSB-NOYB/HBMZZPJ-TH">仓库</a>。</li>
             <li><strong>验证：</strong>JDK 8 / Gradle 4.10.3 全量 <code>gradle build</code> BUILD SUCCESSFUL，regcheck 152/152，离线测试全绿；三处版本戳统一 6.0.0，产物 <code>hbmzz-6.0.0.jar</code>。</li>
           </ul>
         </div>
@@ -789,7 +790,7 @@
 </footer>
 
 
-<script src="assets/data.js?v=af4d02f0e2"></script>
+<script src="assets/data.js?v=71d213bdea"></script>
 <script src="assets/site.js?v=792c6c8990"></script>
 
   <script src="assets/reveal.js?v=2"></script>

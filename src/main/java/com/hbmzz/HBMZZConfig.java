@@ -27,6 +27,20 @@ public final class HBMZZConfig {
 
     public static int scanRadius = 16;
 
+    // ---- 按住 X 放大视角 ----
+    public static boolean zoomEnabled = true;
+    /** 默认倍率（刚按下时） */
+    public static float zoomDefault = 3.0F;
+    /** 最小/最大倍率 */
+    public static float zoomMin = 1.5F;
+    public static float zoomMax = 8.0F;
+    /** 滚轮一格改多少倍率 */
+    public static float zoomStep = 0.5F;
+    /** 平滑系数：每 tick 靠近目标的比例，越小越"慢" */
+    public static float zoomSmoothing = 0.12F;
+    /** 准星下面要不要显示倍率 */
+    public static boolean zoomShowHud = true;
+
     // ---- terminal window ----
     public static int defaultWidth = 420;
     public static int defaultHeight = 280;
@@ -265,6 +279,22 @@ public final class HBMZZConfig {
             cfg.load();
             scanRadius = cfg.getInt("scanRadius", "monitor", 16, 4, 64,
                     "Radius (blocks) used to search for a DFC core when none is bound.");
+
+            // ---- 按住 X 放大视角 ----
+            zoomEnabled = cfg.getBoolean("zoomEnabled", "zoom", true,
+                    "按住 X 放大视角（松开复原）。滚轮在按住期间调倍率");
+            zoomDefault = cfg.getFloat("zoomDefault", "zoom", 3.0F, 1.1F, 20.0F,
+                    "刚按下 X 时的默认倍率");
+            zoomMin = cfg.getFloat("zoomMin", "zoom", 1.5F, 1.1F, 20.0F,
+                    "最小倍率（滚轮往下限）");
+            zoomMax = cfg.getFloat("zoomMax", "zoom", 8.0F, 1.2F, 40.0F,
+                    "最大倍率（滚轮往上限）");
+            zoomStep = cfg.getFloat("zoomStep", "zoom", 0.5F, 0.05F, 4.0F,
+                    "滚轮一格改多少倍率");
+            zoomSmoothing = cfg.getFloat("zoomSmoothing", "zoom", 0.12F, 0.02F, 1.0F,
+                    "平滑系数：每 tick 靠近目标的比例。0.12 约 0.4 秒到位，越小越慢");
+            zoomShowHud = cfg.getBoolean("zoomShowHud", "zoom", true,
+                    "准星下面显示当前倍率");
             defaultWidth = cfg.getInt("defaultWidth", "monitor", 420, 300, 1200,
                     "Default width of the terminal window, in GUI pixels.");
             defaultHeight = cfg.getInt("defaultHeight", "monitor", 280, 214, 800,

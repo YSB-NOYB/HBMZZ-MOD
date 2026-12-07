@@ -56,6 +56,8 @@ public class ClientProxy extends CommonProxy {
         // 直出路线的钩子写在 rsaudio 的 ClientSoundPlayer 里，不再需要 MixinBooter。
         com.rsaudio.formats.FormatsBootstrap.init(event);
         MinecraftForge.EVENT_BUS.register(new ClientEvents());
+        // 按住 X 放大视角（滚轮调倍率，平滑进出）
+        MinecraftForge.EVENT_BUS.register(new com.hbmzz.client.ZoomControl());
         MinecraftForge.EVENT_BUS.register(new MonitorHud());
         // 金库门那几张只被 TESR 直接引用的贴图：1.12 的方块图集只收模型 JSON
         // 引用过的贴图，不在这里缝一次，运行时 getAtlasSprite 会静默拿到 missingno（紫黑块）。

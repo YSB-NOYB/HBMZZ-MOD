@@ -555,6 +555,13 @@
           </thead>
           <tbody>
             <tr><td><code>monitor.scanRadius</code></td><td>16</td><td>自动搜索核心的半径</td></tr>
+            <tr><td><code>zoom.zoomEnabled</code></td><td>true</td><td>按住 <b>X</b> 放大视角（松开平滑复原）</td></tr>
+            <tr><td><code>zoom.zoomDefault</code></td><td>3.0</td><td>刚按下 X 时的默认倍率</td></tr>
+            <tr><td><code>zoom.zoomMin</code> / <code>zoom.zoomMax</code></td><td>1.5 / 8.0</td><td>滚轮能调到的倍率上下限</td></tr>
+            <tr><td><code>zoom.zoomStep</code></td><td>0.5</td><td>滚轮一格改多少倍率（按住 X 期间滚轮只调倍率，不切快捷栏）</td></tr>
+            <tr><td><code>zoom.zoomSmoothing</code></td><td>0.12</td><td>平滑系数：每 tick 靠近目标的比例，0.12 约 0.4 秒到位，越小越慢</td></tr>
+            <tr><td><code>zoom.zoomShowHud</code></td><td>true</td><td>准星下面显示当前倍率</td></tr>
+
             <tr><td><code>monitor.defaultWidth</code> / <code>defaultHeight</code></td><td>420 / 280</td><td>终端窗口默认尺寸</td></tr>
             <tr><td><code>monitor.minWidth</code> / <code>minHeight</code></td><td>300 / 214</td><td>最小尺寸</td></tr>
             <tr><td><code>monitor.maxWidth</code> / <code>maxHeight</code></td><td>1200 / 800</td><td>最大尺寸（实际另有「不超过屏幕」的硬顶）</td></tr>
@@ -864,7 +871,7 @@ build/libs/hbmzz-&lt;版本&gt;.jar</pre>
 </footer>
 
 
-<script src="assets/data.js?v=bc448549ed"></script>
+<script src="assets/data.js?v=8c1dad2b3b"></script>
 <script src="assets/site.js?v=792c6c8990"></script>
 
   <script src="assets/reveal.js?v=2"></script>

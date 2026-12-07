@@ -776,12 +776,12 @@ window.HBMZZ_DATA = {
     "mcVersion": "1.12.2",
     "forgeVersion": "14.23.5.2847",
     "stats": {
-      "javaFiles": 706,
-      "javaLines": 165203,
+      "javaFiles": 707,
+      "javaLines": 165416,
       "resourceFiles": 766,
       "nodeTypes": 32,
       "controlTypes": 26
     },
-    "generatedAt": "2026-12-06"
+    "generatedAt": "2026-12-07"
   }
 };

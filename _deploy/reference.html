@@ -17,8 +17,8 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="HBMZZ 参考手册">
 <meta property="og:description" content="控件、节点、配方、配置项、辅助工具与从源码构建的快速查表页。">
-<link rel="stylesheet" href="assets/site.css?v=254a655cd9">
-  <link rel="stylesheet" href="assets/reveal.css?v=1">
+<link rel="stylesheet" href="assets/site.css?v=74056d427c">
+  <link rel="stylesheet" href="assets/reveal.css?v=2">
 </head>
 <body>
 
@@ -34,9 +34,10 @@
       <a href="addon.html">附加包</a>
       <a href="changelog.html">更新日志</a>
       <a href="ost.html">原声</a>
+      <a href="tools.html">工具</a>
       <a href="thanks.html">致谢</a>
       <a href="license.html">许可</a>
-      <a class="nav-gh" href="https://github.com/ysb-discowave/HBMZZ-MOD">GitHub ↗</a>
+      <a class="nav-gh" href="https://github.com/YSB-NOYB/HBMZZ-MOD">GitHub ↗</a>
     </nav>
   </div>
 </header>
@@ -554,6 +555,13 @@
           </thead>
           <tbody>
             <tr><td><code>monitor.scanRadius</code></td><td>16</td><td>自动搜索核心的半径</td></tr>
+            <tr><td><code>zoom.zoomEnabled</code></td><td>true</td><td>按住 <b>X</b> 放大视角（松开平滑复原）</td></tr>
+            <tr><td><code>zoom.zoomDefault</code></td><td>3.0</td><td>刚按下 X 时的默认倍率</td></tr>
+            <tr><td><code>zoom.zoomMin</code> / <code>zoom.zoomMax</code></td><td>1.5 / 8.0</td><td>滚轮能调到的倍率上下限</td></tr>
+            <tr><td><code>zoom.zoomStep</code></td><td>0.5</td><td>滚轮一格改多少倍率（按住 X 期间滚轮只调倍率，不切快捷栏）</td></tr>
+            <tr><td><code>zoom.zoomSmoothing</code></td><td>0.12</td><td>平滑系数：每 tick 靠近目标的比例，0.12 约 0.4 秒到位，越小越慢</td></tr>
+            <tr><td><code>zoom.zoomShowHud</code></td><td>true</td><td>准星下面显示当前倍率</td></tr>
+
             <tr><td><code>monitor.defaultWidth</code> / <code>defaultHeight</code></td><td>420 / 280</td><td>终端窗口默认尺寸</td></tr>
             <tr><td><code>monitor.minWidth</code> / <code>minHeight</code></td><td>300 / 214</td><td>最小尺寸</td></tr>
             <tr><td><code>monitor.maxWidth</code> / <code>maxHeight</code></td><td>1200 / 800</td><td>最大尺寸（实际另有「不超过屏幕」的硬顶）</td></tr>
@@ -823,6 +831,11 @@ build/libs/hbmzz-&lt;版本&gt;.jar</pre>
         <p>面向 HBM 的核科技社区版与 Leafia 诅咒版附属的 Minecraft 1.12.2 Forge 附属模组。与 NTM:CE、Leafia 官方无关，仅为社区附属。</p>
       </div>
       <div>
+        <h4>工具</h4>
+        <a href="tools.html">reasim 工作台</a>
+        <a href="tools.html#faq">使用说明</a>
+      </div>
+      <div>
         <h4>文档</h4>
         <a href="guide.html">使用指南</a>
         <a href="reference.html">参考手册</a>
@@ -833,9 +846,9 @@ build/libs/hbmzz-&lt;版本&gt;.jar</pre>
       </div>
       <div>
         <h4>项目</h4>
-        <a href="https://github.com/ysb-discowave/HBMZZ-MOD">GitHub 仓库</a>
-        <a href="https://github.com/ysb-discowave/HBMZZ-MOD/releases">Releases</a>
-        <a href="https://github.com/ysb-discowave/HBMZZ-MOD/issues">问题反馈</a>
+        <a href="https://github.com/YSB-NOYB/HBMZZ-MOD">GitHub 仓库</a>
+        <a href="https://github.com/YSB-NOYB/HBMZZ-MOD/releases">Releases</a>
+        <a href="https://github.com/YSB-NOYB/HBMZZ-MOD/issues">问题反馈</a>
         <a href="reference.html#build">从源码构建</a>
       </div>
       <div>
@@ -857,8 +870,10 @@ build/libs/hbmzz-&lt;版本&gt;.jar</pre>
   </div>
 </footer>
 
-<script src="assets/data.js?v=cfc01e1332"></script>
-<script src="assets/site.js?v=95371114ff"></script>
-  <script src="assets/reveal.js?v=1"></script>
+
+<script src="assets/data.js?v=8c1dad2b3b"></script>
+<script src="assets/site.js?v=792c6c8990"></script>
+
+  <script src="assets/reveal.js?v=2"></script>
 </body>
 </html>

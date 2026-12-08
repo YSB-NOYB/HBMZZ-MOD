@@ -51,8 +51,9 @@ import java.util.Set;
  * 所以传给 drawQuad 的是 (pos - staticPlayer)。
  *
  * <h2>拼大图</h2>
- * 保留原来的 BFS：同朝向、同页码、墙面上相邻的挂画连成一片，比例合适时只由
- * 锚点画一张覆盖整片的大四边形；比例失调就各画各的单块。
+ * 保留原来的 BFS：同朝向、墙面上相邻的挂画连成一片。内置图要求同页码且矩形比例
+ * 接近原图比例；自定义图只要求绑了同一张图（图名相同、不管页码和比例），由锚点
+ * 画一张覆盖整片的大四边形。各自独立的块仍各画各的单块。
  */
 public class HuangPosterWorldRenderer {
 
@@ -192,15 +193,22 @@ public class HuangPosterWorldRenderer {
         ResourceLocation picture = textureFor(te, page);
         String customKey = te.getCustom(page);   // null = 内置画面
 
-        // 拼大图时只和"同页且同自定义图片"的挂画连成一片，避免两张不同自定义图
-        // 因为页码相同就被拉伸成一张。
+        // 找相邻同类的画。内置图按"同页"认亲；自定义图按"同图名"认亲（不管页码）。
         Layout layout = findLayout(world, pos, facing, page, customKey);
         boolean big = false;
         if (layout != null && layout.solidRect && (layout.w > 1 || layout.h > 1)) {
-            float rectAspect = (float) layout.w / (float) layout.h;
-            float imgAspect = BlockHuangPoster.PAGE_ASPECTS[page];
-            float ratio = rectAspect / imgAspect;
-            big = ratio >= 1.0F / RATIO_TOL && ratio <= RATIO_TOL;
+            if (customKey != null) {
+                // 自定义图不套用内置图的 PAGE_ASPECTS：那是官方图的宽高比，对用户自己的
+                // 图毫无意义（16:9 的图绑到 1:1 的 poster0，2×1 拼法会被 2.0/1.0=2
+                // 超过 1.45 直接否掉，导致自定义图几乎永远拼不起来）。图片和块阵怎么配
+                // 由用户自己决定，不做比例拦截。
+                big = true;
+            } else {
+                float rectAspect = (float) layout.w / (float) layout.h;
+                float imgAspect = BlockHuangPoster.PAGE_ASPECTS[page];
+                float ratio = rectAspect / imgAspect;
+                big = ratio >= 1.0F / RATIO_TOL && ratio <= RATIO_TOL;
+            }
         }
 
         double x = pos.getX() - px;
@@ -239,7 +247,7 @@ public class HuangPosterWorldRenderer {
         drawQuad(facing, picture, ax, ay, az, w, h, FRAME_INSET, LIFT_PICTURE);
     }
 
-    /** 沿墙面找同朝向、同页码、同自定义图片、相邻的挂画，返回包围盒信息 */
+    /** 沿墙面找同朝向、相邻的同类挂画（内置图按页码、自定义图按图名），返回包围盒信息 */
     private static Layout findLayout(World world, BlockPos pos, EnumFacing facing, int page, String customKey) {
         int ux = facing.getFrontOffsetZ();
         int uz = -facing.getFrontOffsetX();
@@ -301,12 +309,16 @@ public class HuangPosterWorldRenderer {
             return false;
         }
         TileHuangPoster poster = (TileHuangPoster) te;
-        if (poster.getPage() != page) {
-            return false;
+        if (customKey == null) {
+            // 内置画面：不同页是不同图，必须同页 + 都没绑自定义图
+            if (poster.getPage() != page) {
+                return false;
+            }
+            return poster.getCustom(page) == null;
         }
-        String other = poster.getCustom(page);
-        // 两个名字都空 = 都是内置画面，可以拼；否则必须同名
-        return customKey == null ? other == null : customKey.equals(other);
+        // 自定义图：按图名认亲，不管页码。用户在每块画上绑同一张图，
+        // 无论当前翻到第几页都拼成一张大画面（取图用的是同一个文件名）。
+        return customKey.equals(poster.getCustom());
     }
 
     /**

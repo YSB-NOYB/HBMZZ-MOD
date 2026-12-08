@@ -167,7 +167,7 @@ public class GuiHuangPoster extends GuiScreen {
         this.fontRenderer.drawString("纪念挂画 · 自定义图片", this.left + 10, this.top + 10, AMBER);
         this.fontRenderer.drawString("斧头潜行右键打开。选图片绑到当前页，所有玩家同步显示。",
                 this.left + 10, this.top + 24, DIM);
-        this.fontRenderer.drawString("普通斧头右键翻页。想听「念黄师」点右下角按钮。",
+        this.fontRenderer.drawString("多块相邻画像绑同一张图 → 自动拼成大图；普通右键翻页。",
                 this.left + 10, this.top + 38, DIM);
 
         this.fontRenderer.drawString("页码：", this.left + 10, this.top + 63, DIM);

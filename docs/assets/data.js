@@ -774,14 +774,30 @@ window.HBMZZ_DATA = {
       "text": "GPL-3.0 开源发布所需的许可链（含节枝书面授权）"
     }
   ],
+  "partners": [
+    {
+      "id": "aero",
+      "name": "AERO",
+      "full": "AEROSPACE SYSTEMS",
+      "logo": "",
+      "note": "航天方向技术伙伴，联合徽记与物料双方共用"
+    },
+    {
+      "id": "tnpp",
+      "name": "TNPP",
+      "full": "TATARUS NUCLEAR POWER PLANT",
+      "logo": "assets/brand/partners/tnpp.png",
+      "note": "核电公司，宗旨是为俄克拉荷马州提供优质电力；已与 HBMZZ 确认合作关系"
+    }
+  ],
   "auto": {
     "version": "6.0.0",
-    "gradleVersion": "6.0.0",
+    "gradleVersion": "6.1.2",
     "mcVersion": "1.12.2",
     "forgeVersion": "14.23.5.2847",
     "stats": {
       "javaFiles": 720,
-      "javaLines": 167912,
+      "javaLines": 168221,
       "resourceFiles": 776,
       "nodeTypes": 32,
       "controlTypes": 26

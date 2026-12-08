@@ -116,6 +116,7 @@
               <select id="f-partner">
                 <option value="none">无</option>
                 <option value="aero">AERO</option>
+                <option value="tnpp">TNPP</option>
               </select>
             </div>
             <div class="field">
@@ -194,6 +195,10 @@ const cv = document.getElementById('badgeCanvas');
 const ctx = cv.getContext('2d');
 
 let avatarImg = null;
+/* 合作方原图（TNPP 给的黄字标，已抠透明底） */
+const tnppImg = new Image();
+tnppImg.onload = () => { if (typeof render === 'function') render(); };
+tnppImg.src = 'assets/brand/partners/tnpp.png';
 
 function rgba(hex, a) {
   const n = parseInt(hex.slice(1), 16);
@@ -294,6 +299,15 @@ function render() {
     ctx.fillStyle = p.muted; ctx.font = f(400, 600, 12, '"Consolas",monospace');
     const t = 'PARTNER';
     ctx.fillText(t, W - M - 88 + (88 - ctx.measureText(t).width) / 2, 160);
+  } else if (partner === 'tnpp' && tnppImg && tnppImg.complete && tnppImg.naturalWidth) {
+    // 他们的原图是黄字黑底，已按亮度抠成透明 PNG；等比缩到 88 高、右对齐
+    const h = 78;
+    const w = tnppImg.naturalWidth * (h / tnppImg.naturalHeight);
+    const x = W - M - w;
+    ctx.drawImage(tnppImg, x, 52 + (88 - h) / 2, w, h);
+    ctx.fillStyle = p.muted; ctx.font = f(400, 600, 12, '"Consolas",monospace');
+    const t = 'PARTNER · TNPP';
+    ctx.fillText(t, W - M - ctx.measureText(t).width, 164);
   }
   ctx.fillStyle = rgba(p.amber, .55); ctx.fillRect(M, 178, W - 2 * M, 2);
 

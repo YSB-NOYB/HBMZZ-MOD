@@ -44,12 +44,29 @@ public final class TtsEngine {
         public final File model;
         /** 不可用时给人看的原因；可用时是一句描述 */
         public final String message;
+        /** true = eSpeak NG 模式（不需要 onnx 模型，参数走 -v/-s/-p） */
+        public final boolean espeak;
+        /** eSpeak 音色，例如 zh / en-us / en-us+m3 */
+        public final String voice;
+        /** eSpeak 语速（每分钟词数，默认 175） */
+        public final int speed;
+        /** eSpeak 音高（0-99，默认 45；调低更像低沉广播） */
+        public final int pitch;
 
         Status(boolean available, List<String> prefix, File model, String message) {
+            this(available, prefix, model, message, false, "zh", 175, 45);
+        }
+
+        Status(boolean available, List<String> prefix, File model, String message,
+               boolean espeak, String voice, int speed, int pitch) {
             this.available = available;
             this.prefix = prefix;
             this.model = model;
             this.message = message;
+            this.espeak = espeak;
+            this.voice = voice;
+            this.speed = speed;
+            this.pitch = pitch;
         }
 
         /** 给日志/指令看的命令行摘要 */
@@ -71,6 +88,28 @@ public final class TtsEngine {
     private TtsEngine() {
     }
 
+    /** eSpeak 音色 / 语速 / 音高，由 Config 注入（TtsEngine 本身不依赖 MC） */
+    private static volatile String espeakVoice = "zh";
+    private static volatile int espeakSpeed = 175;
+    private static volatile int espeakPitch = 45;
+
+    public static void configureEspeak(String voice, int speed, int pitch) {
+        if (voice != null && !voice.trim().isEmpty()) {
+            espeakVoice = voice.trim();
+        }
+        espeakSpeed = Math.max(80, Math.min(450, speed));
+        espeakPitch = Math.max(0, Math.min(99, pitch));
+    }
+
+    /** 前缀里第一个可执行文件名含 espeak 就按 eSpeak 模式跑 */
+    public static boolean isEspeak(List<String> prefix) {
+        if (prefix == null || prefix.isEmpty()) {
+            return false;
+        }
+        String exe = new File(prefix.get(0)).getName().toLowerCase(Locale.ROOT);
+        return exe.contains("espeak");
+    }
+
     // ------------------------------------------------------------------ 发现
 
     public static Status discover(File ttsDir) {
@@ -90,17 +129,30 @@ public final class TtsEngine {
             prefix = parsed;
         } else {
             File exe = findPiperExe(ttsDir);
+            if (exe == null) {
+                exe = findEspeakExe(ttsDir);     // 没有 piper 就找 eSpeak NG
+            }
             if (exe != null) {
                 prefix = new ArrayList<String>(1);
                 prefix.add(exe.getAbsolutePath());
             }
         }
+        // eSpeak 参数可以在 tts/espeak.txt 里改（voice/speed/pitch），没有就用默认
+        readEspeakConfig(ttsDir);
 
         if (prefix == null) {
             return new Status(false, null, null,
                     "找不到 " + TtsSpec.PIPER_EXE_WIN + "，也没有 " + TtsSpec.ENGINE_CONFIG
                             + "。把独立版 piper 放进 " + ttsDir.getAbsolutePath()
                             + "（或其 piper/ 子目录），或者写一个 engine.txt 指明启动命令");
+        }
+
+        // eSpeak NG：自带音素和音色，不需要 onnx 模型
+        if (isEspeak(prefix)) {
+            return new Status(true, prefix, null,
+                    "就绪（eSpeak NG）: " + join(prefix) + "  音色 " + espeakVoice
+                            + "  语速 " + espeakSpeed + "  音高 " + espeakPitch,
+                    true, espeakVoice, espeakSpeed, espeakPitch);
         }
 
         File model = findModel(ttsDir);
@@ -199,6 +251,70 @@ public final class TtsEngine {
         return null;
     }
 
+    /** 找 eSpeak NG 可执行文件（tts 目录、espeak-ng/ 子目录，两种文件名） */
+    private static File findEspeakExe(File ttsDir) {
+        File[] candidates = {
+                new File(ttsDir, TtsSpec.ESPEAK_EXE_WIN),
+                new File(ttsDir, TtsSpec.ESPEAK_EXE_ALT),
+                new File(new File(ttsDir, "espeak-ng"), TtsSpec.ESPEAK_EXE_WIN),
+        };
+        for (File f : candidates) {
+            if (f.isFile()) {
+                return f;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 读 tts/espeak.txt（每行 key=value）：
+     * <pre>
+     * voice=zh          # 音色：zh / en-us / en-us+m3 / cmn ...
+     * speed=175         # 语速（词/分钟）
+     * pitch=45          # 音高（0-99，调低更像低沉广播）
+     * </pre>
+     */
+    public static void readEspeakConfig(File ttsDir) {
+        File f = new File(ttsDir, "espeak.txt");
+        if (!f.isFile()) {
+            return;
+        }
+        String voice = espeakVoice;
+        int speed = espeakSpeed, pitch = espeakPitch;
+        try {
+            BufferedReader r = new BufferedReader(new InputStreamReader(
+                    new FileInputStream(f), StandardCharsets.UTF_8));
+            String line;
+            while ((line = r.readLine()) != null) {
+                line = line.trim();
+                int hash = line.indexOf('#');
+                if (hash >= 0) {
+                    line = line.substring(0, hash).trim();
+                }
+                if (line.isEmpty()) {
+                    continue;
+                }
+                int eq = line.indexOf('=');
+                if (eq <= 0) {
+                    continue;
+                }
+                String k = line.substring(0, eq).trim().toLowerCase(Locale.ROOT);
+                String v = line.substring(eq + 1).trim();
+                if (k.equals("voice")) {
+                    voice = v;
+                } else if (k.equals("speed")) {
+                    speed = Integer.parseInt(v);
+                } else if (k.equals("pitch")) {
+                    pitch = Integer.parseInt(v);
+                }
+            }
+            r.close();
+        } catch (Exception ignored) {
+            // 配错了就用默认，不因为一个参数把语音整个关掉
+        }
+        configureEspeak(voice, speed, pitch);
+    }
+
     /** onnx 必须配一个同名的 .onnx.json，否则 piper 起不来 */
     private static boolean isModelUsable(File onnx) {
         return onnx.isFile() && new File(onnx.getPath() + TtsSpec.MODEL_CONFIG_EXT).isFile();
@@ -214,6 +330,31 @@ public final class TtsEngine {
      */
     public static List<String> buildCommand(List<String> prefix, File model, File outWav,
                                             double lengthScale, int speakerId) {
+        return buildCommand(prefix, model, outWav, lengthScale, speakerId, false);
+    }
+
+    /**
+     * eSpeak NG 的命令行：{@code prefix -v zh -s 175 -p 45 -w out.wav -f -}
+     * <p>
+     * 文本走 {@code -f -}（stdin），和 Piper 一样避开命令行引号转义。
+     */
+    public static List<String> buildEspeakCommand(List<String> prefix, File outWav,
+                                                  String voice, int speed, int pitch) {
+        List<String> cmd = new ArrayList<String>(12);
+        cmd.addAll(prefix);
+        cmd.add("-v"); cmd.add(voice);
+        cmd.add("-s"); cmd.add(Integer.toString(speed));
+        cmd.add("-p"); cmd.add(Integer.toString(pitch));
+        cmd.add("-w"); cmd.add(outWav.getAbsolutePath());
+        cmd.add("-f"); cmd.add("-");
+        return cmd;
+    }
+
+    public static List<String> buildCommand(List<String> prefix, File model, File outWav,
+                                            double lengthScale, int speakerId, boolean espeak) {
+        if (espeak) {
+            return buildEspeakCommand(prefix, outWav, espeakVoice, espeakSpeed, espeakPitch);
+        }
         List<String> cmd = new ArrayList<String>(10);
         if (prefix != null) {
             cmd.addAll(prefix);
@@ -265,8 +406,10 @@ public final class TtsEngine {
 
         Process process = null;
         try {
-            ProcessBuilder pb = new ProcessBuilder(
-                    buildCommand(status.prefix, status.model, outWav, lengthScale, speakerId));
+            List<String> cmd = status.espeak
+                    ? buildEspeakCommand(status.prefix, outWav, status.voice, status.speed, status.pitch)
+                    : buildCommand(status.prefix, status.model, outWav, lengthScale, speakerId, false);
+            ProcessBuilder pb = new ProcessBuilder(cmd);
             // 工作目录设成引擎可执行文件所在目录：独立版 piper.exe 要靠这个相对路径
             // 去找同目录的 onnxruntime 动态库和 espeak-ng-data 音素数据。
             // 少这一行，症状是进程秒退、只留一句关于 espeak 的报错。

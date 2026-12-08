@@ -15,6 +15,10 @@ public final class TtsSpec {
     // ------------------------------------------------------------ 引擎发现
 
     public static final String PIPER_EXE_WIN = "piper.exe";
+
+    /** eSpeak NG 的可执行文件名（Windows 两种常见写法） */
+    public static final String ESPEAK_EXE_WIN = "espeak-ng.exe";
+    public static final String ESPEAK_EXE_ALT = "espeak.exe";
     public static final String PIPER_EXE_NIX = "piper";
     public static final String DEFAULT_MODEL = "zh_CN-huayan-medium.onnx";
     /**

@@ -38,7 +38,17 @@ public class TrainRideHandler {
     /** 每 tick 最多迭代几次推出（角落会同时压到两个盒子） */
     private static final int PASSES = 3;
 
-    /** 每台车上一次出现时的位置，用来算这一 tick 车走了多少 */
+    /**
+     * 每台车上一次搬运时"玩家所在那节车厢"的 frame {x, y, z, yaw, car}。
+     * <p>
+     * ★★★ 为什么记车厢 frame、不是车头 posX：判定({@code isInsideCabin})和渲染画的
+     * 都是 {@code PacketTrainSync} 每 tick 推来的车厢位姿 poses（见 {@code carFrames}），
+     * 而 {@code train.posX} 走原版实体同步（每几 tick 才一次、还带插值）。
+     * 原来拿 posX 做差分 → "箱子每 tick 往前挪、人却隔几 tick 被拽一大步"，
+     * 人相对车厢来回漂，一漂出内壁就被判成不在车上 → 甩下来。
+     * 现在搬运和判定、渲染读同一份 poses，无论包多快，人相对车厢位置恒定。
+     * 第 4 槽存 yaw（过弯时保留相对朝向），第 5 槽存车厢号（换节时重新锚定）。
+     */
     private static final java.util.Map<Integer, double[]> LAST_POS =
             new java.util.HashMap<Integer, double[]>();
 
@@ -60,20 +70,33 @@ public class TrainRideHandler {
             if (train.getDistanceSq(player) > 64.0D * 64.0D) {
                 continue;
             }
-            if (train.isInsideCabin(player) && !inDoorway(train, player)) {
-                // 随车搬运：位移由**我们自己记的上一次车在哪**算出来。
-                // ★ 不能用 train.posX - train.prevPosX：实体位置包到达时 prev 常常
-                //   就等于 pos（服务端每 tick 推一次），差值恒为 0 ——
-                //   车走了，人没动，地板从脚下抽走，人直接摔下去。
+            // ★ 玩家所在车厢的 frame（和判定、渲染完全同源，都来自 carFrames()/poses）
+            double[][] frames = train.carFrames();
+            double[] loc = train.cabinLocal(player.posX, player.posY, player.posZ, false);
+            int car = loc == null ? -1 : (int) loc[3];
+
+            if (car >= 1 && car < frames.length && frames[car] != null
+                    && !inDoorway(train, player)) {
+                // 随车搬运：位移 = 这一节车厢的 frame 相对上一 tick 的变化，
+                // 再把玩家相对这节车厢的局部坐标按新旧朝向旋转回去（过弯不被甩到侧壁）。
+                // ★ 这里绝不能用 train.posX：那是低频实体包，和 poses 不同步 = 甩人根源。
+                double[] f = frames[car];
                 double[] last = LAST_POS.get(Integer.valueOf(train.getEntityId()));
                 double dx = 0.0D;
                 double dy = 0.0D;
                 double dz = 0.0D;
-                if (last != null) {
-                    dx = train.posX - last[0];
-                    dy = train.posY - last[1];
-                    dz = train.posZ - last[2];
-                    // 车被瞬移（换线/传送）时不要把人一起甩出去
+                if (last != null && last.length >= 5 && (int) last[4] == car) {
+                    // 玩家相对上一 tick 车厢的局部坐标
+                    double[] oldFrame = { last[0], last[1], last[2], last[3] };
+                    double[] local = com.rsaudio.train.TrainGeometry.worldToLocal(
+                            oldFrame, player.posX, player.posZ);
+                    // 用新 frame 把同一个局部坐标放回世界 —— 车平移+旋转都跟着，相对位置不变
+                    double[] moved = com.rsaudio.train.TrainGeometry.localToWorld(f,
+                            local[0], local[1]);
+                    dx = moved[0] - player.posX;
+                    dz = moved[1] - player.posZ;
+                    dy = f[1] - last[1];
+                    // 车被瞬移（换线/传送/换节）时不要把人一起甩出去
                     if (dx * dx + dy * dy + dz * dz > 64.0D) {
                         dx = 0.0D;
                         dy = 0.0D;
@@ -81,7 +104,7 @@ public class TrainRideHandler {
                     }
                 }
                 LAST_POS.put(Integer.valueOf(train.getEntityId()),
-                        new double[] { train.posX, train.posY, train.posZ });
+                        new double[] { f[0], f[1], f[2], f[3], car });
                 TrainDebug.lastCarryDx = dx;
                 TrainDebug.lastCarryDy = dy;
                 TrainDebug.lastCarryDz = dz;
@@ -90,8 +113,16 @@ public class TrainRideHandler {
                     player.setPosition(player.posX + dx, player.posY + dy, player.posZ + dz);
                 }
             } else {
-                LAST_POS.put(Integer.valueOf(train.getEntityId()),
-                        new double[] { train.posX, train.posY, train.posZ });
+                // 不在车厢里 / 站在门口：重新锚定到当前车厢 frame，下一 tick 从这里接着算。
+                // 门口那段不参与搬运（见 inDoorway 注释），但要更新锚点，否则下 tick 会把
+                // 这几 tick 的累积位移一次性加上去，把刚迈出车门的人猛拽回去。
+                if (loc != null && car >= 1 && car < frames.length && frames[car] != null) {
+                    double[] f = frames[car];
+                    LAST_POS.put(Integer.valueOf(train.getEntityId()),
+                            new double[] { f[0], f[1], f[2], f[3], car });
+                } else {
+                    LAST_POS.remove(Integer.valueOf(train.getEntityId()));
+                }
             }
             resolve(train, player);
         }

@@ -7,6 +7,7 @@ import com.rsaudio.network.PacketTtsBegin;
 import com.rsaudio.network.PacketTtsChunk;
 import com.rsaudio.network.PacketTtsEnd;
 import com.rsaudio.tts.TtsCache;
+import com.rsaudio.tts.TtsAutoInstall;
 import com.rsaudio.tts.TtsEngine;
 import com.rsaudio.tts.TtsSpec;
 
@@ -79,6 +80,8 @@ public final class TtsServer {
     public static synchronized void init() {
         ttsDir = Config.getTtsDir();
         cache = TtsCache.standard(ttsDir);
+        // 首次启动自动装一套 eSpeak NG（后台线程，装不上就静默降级，不挡启动）
+        TtsAutoInstall.onFirstRun(ttsDir);
         if (worker == null) {
             worker = Executors.newSingleThreadExecutor(new ThreadFactory() {
                 @Override

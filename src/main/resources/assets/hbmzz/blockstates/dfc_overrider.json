@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "facing=south,powered=false": { "model": "hbmzz:dfc_overrider" },
+    "facing=south,powered=true": { "model": "hbmzz:dfc_overrider_on" },
+    "facing=north,powered=false": { "model": "hbmzz:dfc_overrider", "y": 180 },
+    "facing=north,powered=true": { "model": "hbmzz:dfc_overrider_on", "y": 180 },
+    "facing=east,powered=false": { "model": "hbmzz:dfc_overrider", "y": 270 },
+    "facing=east,powered=true": { "model": "hbmzz:dfc_overrider_on", "y": 270 },
+    "facing=west,powered=false": { "model": "hbmzz:dfc_overrider", "y": 90 },
+    "facing=west,powered=true": { "model": "hbmzz:dfc_overrider_on", "y": 90 }
+  }
+}

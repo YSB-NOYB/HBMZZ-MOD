@@ -124,6 +124,9 @@ public final class NetworkHandler {
                 com.hbmzz.console.net.PacketConsoleAction.class, 37, Side.SERVER);
         INSTANCE.registerMessage(com.hbmzz.console.net.PacketConsoleSync.Handler.class,
                 com.hbmzz.console.net.PacketConsoleSync.class, 38, Side.CLIENT);
+        // DFC 强制霸屏器：内容/颜色/时长配置（客户端 -> 服务端）
+        INSTANCE.registerMessage(DfcOverriderConfigMessage.Handler.class,
+                DfcOverriderConfigMessage.class, 39, Side.SERVER);
     }
 
     public static void sendTo(EntityPlayerMP player, IMessage message) {

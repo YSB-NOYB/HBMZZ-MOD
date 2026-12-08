@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "facing=south,powered=false": { "model": "hbmzz:dfc_resetter" },
+    "facing=south,powered=true": { "model": "hbmzz:dfc_resetter_on" },
+    "facing=north,powered=false": { "model": "hbmzz:dfc_resetter", "y": 180 },
+    "facing=north,powered=true": { "model": "hbmzz:dfc_resetter_on", "y": 180 },
+    "facing=east,powered=false": { "model": "hbmzz:dfc_resetter", "y": 270 },
+    "facing=east,powered=true": { "model": "hbmzz:dfc_resetter_on", "y": 270 },
+    "facing=west,powered=false": { "model": "hbmzz:dfc_resetter", "y": 90 },
+    "facing=west,powered=true": { "model": "hbmzz:dfc_resetter_on", "y": 90 }
+  }
+}

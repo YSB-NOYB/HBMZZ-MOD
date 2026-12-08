@@ -243,6 +243,9 @@ public final class DfcScreen {
     /** Alarm painted over every page: -1 none, 0 banner, 1 warning, 2 alarm. */
     private int alarmLevel = -1;
     private String alarmText = "";
+    /** 强制显示（霸屏）：非空时盖过一切页面。 */
+    private String forceText = "";
+    private int forceColor = 0xFFFF5C3C;
 
     private static final class Entry {
         final String text;
@@ -411,6 +414,19 @@ public final class DfcScreen {
         this.customLayout = layout;
         this.alarmLevel = level;
         this.alarmText = safe;
+    }
+
+    /**
+     * Hands the canvas the forced-hijack content. Non-empty text means every
+     * other page is suppressed and this is painted full-screen.
+     */
+    public void setForced(String text, int color) {
+        String safe = text == null ? "" : text;
+        if (!this.forceText.equals(safe) || this.forceColor != color) {
+            this.dirty = true;
+        }
+        this.forceText = safe;
+        this.forceColor = color;
     }
 
     private Series trendOf(Channel channel) {
@@ -583,7 +599,8 @@ public final class DfcScreen {
         // not read as an alarm, it reads as a rendering bug.
         int hack = data == null ? HackState.NORMAL : data.hackState;
         this.degraded = hack == HackState.DEGRADED;
-        boolean animated = !powered || this.phase != PHASE_MAIN || faultElapsedMs >= 0L
+        boolean forced = !this.forceText.isEmpty();
+        boolean animated = forced || !powered || this.phase != PHASE_MAIN || faultElapsedMs >= 0L
                 || hack != HackState.NORMAL;
         long step = animated ? 50L : 200L;
         long bucket = now / step;
@@ -604,7 +621,10 @@ public final class DfcScreen {
         this.alert = alertActive(data);
 
         resetCanvas();
-        if (!powered) {
+        if (forced) {
+            // 霸屏：最高优先级，盖过断电、故障、入侵、一切页面。
+            drawForced();
+        } else if (!powered) {
             drawOff();
         } else if (hack == HackState.CUT) {
             // Above every other page, including the fault page: a cut screen
@@ -641,13 +661,15 @@ public final class DfcScreen {
             pageCore(data, tempRate);
         }
         drawScanlines();
-        if (this.degraded) {
-            // The degraded frame replaces the ordinary alarm strip rather than
-            // stacking on top of it: two red bars, one saying "panel rule fired"
-            // and one saying "the numbers are lies", would just read as noise.
-            drawIntrusionOverlay(data);
-        } else {
-            drawAlarmFrame();
+        if (!forced) {
+            if (this.degraded) {
+                // The degraded frame replaces the ordinary alarm strip rather than
+                // stacking on top of it: two red bars, one saying "panel rule fired"
+                // and one saying "the numbers are lies", would just read as noise.
+                drawIntrusionOverlay(data);
+            } else {
+                drawAlarmFrame();
+            }
         }
         this.dirty = true;
     }
@@ -1320,6 +1342,89 @@ public final class DfcScreen {
      * a full flashing border makes the numbers underneath unreadable, which is
      * the opposite of what an alarm is for.</p>
      */
+    /**
+     * 全屏霸屏画面。黑客入侵玩法：被强制的监视器只显示这一屏，
+     * 大字是目标内容，颜色来自霸屏器配置，扫描线和闪烁保持工业屏质感。
+     */
+    private void drawForced() {
+        int c = this.forceColor;
+        // 保证不透明度，避免背景被透出来
+        if ((c >>> 24) < 0x80) {
+            c = (0xFF000000 | (c & 0x00FFFFFF));
+        }
+        rect(0, 0, BASE_W, BASE_H, 0xFF0A0503);
+        hazard(0, 0, BASE_W, 9);
+        hazard(0, BASE_H - 9, BASE_W, 9);
+
+        boolean on = blink(this.frameMs);
+        int bright = on ? c : mix(c, 0xFF2A1610, 0.55F);
+
+        // 顶部警示条
+        rect(0, 9, BASE_W, 16, 0xFF1A0B07);
+        textCenter("!! SYSTEM OVERRIDE !!", 21, bright, ScreenFonts.monoBold(8));
+
+        // 中文小标题
+        textCenter("\u7cfb\u7edf\u5df2\u88ab\u63a5\u7ba1", 52, bright, ScreenFonts.cjkBold(11));
+
+        // 目标内容：按宽度折成最多三行的大字
+        java.util.List<String> lines = this.fontWrap(this.forceText, 3);
+        int baseY = 92;
+        int lineH = 30;
+        for (int i = 0; i < lines.size(); i++) {
+            textCenterIn(lines.get(i), 12, BASE_W - 24, baseY + i * lineH,
+                    c, ScreenFonts.cjkBold(20));
+        }
+
+        // 底部闪烁光标条
+        if (on) {
+            rect(BASE_W / 2 - 40, BASE_H - 24, 80, 2, c);
+        }
+        textCenter("HACKED // HBMZZ", BASE_H - 13, bright, ScreenFonts.mono(6));
+    }
+
+    /** 把文本按画布宽度折成最多 maxLines 行，超长末行加省略号。 */
+    private java.util.List<String> fontWrap(String s, int maxLines) {
+        java.util.List<String> out = new java.util.ArrayList<String>();
+        Font f = ScreenFonts.cjkBold(20);
+        int maxW = BASE_W - 24;
+        StringBuilder cur = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            String test = cur.toString() + ch;
+            if (this.getStringWidth(test, f) > maxW && cur.length() > 0) {
+                out.add(cur.toString());
+                cur = new StringBuilder();
+                if (out.size() == maxLines - 1) {
+                    break;
+                }
+            }
+            cur.append(ch);
+        }
+        if (cur.length() > 0 && out.size() < maxLines) {
+            out.add(cur.toString());
+        }
+        if (out.isEmpty()) {
+            out.add(" ");
+        }
+        return out;
+    }
+
+    private int getStringWidth(String s, Font f) {
+        java.awt.FontMetrics fm = this.g.getFontMetrics(f);
+        return fm == null ? s.length() * 10 : fm.stringWidth(s);
+    }
+
+    /** 两个 ARGB 颜色按比例混合（用于闪烁的暗相）。 */
+    private static int mix(int a, int b, float t) {
+        int aa = (a >>> 24) & 0xFF, ar = (a >>> 16) & 0xFF, ag = (a >>> 8) & 0xFF, ab = a & 0xFF;
+        int ba = (b >>> 24) & 0xFF, br = (b >>> 16) & 0xFF, bg = (b >>> 8) & 0xFF, bb = b & 0xFF;
+        int r = Math.round(ar + (br - ar) * t);
+        int g = Math.round(ag + (bg - ag) * t);
+        int bl = Math.round(ab + (bb - ab) * t);
+        int al = Math.round(aa + (ba - aa) * t);
+        return (al << 24) | (r << 16) | (g << 8) | bl;
+    }
+
     private void drawAlarmFrame() {
         if (this.alarmLevel < 0 || this.alarmText == null || this.alarmText.isEmpty()) {
             return;

@@ -39,6 +39,19 @@ public class Config {
     }
 
     /**
+     * 纪念挂画自定义图片目录：config/rsaudio/poster。
+     * <p>玩家把 png/jpg 放进来，斧头潜行右键挂画即可绑定到当前页。
+     * 只同步文件名，每个客户端从自己的同目录读图，所以多人显示天然一致。</p>
+     */
+    public static File getPosterDir() {
+        File dir = new File(getConfigDir(), "poster");
+        if (!dir.exists() && !dir.mkdirs()) {
+            RsAudio.warn("无法创建纪念挂画图片目录: " + dir.getAbsolutePath());
+        }
+        return dir;
+    }
+
+    /**
      * 结构文件目录：config/rsaudio/structures
      * <p>
      * 结构魔杖保存出来的 {@code .nbt} 放在这里：跨存档可用、可以直接拷给别人。

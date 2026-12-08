@@ -46,6 +46,72 @@ public abstract class TileEntityPanelScreen extends TileEntity implements ITicka
     /** 吊装默认 30 度；贴墙放时会被改成 {@link ConsoleRig#TILT_WALL}。 */
     protected int tilt = ConsoleRig.TILT_CEILING;
 
+    /**
+     * 屏幕尺寸（占多少格）。和倾角一样是机器自己的属性，存方块实体、跟存档走、
+     * 跟更新包走。潜行右键循环修改，即时生效。渲染器读这两个值决定面板大小。
+     */
+    protected int screenCols = 2;
+    protected int screenRows = 2;
+
+    /** 子类覆盖：这块屏的初始尺寸（来自 config）。 */
+    protected int defaultCols() {
+        return 2;
+    }
+
+    protected int defaultRows() {
+        return 2;
+    }
+
+    /** 构造后调用一次，把 config 默认值灌进来（config 在 TE 创建前已加载）。 */
+    protected void initScreenSize() {
+        this.screenCols = clampCols(defaultCols());
+        this.screenRows = clampRows(defaultRows());
+    }
+
+    private static int clampCols(int c) {
+        return Math.max(1, Math.min(6, c));
+    }
+
+    private static int clampRows(int r) {
+        return Math.max(1, Math.min(6, r));
+    }
+
+    public int getScreenCols() {
+        return this.screenCols;
+    }
+
+    public int getScreenRows() {
+        return this.screenRows;
+    }
+
+    /** 设置尺寸并同步。保持宽高在 1..6。 */
+    public void setScreenSize(int cols, int rows) {
+        int c = clampCols(cols);
+        int r = clampRows(rows);
+        if (c == this.screenCols && r == this.screenRows) {
+            return;
+        }
+        this.screenCols = c;
+        this.screenRows = r;
+        markDirty();
+        sync();
+    }
+
+    /** 潜行右键循环：2x2 -> 3x2 -> 4x3 -> 1x1 -> 2x2 ...，返回新尺寸描述。 */
+    public String cycleSize() {
+        int c = this.screenCols + 1;
+        int r = this.screenRows;
+        if (c > 6) {
+            c = 1;
+            r = this.screenRows + 1;
+            if (r > 6) {
+                r = 1;
+            }
+        }
+        setScreenSize(c, r);
+        return this.screenCols + "\u00d7" + this.screenRows;
+    }
+
     public int getTilt() {
         return this.tilt;
     }
@@ -70,9 +136,9 @@ public abstract class TileEntityPanelScreen extends TileEntity implements ITicka
     @Override
     public AxisAlignedBB getRenderBoundingBox() {
         return new AxisAlignedBB(getPos()).grow(
-                BlockConsolePanel.PANEL_COLS + 1.0D,
-                BlockConsolePanel.PANEL_ROWS + 1.0D,
-                BlockConsolePanel.PANEL_COLS + 1.0D);
+                this.screenCols + 1.0D,
+                this.screenRows + 1.0D,
+                this.screenCols + 1.0D);
     }
 
     protected void sync() {
@@ -88,6 +154,8 @@ public abstract class TileEntityPanelScreen extends TileEntity implements ITicka
     public NBTTagCompound writeToNBT(NBTTagCompound compound) {
         super.writeToNBT(compound);
         compound.setInteger("tilt", this.tilt);
+        compound.setInteger("screenCols", this.screenCols);
+        compound.setInteger("screenRows", this.screenRows);
         return compound;
     }
 
@@ -95,6 +163,16 @@ public abstract class TileEntityPanelScreen extends TileEntity implements ITicka
     public void readFromNBT(NBTTagCompound compound) {
         super.readFromNBT(compound);
         this.tilt = ConsoleRig.clampTilt(compound.getInteger("tilt"));
+        if (compound.hasKey("screenCols")) {
+            this.screenCols = clampCols(compound.getInteger("screenCols"));
+        } else {
+            this.screenCols = clampCols(defaultCols());
+        }
+        if (compound.hasKey("screenRows")) {
+            this.screenRows = clampRows(compound.getInteger("screenRows"));
+        } else {
+            this.screenRows = clampRows(defaultRows());
+        }
     }
 
     @Override

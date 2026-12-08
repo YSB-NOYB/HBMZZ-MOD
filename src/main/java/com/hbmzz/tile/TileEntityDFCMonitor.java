@@ -173,6 +173,15 @@ public class TileEntityDFCMonitor extends TileEntity implements ITickable {
     private String alarmText = "";
     /** Absolute world tick the alarm stops at; 0 when idle. */
     private long alarmUntil;
+
+    // ---- 强制显示（黑客入侵玩法）------------------------------------------------
+    /** "霸屏"要显示的内容，空串 = 没有强制显示。Synced through the update tag. */
+    private String forceText = "";
+    /** 强制显示的 ARGB 颜色（0xAARRGGBB）。 */
+    private int forceColor = 0xFFFF5C3C;
+    /** 绝对世界 tick，到点自动清除强制显示；0 = 不自动清除。 */
+    private long forceUntil;
+
     /** Repeating beeper, in ticks. Server only. */
     private int soundTicks;
     private double soundPitch = 1.0D;
@@ -476,6 +485,68 @@ public class TileEntityDFCMonitor extends TileEntity implements ITickable {
         sync();
     }
 
+    // ---- 强制显示 API（服务端调用，走 update tag 同步给所有客户端）-----------------
+
+    /**
+     * 霸屏：把一段文字和颜色强制显示到这块屏上，盖过一切页面。
+     *
+     * @param text  显示内容（会裁到合理长度）
+     * @param color ARGB 颜色 0xAARRGGBB
+     * @param ticks 持续多少 tick；<=0 表示一直显示到下次复位
+     */
+    public void forceDisplay(String text, int color, int ticks) {
+        this.forceText = sanitizeForce(text);
+        this.forceColor = color;
+        this.forceUntil = ticks > 0 && world != null
+                ? world.getTotalWorldTime() + ticks : 0L;
+        markDirty();
+        sync();
+    }
+
+    /** 复位：清掉强制显示，同时清掉普通 alarm，屏回到默认页面。 */
+    public void resetDisplay() {
+        this.forceText = "";
+        this.forceColor = 0xFFFF5C3C;
+        this.forceUntil = 0L;
+        clearAlarm();
+        markDirty();
+        sync();
+    }
+
+    /** 强制显示是否仍在有效期内（客户端安全，按本机共享的 world time 判断）。 */
+    public boolean isForced() {
+        if (this.forceText == null || this.forceText.isEmpty()) {
+            return false;
+        }
+        if (this.forceUntil <= 0L) {
+            return true;
+        }
+        return this.world == null || this.world.getTotalWorldTime() <= this.forceUntil;
+    }
+
+    public String getForceText() {
+        return this.forceText == null ? "" : this.forceText;
+    }
+
+    public int getForceColor() {
+        return this.forceColor;
+    }
+
+    private static String sanitizeForce(String text) {
+        if (text == null) {
+            return "";
+        }
+        // 控制字符会让 canvas 的字体绘制画出方框，换行也拆掉（强制画面是单行大字 + 小字）
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < text.length() && sb.length() < 64; i++) {
+            char c = text.charAt(i);
+            if (c >= 0x20 && c != 0x7F) {
+                sb.append(c);
+            }
+        }
+        return sb.toString();
+    }
+
     /** Authoritative read of the core, server side. */
     public DFCSnapshot snapshot() {
         if (world == null) {
@@ -567,6 +638,13 @@ public class TileEntityDFCMonitor extends TileEntity implements ITickable {
         }
         tickAlarm();
         tickAutoShutdown();
+        // 霸屏到期自动清除（复位器不必手动来清限时强制）
+        if (!this.forceText.isEmpty() && this.forceUntil > 0L
+                && world.getTotalWorldTime() > this.forceUntil) {
+            this.forceText = "";
+            this.forceUntil = 0L;
+            sync();
+        }
 
         boolean displayDue = --this.displayTimer <= 0;
         boolean evalDue = --this.evalTimer <= 0;
@@ -923,6 +1001,9 @@ public class TileEntityDFCMonitor extends TileEntity implements ITickable {
         compound.setInteger("alarmLevel", this.alarmLevel);
         compound.setString("alarmText", this.alarmText == null ? "" : this.alarmText);
         compound.setLong("alarmUntil", this.alarmUntil);
+        compound.setString("forceText", this.forceText == null ? "" : this.forceText);
+        compound.setInteger("forceColor", this.forceColor);
+        compound.setLong("forceUntil", this.forceUntil);
         return compound;
     }
 
@@ -965,6 +1046,9 @@ public class TileEntityDFCMonitor extends TileEntity implements ITickable {
         this.alarmLevel = compound.getInteger("alarmLevel");
         this.alarmText = compound.getString("alarmText");
         this.alarmUntil = compound.getLong("alarmUntil");
+        this.forceText = compound.getString("forceText");
+        this.forceColor = compound.hasKey("forceColor") ? compound.getInteger("forceColor") : 0xFFFF5C3C;
+        this.forceUntil = compound.getLong("forceUntil");
         // A save just finished loading: that is one of the three moments the
         // panel is supposed to boot, and "开机时" rules key off the same edge.
         this.engine.markBoot();

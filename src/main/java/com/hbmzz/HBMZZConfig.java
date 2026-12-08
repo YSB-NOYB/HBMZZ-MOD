@@ -61,6 +61,11 @@ public final class HBMZZConfig {
     public static int defaultScreenRows = 2;
     public static int maxScreenCols = 4;
     public static int maxScreenRows = 3;
+    /** 核弹监视屏 / 事故显示器（代码显示器）的初始尺寸，可潜行右键循环修改。 */
+    public static int nukeDisplayCols = 2;
+    public static int nukeDisplayRows = 2;
+    public static int alertDisplayCols = 2;
+    public static int alertDisplayRows = 2;
 
     // ---- video broadcaster ----
     public static int videoCooldownTicks = 20;
@@ -329,6 +334,14 @@ public final class HBMZZConfig {
                     "Hard cap for the wall screen width, in blocks.");
             maxScreenRows = cfg.getInt("maxScreenRows", "display", 3, 1, 6,
                     "Hard cap for the wall screen height, in blocks.");
+            nukeDisplayCols = cfg.getInt("nukeDisplayCols", "display", 2, 1, 6,
+                    "Initial width of a nuke monitor screen (sneak-right-click cycles it).");
+            nukeDisplayRows = cfg.getInt("nukeDisplayRows", "display", 2, 1, 6,
+                    "Initial height of a nuke monitor screen.");
+            alertDisplayCols = cfg.getInt("alertDisplayCols", "display", 2, 1, 6,
+                    "Initial width of an accident/code display screen (sneak-right-click cycles it).");
+            alertDisplayRows = cfg.getInt("alertDisplayRows", "display", 2, 1, 6,
+                    "Initial height of an accident/code display screen.");
             videoCooldownTicks = cfg.getInt("cooldownTicks", "video", 20, 1, 200,
                     "Minimum ticks between two broadcasts; a faster redstone clock is ignored.");
             videoAllowEsc = cfg.getBoolean("allowEsc", "video", false,

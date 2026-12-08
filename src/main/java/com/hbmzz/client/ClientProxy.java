@@ -354,6 +354,11 @@ public class ClientProxy extends CommonProxy {
         Minecraft.getMinecraft().displayGuiScreen(new GuiCodeBroadcaster(pos));
     }
 
+    @Override
+    public void openDfcOverriderGui(BlockPos pos) {
+        Minecraft.getMinecraft().displayGuiScreen(new GuiDfcOverrider(pos));
+    }
+
     /**
      * 站立右键：大屏展示。
      *

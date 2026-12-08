@@ -61,6 +61,14 @@ public class BlockAlertDisplay extends BlockConsolePanel {
         if (world.isRemote) {
             return true;
         }
+        TileEntity te = world.getTileEntity(pos);
+        // 潜行右键：循环屏幕尺寸（即时生效，配置默认 + 每台独立）
+        if (player.isSneaking() && te instanceof com.hbmzz.tile.TileEntityPanelScreen) {
+            String size = ((com.hbmzz.tile.TileEntityPanelScreen) te).cycleSize();
+            player.sendMessage(new net.minecraft.util.text.TextComponentString(
+                    "\u00a7e[\u4e8b\u6545\u663e\u793a\u5668] \u5c4f\u5e55\u5c3a\u5bf8 " + size));
+            return true;
+        }
         FacilityState facility = FacilityState.get(world);
         if (facility != null && player instanceof EntityPlayerMP) {
             AlertSync.to((EntityPlayerMP) player, world, facility);

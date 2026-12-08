@@ -109,6 +109,10 @@ public final class ModContent {
     public static final Block BLOCK_NUKE_MONITOR = new com.hbmzz.block.BlockNukeMonitor();
     public static final Block BLOCK_CODE_BROADCASTER = new com.hbmzz.block.BlockCodeBroadcaster();
     public static final Block BLOCK_ALERT_DISPLAY = new com.hbmzz.block.BlockAlertDisplay();
+    /** DFC 强制霸屏器：红石上升沿把可编辑内容/颜色推给全图监视器。 */
+    public static final Block BLOCK_DFC_OVERRIDER = new com.hbmzz.block.BlockDfcOverrider();
+    /** DFC 强制复位器：红石上升沿把全图监视器复位到默认显示。 */
+    public static final Block BLOCK_DFC_RESETTER = new com.hbmzz.block.BlockDfcResetter();
     /** Redstone out while a DFC blast is running out of time. Detection lives in DfcBlastWatch. */
     public static final Block BLOCK_DFC_BLAST_SENSOR = new com.hbmzz.blast.BlockDfcBlastSensor();
     /** Full power for as long as any DFC core is collapsing; drops out at the detonation. */
@@ -146,6 +150,8 @@ public final class ModContent {
     public static final Item ITEM_BLOCK_NUKE_MONITOR = new ItemBlock(BLOCK_NUKE_MONITOR);
     public static final Item ITEM_BLOCK_CODE_BROADCASTER = new ItemBlock(BLOCK_CODE_BROADCASTER);
     public static final Item ITEM_BLOCK_ALERT_DISPLAY = new ItemBlock(BLOCK_ALERT_DISPLAY);
+    public static final Item ITEM_BLOCK_DFC_OVERRIDER = new ItemBlock(BLOCK_DFC_OVERRIDER);
+    public static final Item ITEM_BLOCK_DFC_RESETTER = new ItemBlock(BLOCK_DFC_RESETTER);
     public static final Item ITEM_BLOCK_DFC_BLAST_SENSOR = new ItemBlock(BLOCK_DFC_BLAST_SENSOR);
     public static final Item ITEM_BLOCK_DFC_COLLAPSE_SENSOR = new ItemBlock(BLOCK_DFC_COLLAPSE_SENSOR);
     public static final Item ITEM_BLOCK_RBMK_BLAST_SENSOR = new ItemBlock(BLOCK_RBMK_BLAST_SENSOR);
@@ -238,6 +244,8 @@ public final class ModContent {
         event.getRegistry().register(BLOCK_NUKE_MONITOR);
         event.getRegistry().register(BLOCK_CODE_BROADCASTER);
         event.getRegistry().register(BLOCK_ALERT_DISPLAY);
+        event.getRegistry().register(BLOCK_DFC_OVERRIDER);
+        event.getRegistry().register(BLOCK_DFC_RESETTER);
         event.getRegistry().register(BLOCK_DFC_BLAST_SENSOR);
         event.getRegistry().register(BLOCK_DFC_COLLAPSE_SENSOR);
         event.getRegistry().register(BLOCK_RBMK_BLAST_SENSOR);
@@ -295,6 +303,10 @@ public final class ModContent {
         event.getRegistry().register(ITEM_BLOCK_CODE_BROADCASTER);
         ITEM_BLOCK_ALERT_DISPLAY.setRegistryName(BLOCK_ALERT_DISPLAY.getRegistryName());
         event.getRegistry().register(ITEM_BLOCK_ALERT_DISPLAY);
+        ITEM_BLOCK_DFC_OVERRIDER.setRegistryName(BLOCK_DFC_OVERRIDER.getRegistryName());
+        event.getRegistry().register(ITEM_BLOCK_DFC_OVERRIDER);
+        ITEM_BLOCK_DFC_RESETTER.setRegistryName(BLOCK_DFC_RESETTER.getRegistryName());
+        event.getRegistry().register(ITEM_BLOCK_DFC_RESETTER);
         ITEM_BLOCK_DFC_BLAST_SENSOR.setRegistryName(BLOCK_DFC_BLAST_SENSOR.getRegistryName());
         event.getRegistry().register(ITEM_BLOCK_DFC_BLAST_SENSOR);
         ITEM_BLOCK_DFC_COLLAPSE_SENSOR.setRegistryName(BLOCK_DFC_COLLAPSE_SENSOR.getRegistryName());
@@ -360,6 +372,32 @@ public final class ModContent {
                 'R', Items.REDSTONE,
                 'C', Items.COMPARATOR
         ).setRegistryName(HBMZZ.MODID, "dfc_monitor"));
+
+        // DFC 强制霸屏器：铁锭 + 红石 + 玻璃板 +  comparator（和监视器同源，便于区分）
+        event.getRegistry().register(new ShapedOreRecipe(
+                new ResourceLocation(HBMZZ.MODID, "dfc_overrider"),
+                new ItemStack(BLOCK_DFC_OVERRIDER),
+                "IRI",
+                "RGR",
+                "ICI",
+                'I', Items.IRON_INGOT,
+                'G', Item.getItemFromBlock(Blocks.GLASS_PANE),
+                'R', Items.REDSTONE,
+                'C', Items.COMPARATOR
+        ).setRegistryName(HBMZZ.MODID, "dfc_overrider"));
+
+        // DFC 强制复位器：红石 + 绿宝石收尾，和霸屏器成对
+        event.getRegistry().register(new ShapedOreRecipe(
+                new ResourceLocation(HBMZZ.MODID, "dfc_resetter"),
+                new ItemStack(BLOCK_DFC_RESETTER),
+                "IRI",
+                "RGR",
+                "IEI",
+                'I', Items.IRON_INGOT,
+                'G', Item.getItemFromBlock(Blocks.GLASS_PANE),
+                'R', Items.REDSTONE,
+                'E', Items.EMERALD
+        ).setRegistryName(HBMZZ.MODID, "dfc_resetter"));
 
         // Aegis terminal: glass pane and redstone for the screen, a comparator
         // for the reader, surrounded by iron. The frame cell is cheaper.

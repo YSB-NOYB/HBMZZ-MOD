@@ -71,6 +71,13 @@ public class BlockNukeMonitor extends BlockConsolePanel {
             return true;
         }
         TileEntity te = world.getTileEntity(pos);
+        // 潜行右键：循环屏幕尺寸（即时生效）
+        if (player.isSneaking() && te instanceof com.hbmzz.tile.TileEntityPanelScreen) {
+            String size = ((com.hbmzz.tile.TileEntityPanelScreen) te).cycleSize();
+            player.sendMessage(new net.minecraft.util.text.TextComponentString(
+                    "\u00a7e[\u6838\u5f39\u76d1\u89c6\u5c4f] \u5c4f\u5e55\u5c3a\u5bf8 " + size));
+            return true;
+        }
         if (te instanceof TileEntityNukeMonitor && player instanceof EntityPlayerMP) {
             NetworkHandler.sendTo((EntityPlayerMP) player,
                     new NukeDataMessage(pos, ((TileEntityNukeMonitor) te).snapshot()));

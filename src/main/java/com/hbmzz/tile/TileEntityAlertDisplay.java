@@ -45,6 +45,20 @@ import java.util.List;
  */
 public class TileEntityAlertDisplay extends TileEntityPanelScreen {
 
+    public TileEntityAlertDisplay() {
+        initScreenSize();
+    }
+
+    @Override
+    protected int defaultCols() {
+        return HBMZZConfig.alertDisplayCols;
+    }
+
+    @Override
+    protected int defaultRows() {
+        return HBMZZConfig.alertDisplayRows;
+    }
+
     private int refresh = 2;
     /** Last code/tick pushed from here, so a change can be sent immediately. */
     private int lastCode = -1;

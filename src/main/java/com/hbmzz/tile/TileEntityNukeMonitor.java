@@ -48,6 +48,20 @@ import java.util.List;
  */
 public class TileEntityNukeMonitor extends TileEntityPanelScreen {
 
+    public TileEntityNukeMonitor() {
+        initScreenSize();
+    }
+
+    @Override
+    protected int defaultCols() {
+        return HBMZZConfig.nukeDisplayCols;
+    }
+
+    @Override
+    protected int defaultRows() {
+        return HBMZZConfig.nukeDisplayRows;
+    }
+
     private BlockPos nukePos;
     private int nukeDim;
 

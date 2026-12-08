@@ -111,5 +111,8 @@ public class PacketHandler {
         // ★ 车厢音乐指令（服务端 -> 客户端，只带"放哪一首"）
         INSTANCE.registerMessage(PacketTrainAudio.Handler.class, PacketTrainAudio.class,
                 nextId++, Side.CLIENT);
+        // ★ 纪念挂画：把自定义图片文件名绑定到某页（客户端 -> 服务端，只追加在末尾）
+        INSTANCE.registerMessage(PacketHuangPosterSet.Handler.class, PacketHuangPosterSet.class,
+                nextId++, Side.SERVER);
     }
 }

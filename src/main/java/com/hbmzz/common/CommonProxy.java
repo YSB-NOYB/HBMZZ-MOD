@@ -61,6 +61,10 @@ public class CommonProxy {
     public void openCodeBroadcaster(BlockPos pos) {
     }
 
+    /** Opens the DFC overrider's content/colour config window. Client only. */
+    public void openDfcOverriderGui(BlockPos pos) {
+    }
+
     /**
      * Opens the wall's size / speed window. Client only, like every other window
      * here: the server has no pixels, it just owns the numbers.

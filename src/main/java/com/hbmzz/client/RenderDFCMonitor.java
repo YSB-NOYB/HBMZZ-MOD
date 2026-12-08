@@ -241,6 +241,8 @@ public class RenderDFCMonitor extends TileEntitySpecialRenderer<TileEntityDFCMon
         boolean alarm = te.isAlarmActive();
         canvas.setCustom(te.getPanelLayout(), alarm ? Math.max(0, te.getAlarmLevel()) : -1,
                 alarm ? te.getAlarmText() : "");
+        // 霸屏（黑客入侵）：强制内容盖过一切页面，颜色来自霸屏器配置。
+        canvas.setForced(te.isForced() ? te.getForceText() : "", te.getForceColor());
         canvas.render(sinceOn, powered, data, te.getPage(), te.getClientTempRate(), faultElapsed,
                 cameraView);
         canvas.upload();

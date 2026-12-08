@@ -1,5 +1,6 @@
 package com.rsaudio.client;
 
+import com.rsaudio.Config;
 import com.rsaudio.RsAudio;
 import com.rsaudio.block.BlockHuangPoster;
 import com.rsaudio.tile.TileHuangPoster;
@@ -9,6 +10,7 @@ import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.tileentity.TileEntity;
@@ -21,8 +23,13 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import org.lwjgl.opengl.GL11;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.File;
 import java.util.ArrayDeque;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -67,6 +74,54 @@ public class HuangPosterWorldRenderer {
         for (int i = 0; i < TEX.length; i++) {
             TEX[i] = new ResourceLocation(RsAudio.MODID,
                     "textures/poster/" + BlockHuangPoster.VARIANTS_NAMES[i] + ".png");
+        }
+    }
+
+    /**
+     * 自定义图片纹理缓存：文件名 -> ResourceLocation。value 为 null 表示"这个文件加载失败过"，
+     * 不再反复尝试（避免每帧读盘）。文件名变了会新建纹理并注册到 TextureManager。
+     */
+    private static final Map<String, ResourceLocation> CUSTOM_TEX =
+            new HashMap<String, ResourceLocation>();
+
+    /**
+     * 取某页要用的画面纹理：该页绑了自定义图片就读本地文件生成 DynamicTexture，
+     * 否则返回内置纹理。加载失败安全回退到内置画面，绝不在这里抛异常拖垮渲染帧。
+     */
+    private static ResourceLocation textureFor(TileHuangPoster te, int page) {
+        String custom = te.getCustom(page);
+        if (custom == null || custom.isEmpty()) {
+            return TEX[page];
+        }
+        ResourceLocation cached = CUSTOM_TEX.get(custom);
+        if (cached != null) {
+            return cached;
+        }
+        // 加载失败过的文件记 null，短路掉每帧重试
+        if (CUSTOM_TEX.containsKey(custom)) {
+            return TEX[page];
+        }
+        try {
+            File file = new File(Config.getPosterDir(), custom);
+            if (!file.isFile()) {
+                CUSTOM_TEX.put(custom, null);
+                return TEX[page];
+            }
+            BufferedImage image = ImageIO.read(file);
+            if (image == null) {
+                CUSTOM_TEX.put(custom, null);
+                return TEX[page];
+            }
+            DynamicTexture dyn = new DynamicTexture(image);
+            dyn.setBlurMipmap(false, false);
+            ResourceLocation loc = Minecraft.getMinecraft().getTextureManager()
+                    .getDynamicTextureLocation("huangposter/" + custom, dyn);
+            CUSTOM_TEX.put(custom, loc);
+            return loc;
+        } catch (Throwable t) {
+            CUSTOM_TEX.put(custom, null);
+            RsAudio.warn("[纪念挂画] 自定义图片加载失败 %s：%s", custom, t.toString());
+            return TEX[page];
         }
     }
 
@@ -134,8 +189,12 @@ public class HuangPosterWorldRenderer {
         if (page < 0 || page >= TEX.length) {
             return;
         }
+        ResourceLocation picture = textureFor(te, page);
+        String customKey = te.getCustom(page);   // null = 内置画面
 
-        Layout layout = findLayout(world, pos, facing, page);
+        // 拼大图时只和"同页且同自定义图片"的挂画连成一片，避免两张不同自定义图
+        // 因为页码相同就被拉伸成一张。
+        Layout layout = findLayout(world, pos, facing, page, customKey);
         boolean big = false;
         if (layout != null && layout.solidRect && (layout.w > 1 || layout.h > 1)) {
             float rectAspect = (float) layout.w / (float) layout.h;
@@ -153,14 +212,14 @@ public class HuangPosterWorldRenderer {
                 return;   // 大图只由锚点画，其它块本帧不画
             }
             // 一整块金框铺满整片区域，再把画面贴上，接缝处不会出现一圈圈小金框
-            drawPoster(facing, TEX[page], x, y, z, layout.w, layout.h);
+            drawPoster(facing, picture, x, y, z, layout.w, layout.h);
             if (!bigDrawLogged) {
                 bigDrawLogged = true;
                 RsAudio.log("[纪念挂画] 首次拼接绘制：page=%d facing=%s 区域=%dx%d 锚点=%s",
                         page, facing, layout.w, layout.h, pos);
             }
         } else {
-            drawPoster(facing, TEX[page], x, y, z, 1, 1);
+            drawPoster(facing, picture, x, y, z, 1, 1);
             if (!firstDrawLogged) {
                 firstDrawLogged = true;
                 RsAudio.log("[纪念挂画] 首次单块绘制：page=%d facing=%s pos=%s", page, facing, pos);
@@ -180,8 +239,8 @@ public class HuangPosterWorldRenderer {
         drawQuad(facing, picture, ax, ay, az, w, h, FRAME_INSET, LIFT_PICTURE);
     }
 
-    /** 沿墙面找同朝向、同页码、相邻的挂画，返回包围盒信息 */
-    private static Layout findLayout(World world, BlockPos pos, EnumFacing facing, int page) {
+    /** 沿墙面找同朝向、同页码、同自定义图片、相邻的挂画，返回包围盒信息 */
+    private static Layout findLayout(World world, BlockPos pos, EnumFacing facing, int page, String customKey) {
         int ux = facing.getFrontOffsetZ();
         int uz = -facing.getFrontOffsetX();
         BlockPos.MutableBlockPos cur = new BlockPos.MutableBlockPos();
@@ -217,7 +276,7 @@ public class HuangPosterWorldRenderer {
                 if (seen.contains(np)) {
                     continue;
                 }
-                if (isSamePoster(world, np, facing, page)) {
+                if (isSamePoster(world, np, facing, page, customKey)) {
                     seen.add(np);
                     queue.add(np);
                 }
@@ -229,7 +288,7 @@ public class HuangPosterWorldRenderer {
         return new Layout(w, h, solid, anchor);
     }
 
-    private static boolean isSamePoster(World world, BlockPos p, EnumFacing facing, int page) {
+    private static boolean isSamePoster(World world, BlockPos p, EnumFacing facing, int page, String customKey) {
         IBlockState st = world.getBlockState(p);
         if (!(st.getBlock() instanceof BlockHuangPoster)) {
             return false;
@@ -238,7 +297,16 @@ public class HuangPosterWorldRenderer {
             return false;
         }
         TileEntity te = world.getTileEntity(p);
-        return te instanceof TileHuangPoster && ((TileHuangPoster) te).getPage() == page;
+        if (!(te instanceof TileHuangPoster)) {
+            return false;
+        }
+        TileHuangPoster poster = (TileHuangPoster) te;
+        if (poster.getPage() != page) {
+            return false;
+        }
+        String other = poster.getCustom(page);
+        // 两个名字都空 = 都是内置画面，可以拼；否则必须同名
+        return customKey == null ? other == null : customKey.equals(other);
     }
 
     /**

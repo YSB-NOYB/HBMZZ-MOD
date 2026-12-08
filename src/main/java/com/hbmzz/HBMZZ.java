@@ -136,6 +136,10 @@ public class HBMZZ {
                 new ResourceLocation(MODID, "redstone_gate"));
         GameRegistry.registerTileEntity(com.hbmzz.tile.TileEntityAlertDisplay.class,
                 new ResourceLocation(MODID, "alert_display"));
+        GameRegistry.registerTileEntity(com.hbmzz.tile.TileEntityDfcOverrider.class,
+                new ResourceLocation(MODID, "dfc_overrider"));
+        GameRegistry.registerTileEntity(com.hbmzz.tile.TileEntityDfcResetter.class,
+                new ResourceLocation(MODID, "dfc_resetter"));
         // The two cosmetic alert lamps. They hold no state beyond their facing,
         // but a placed block still needs a TE mapping or the game dies on place.
         GameRegistry.registerTileEntity(com.hbmzz.tile.TileEntityStatusLamp.class,

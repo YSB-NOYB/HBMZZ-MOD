@@ -97,8 +97,8 @@ public class RenderNukeMonitor extends TileEntitySpecialRenderer<TileEntityNukeM
                     code, live);
             texture.upload(canvas);
 
-            int cols = BlockConsolePanel.PANEL_COLS;
-            int rows = BlockConsolePanel.PANEL_ROWS;
+            int cols = te.getScreenCols();
+            int rows = te.getScreenRows();
             int tilt = te.getTilt();
             // Same rule as the DFC monitor: a rig only exists when there is
             // something above the top row to bolt it to.

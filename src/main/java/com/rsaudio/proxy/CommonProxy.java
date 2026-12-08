@@ -142,6 +142,10 @@ public class CommonProxy {
     public void openGiantSignGui(BlockPos pos) {
     }
 
+    /** 打开纪念挂画的自定义图片界面（斧头潜行右键挂画） */
+    public void openHuangPosterGui(BlockPos pos) {
+    }
+
     /** 打开监控摄像头设置界面（右键摄像头） */
     public void openMonitorCameraGui(BlockPos pos) {
     }

@@ -200,13 +200,20 @@ public class BlockHuangPoster extends Block implements ITileEntityProvider {
     @Override
     public boolean onBlockActivated(World worldIn, BlockPos pos, IBlockState state, EntityPlayer playerIn,
                                     EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
+        // ★ 只允许斧头互动：空手 / 别的工具都不响应（返回 false 让原版走正常逻辑，
+        //   比如手持方块能替换、破坏不受影响）。判定兼容所有模组的斧头。
+        if (!isAxe(playerIn.getHeldItem(hand))) {
+            return false;
+        }
         // 副手不重复触发，否则一次点击翻两页 / 放两遍歌
         if (hand != EnumHand.MAIN_HAND) {
             return true;
         }
         if (worldIn.isRemote) {
-            // 歌由客户端自己播（见 HuangChantController），画面等服务端同步页码
+            // 潜行 + 斧头 = 打开自定义图片界面；普通斧头右键 = 翻页 + 播歌（歌由客户端播）
             if (playerIn.isSneaking()) {
+                RsAudio.proxy.openHuangPosterGui(pos);
+            } else {
                 com.rsaudio.client.HuangChantController.play(pos);
             }
             return true;
@@ -217,17 +224,29 @@ public class BlockHuangPoster extends Block implements ITileEntityProvider {
                     te == null ? "null" : te.getClass().getName());
             return true;
         }
-        TileHuangPoster poster = (TileHuangPoster) te;
+        // 潜行 + 斧头的服务端啥也不做：界面在客户端开，设置走网络包。
         if (playerIn.isSneaking()) {
-            return true;    // 歌在客户端那边放完了
+            return true;
         }
+        TileHuangPoster poster = (TileHuangPoster) te;
         // 翻页：改方块实体的页码，跟着 NBT 同步给所有客户端
         int newPage = poster.nextPage();
-        RsAudio.log("[纪念挂画] 服务端收到右键，翻到第 %d 页 pos=%s", newPage, pos);
+        RsAudio.log("[纪念挂画] 服务端收到斧头右键，翻到第 %d 页 pos=%s", newPage, pos);
         poster.syncToClient();
         worldIn.playSound(null, pos, this.getSoundType(state, worldIn, pos, playerIn).getPlaceSound(),
                 SoundCategory.BLOCKS, 0.5F, 1.7F);
         return true;
+    }
+
+    /** 手持物是不是斧头：原版 / 其它模组的斧头都算（看工具类型 "axe"）。 */
+    private static boolean isAxe(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return false;
+        }
+        if (stack.getItem() instanceof net.minecraft.item.ItemAxe) {
+            return true;
+        }
+        return stack.getItem().getToolClasses(stack).contains("axe");
     }
 
     // ------------------------------------------------------------------ 提示

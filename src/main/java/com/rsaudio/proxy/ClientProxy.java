@@ -300,6 +300,11 @@ public class ClientProxy extends CommonProxy {
     }
 
     @Override
+    public void openHuangPosterGui(BlockPos pos) {
+        Minecraft.getMinecraft().displayGuiScreen(new com.rsaudio.client.GuiHuangPoster(pos));
+    }
+
+    @Override
     public void openMonitorCameraGui(BlockPos pos) {
         Minecraft.getMinecraft().displayGuiScreen(new GuiMonitorCamera(pos));
     }

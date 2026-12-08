@@ -145,6 +145,14 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
     private boolean positioned = false;
 
     /**
+     * 上一次真正推进内核的时刻（nanoTime）。用来识别"同一帧内的补 tick"。
+     * <p>
+     * ★ 见 onUpdate 里的补 tick 闸门：MC 卡顿恢复后一帧连跑最多 10 tick，
+     *   内核按 tick 推进就会一帧窜 7 格。20 TPS 下每次间隔 50ms，补 tick 时间隔只有几毫秒。
+     */
+    private long lastCoreTickNs = 0L;
+
+    /**
      * 车头<b>为什么</b>消失。{@code null} = 没走任何已知移除路径（本身就是线索）。
      * <p>
      * ★ 只用于日志与播报，不进 NBT —— 车都没了，没有"下一次"。
@@ -315,8 +323,25 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
             RsAudio.log("[列车] 重试对齐成功 @ %s -> progress %.2f", where(),
                     Double.valueOf(core.getProgress()));
         }
-        core.tick();
-        applyCorePosition();
+
+        // ★★★ 补 tick 闸门：列车"瞬移"的真凶不是同步，是 MC 的 tick 追赶。
+        //   单人游戏里客户端一卡（切窗口/开背包/区块生成/暂停），服务端 `lastTime` 落后，
+        //   MinecraftServer 会一口气连跑几十个 tick 追回来（日志实证：
+        //   "Can't keep up! Running 15640ms behind, skipping 312 tick(s)" 之后，
+        //   两条 [列车运行] 在同一秒里差了 28.8 格 = 0.72 × 40 tick）。
+        //   内核是"每 tick 走 speed 格"，一帧 40 tick 就是 28 格 —— 玩家看到的就是"唰"地窜过去。
+        //
+        //   这里按<b>真实时间</b>节流：两次推进之间至少隔 50ms（20 TPS 的正常节奏）。
+        //   卡顿期间/补 tick 时，几十次 onUpdate 挤在几毫秒里，只有第一次真正推进内核。
+        //   代价：低 TPS 时列车会比现实时间慢（10 TPS 就慢一半），但绝不会跳格。
+        //   列车慢一点玩家能接受，瞬移不能。
+        long nowNs = System.nanoTime();
+        boolean advance = lastCoreTickNs == 0L || (nowNs - lastCoreTickNs) >= 50_000_000L;
+        if (advance) {
+            lastCoreTickNs = nowNs;
+            core.tick();
+            applyCorePosition();
+        }
         flushEvents();
         // ★ 把"车里真实站着几个人"和"站台上等车的人"灌给内核：
         //   空载判定、按容量拉人、终端上的载客数全都读这两个数。

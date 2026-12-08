@@ -26,8 +26,20 @@ import java.util.Set;
  */
 public final class LibraryInjector {
 
-    /** How many client ticks between two real synchronisations. */
-    private static final int SYNC_INTERVAL_TICKS = 10;
+    /**
+     * How many client ticks between two real synchronisations.
+     * <p>
+     * ★ 从 10 提到 40：每 10 tick 一次意味着每 0.5 秒对音频目录做一次 listFiles + 逐文件
+     *   exists() 检查。目录大、磁盘冷的时候这一下能吃掉几十到几百毫秒，直接把服务端
+     *   tick 拖垮（日志里 "Can't keep up!" 就是它的邻居）。音乐库不是热数据，
+     *   2 秒同步一次完全够用。
+     */
+    private static final int SYNC_INTERVAL_TICKS = 40;
+
+    /** 上一次打"library size"日志时的规模，没变就不打（这个每秒两行的玩意能淹掉整个日志）。 */
+    private static int lastReportedSize = -1;
+    private static int lastReportedOurs = -1;
+    private static int lastReportedFiles = -1;
 
     /** Our soundName -> the file we injected it for (the source file, never the cache ogg). */
     private static final Map<String, File> SOURCE_OF = new LinkedHashMap<String, File>();
@@ -160,9 +172,18 @@ public final class LibraryInjector {
             FmLog.warn("library has " + libSize + " entries but " + present.size()
                     + " non-ogg files exist; forcing rsaudio to rescan once");
             AudioBridge.rescan();
+            libSize = AudioBridge.entryCount();
         }
-        FmLog.info("library size after sync: " + AudioBridge.entryCount()
-                + ", ours " + INJECTED_AS.size() + ", supported files " + present.size());
+        int ours = INJECTED_AS.size();
+        int fileCount = present.size();
+        if (libSize != lastReportedSize || ours != lastReportedOurs
+                || fileCount != lastReportedFiles) {
+            lastReportedSize = libSize;
+            lastReportedOurs = ours;
+            lastReportedFiles = fileCount;
+            FmLog.info("library size after sync: " + libSize + ", ours " + ours
+                    + ", supported files " + fileCount);
+        }
         dropVanished(present);
         if (added > 0) {
             FmLog.info("library synced: injected " + added + " file(s), total " + INJECTED_AS.size()

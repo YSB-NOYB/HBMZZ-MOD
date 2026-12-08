@@ -802,7 +802,7 @@ window.HBMZZ_DATA = {
     "stats": {
       "javaFiles": 724,
       "javaLines": 169109,
-      "resourceFiles": 824,
+      "resourceFiles": 803,
       "nodeTypes": 32,
       "controlTypes": 26
     },

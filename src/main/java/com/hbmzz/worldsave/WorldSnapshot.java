@@ -16,6 +16,9 @@ import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.network.play.server.SPacketChunkData;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -214,6 +217,8 @@ public final class WorldSnapshot {
     public int restore() {
         long t0 = System.currentTimeMillis();
         int placed = 0;
+        // 改过的区块要重发给客户端，否则玩家看到的还是旧画面（chunk.setBlockState 不通知客户端）
+        List<Chunk> touched = new ArrayList<Chunk>();
         try {
             IBlockState[] decoded = new IBlockState[palette.size()];
             for (int i = 0; i < palette.size(); i++) {
@@ -266,7 +271,24 @@ public final class WorldSnapshot {
                         }
                     }
                     chunk.setModified(true);
-                    world.markChunkDirty(new BlockPos(cd.cx << 4, 0, cd.cz << 4), chunk);
+                    touched.add(chunk);
+                }
+                // 同步客户端：只把本维度改过的整块发给本维度的在线玩家（16 段全发）。
+                // 必须按维度隔离 —— SPacketChunkData 不带维度号，跨维度发会让玩家
+                // 把下界的 (0,0) 当成主世界的 (0,0)。
+                if (!touched.isEmpty()) {
+                    SPacketChunkData[] packets = new SPacketChunkData[touched.size()];
+                    for (int i = 0; i < touched.size(); i++) {
+                        packets[i] = new SPacketChunkData(touched.get(i), 65535);
+                    }
+                    for (EntityPlayer p : world.playerEntities) {
+                        if (p instanceof EntityPlayerMP) {
+                            for (SPacketChunkData pkt : packets) {
+                                ((EntityPlayerMP) p).connection.sendPacket(pkt);
+                            }
+                        }
+                    }
+                    touched.clear();
                 }
             }
         } catch (Throwable t) {

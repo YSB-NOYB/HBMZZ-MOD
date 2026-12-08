@@ -781,8 +781,8 @@ window.HBMZZ_DATA = {
     "forgeVersion": "14.23.5.2847",
     "stats": {
       "javaFiles": 720,
-      "javaLines": 167872,
-      "resourceFiles": 772,
+      "javaLines": 167912,
+      "resourceFiles": 776,
       "nodeTypes": 32,
       "controlTypes": 26
     },

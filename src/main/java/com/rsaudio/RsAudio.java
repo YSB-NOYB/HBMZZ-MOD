@@ -107,6 +107,8 @@ public class RsAudio {
         MinecraftForge.EVENT_BUS.register(ModSounds.class);
         // ★ 让"原版铁铲潜行右键"能打到防爆窗帘上（理由见 CurtainToolHandler 类注释）
         MinecraftForge.EVENT_BUS.register(com.rsaudio.util.CurtainToolHandler.class);
+        // ★ 让"斧头潜行右键"能打到纪念挂画上开自定义图片界面（理由见 HuangPosterAxeHandler 类注释）
+        MinecraftForge.EVENT_BUS.register(com.rsaudio.util.HuangPosterAxeHandler.class);
         GameRegistry.registerTileEntity(TileAudioPlayer.class, new ResourceLocation(MODID, "audio_player"));
         GameRegistry.registerTileEntity(TileRedstoneDelayer.class, new ResourceLocation(MODID, "redstone_delayer"));
         // ★ 结构加载器 / 红石计算机 / 警报灯 / 防核门 的方块实体

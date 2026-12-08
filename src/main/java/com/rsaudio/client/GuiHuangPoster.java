@@ -37,6 +37,7 @@ public class GuiHuangPoster extends GuiScreen {
     private static final int ID_PREV_PAGE = 100;
     private static final int ID_NEXT_PAGE = 101;
     private static final int ID_DONE = 102;
+    private static final int ID_CHANT = 103;
 
     private static final int AMBER = 0xFFFFB03A;
     private static final int MINT = 0xFF5FD9C0;
@@ -97,6 +98,7 @@ public class GuiHuangPoster extends GuiScreen {
         this.buttonList.clear();
         this.buttonList.add(new GuiButton(ID_PREV_PAGE, this.left + 10, this.top + 44, 30, 16, "<"));
         this.buttonList.add(new GuiButton(ID_NEXT_PAGE, this.left + 46, this.top + 44, 30, 16, ">"));
+        this.buttonList.add(new GuiButton(ID_CHANT, this.left + W - 96, this.top + H - 26, 82, 18, "♪ 念黄师"));
         this.buttonList.add(new GuiButton(ID_DONE, this.left + W / 2 - 40, this.top + H - 26, 80, 18, "完成"));
     }
 
@@ -106,6 +108,10 @@ public class GuiHuangPoster extends GuiScreen {
             page = (page + BlockHuangPoster.PAGES - 1) % BlockHuangPoster.PAGES;
         } else if (button.id == ID_NEXT_PAGE) {
             page = (page + 1) % BlockHuangPoster.PAGES;
+        } else if (button.id == ID_CHANT) {
+            // 彩蛋挪到这里：想听才点，不再每次翻页自动唱
+            HuangChantController.play(pos);
+            notice = "已播放「念黄师」";
         } else if (button.id == ID_DONE) {
             Minecraft.getMinecraft().displayGuiScreen(null);
         }
@@ -161,6 +167,8 @@ public class GuiHuangPoster extends GuiScreen {
         this.fontRenderer.drawString("纪念挂画 · 自定义图片", this.left + 10, this.top + 10, AMBER);
         this.fontRenderer.drawString("斧头潜行右键打开。选图片绑到当前页，所有玩家同步显示。",
                 this.left + 10, this.top + 24, DIM);
+        this.fontRenderer.drawString("普通斧头右键翻页。想听「念黄师」点右下角按钮。",
+                this.left + 10, this.top + 38, DIM);
 
         this.fontRenderer.drawString("页码：", this.left + 10, this.top + 63, DIM);
         this.fontRenderer.drawString((page + 1) + " / " + BlockHuangPoster.PAGES,

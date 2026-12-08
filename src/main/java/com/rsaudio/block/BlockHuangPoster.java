@@ -210,11 +210,11 @@ public class BlockHuangPoster extends Block implements ITileEntityProvider {
             return true;
         }
         if (worldIn.isRemote) {
-            // 潜行 + 斧头 = 打开自定义图片界面；普通斧头右键 = 翻页 + 播歌（歌由客户端播）
+            // 潜行 + 斧头 = 打开自定义图片界面（能否走到这里靠 HuangPosterAxeHandler 的 ALLOW）。
+            // 普通斧头右键 = 只翻页，不播歌：歌挪到配置界面里的按钮，想听才点，
+            // 否则每次翻页都自动唱"念黄师"（就是它一直响的根因）。
             if (playerIn.isSneaking()) {
                 RsAudio.proxy.openHuangPosterGui(pos);
-            } else {
-                com.rsaudio.client.HuangChantController.play(pos);
             }
             return true;
         }
@@ -239,7 +239,7 @@ public class BlockHuangPoster extends Block implements ITileEntityProvider {
     }
 
     /** 手持物是不是斧头：原版 / 其它模组的斧头都算（看工具类型 "axe"）。 */
-    private static boolean isAxe(ItemStack stack) {
+    public static boolean isAxe(ItemStack stack) {
         if (stack == null || stack.isEmpty()) {
             return false;
         }

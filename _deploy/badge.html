@@ -199,8 +199,10 @@ function rgba(hex, a) {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 }
-function f(style, weight, size, family) {
-  return `${style} ${weight} ${size}px ${family || '"Microsoft YaHei UI","PingFang SC","Noto Sans SC",sans-serif'}`;
+/* ★ canvas 的 font 语法是 "weight size family"，多一个 style 前缀就整条无效，
+   浏览器会静默回落到默认 10px —— 上一次导出的字小得离谱就是这个原因。 */
+function f(_style, weight, size, family) {
+  return `${weight} ${size}px ${family || '"Microsoft YaHei UI","PingFang SC","Noto Sans SC",sans-serif'}`;
 }
 
 /* ── 徽记 ─────────────────────────────────────────────────────── */
@@ -321,17 +323,27 @@ function render() {
 
   // 右侧信息
   const tx = M + avS + 40;
+  const maxTextW = W - M - tx;
   let ty = avY + 60;
-  ctx.fillStyle = p.cream; ctx.font = f(700, 700, 54);
+  ctx.fillStyle = p.cream;
+  let ns = 54;
+  ctx.font = f(700, 700, ns);
+  while (ctx.measureText(name).width > maxTextW && ns > 24) { ns -= 2; ctx.font = f(700, 700, ns); }
   ctx.fillText(name, tx, ty);
   ty += 34;
   ctx.fillStyle = p.muted; ctx.font = f(400, 500, 13, '"Consolas",monospace');
   ctx.fillText('部门 / DEPARTMENT', tx, ty); ty += 26;
-  ctx.fillStyle = rgba(p.cream, .94); ctx.font = f(700, 700, 22);
+  ctx.fillStyle = rgba(p.cream, .94);
+  ctx.font = f(700, 700, 22);
+  if (ctx.measureText(dept).width > maxTextW) { ctx.font = f(700, 700, 18); }
+  if (ctx.measureText(dept).width > maxTextW) { ctx.font = f(700, 700, 15); }
   ctx.fillText(dept, tx, ty); ty += 18;
   ctx.fillStyle = p.muted; ctx.font = f(400, 500, 13, '"Consolas",monospace');
   ctx.fillText('职位 / POSITION', tx, ty + 26); ty += 52;
-  ctx.fillStyle = rgba(p.cream, .94); ctx.font = f(700, 700, 22);
+  ctx.fillStyle = rgba(p.cream, .94);
+  ctx.font = f(700, 700, 22);
+  if (ctx.measureText(pos).width > maxTextW) { ctx.font = f(700, 700, 18); }
+  if (ctx.measureText(pos).width > maxTextW) { ctx.font = f(700, 700, 15); }
   ctx.fillText(pos, tx, ty);
 
   // 项目 chip
@@ -339,7 +351,10 @@ function render() {
     const projY = avY + avS + 56;
     ctx.fillStyle = p.muted; ctx.font = f(400, 500, 12, '"Consolas",monospace');
     ctx.fillText('负责项目 / PROJECT', M, projY);
-    ctx.font = f(700, 700, 20);
+    let fs = 20;
+    ctx.font = f(700, 700, fs);
+    const maxW = W - 2 * M - 44;
+    while (ctx.measureText(proj).width > maxW && fs > 12) { fs -= 1; ctx.font = f(700, 700, fs); }
     const pw = Math.min(ctx.measureText(proj).width + 44, W - 2 * M), ph = 44;
     ctx.fillStyle = p.chipBg; rr(M, projY + 12, pw, ph, 10); ctx.fill();
     ctx.strokeStyle = rgba(p.chipFg, .9); ctx.lineWidth = 1.2; rr(M, projY + 12, pw, ph, 10); ctx.stroke();

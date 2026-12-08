@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "facing=south,powered=false": { "model": "hbmzz:map_restorer" },
+    "facing=south,powered=true": { "model": "hbmzz:map_restorer_on" },
+    "facing=north,powered=false": { "model": "hbmzz:map_restorer", "y": 180 },
+    "facing=north,powered=true": { "model": "hbmzz:map_restorer_on", "y": 180 },
+    "facing=east,powered=false": { "model": "hbmzz:map_restorer", "y": 270 },
+    "facing=east,powered=true": { "model": "hbmzz:map_restorer_on", "y": 270 },
+    "facing=west,powered=false": { "model": "hbmzz:map_restorer", "y": 90 },
+    "facing=west,powered=true": { "model": "hbmzz:map_restorer_on", "y": 90 }
+  }
+}

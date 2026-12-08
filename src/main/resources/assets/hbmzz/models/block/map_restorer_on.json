@@ -1,0 +1,12 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "particle": "hbmzz:blocks/vault_body",
+    "down": "hbmzz:blocks/vault_body",
+    "up": "hbmzz:blocks/vault_body",
+    "north": "hbmzz:blocks/vault_body",
+    "south": "hbmzz:blocks/nuke_lamp",
+    "east": "hbmzz:blocks/vault_body_side",
+    "west": "hbmzz:blocks/vault_body_side"
+  }
+}

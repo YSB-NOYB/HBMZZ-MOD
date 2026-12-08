@@ -74,6 +74,10 @@ window.HBMZZ_DATA = {
       "href": "badge.html"
     },
     {
+      "label": "AEZZ",
+      "href": "aezz.html"
+    },
+    {
       "label": "致谢",
       "href": "thanks.html"
     },
@@ -796,12 +800,12 @@ window.HBMZZ_DATA = {
     "mcVersion": "1.12.2",
     "forgeVersion": "14.23.5.2847",
     "stats": {
-      "javaFiles": 720,
-      "javaLines": 168221,
-      "resourceFiles": 776,
+      "javaFiles": 724,
+      "javaLines": 169109,
+      "resourceFiles": 824,
       "nodeTypes": 32,
       "controlTypes": 26
     },
-    "generatedAt": "2026-12-08"
+    "generatedAt": "2026-12-09"
   }
 };

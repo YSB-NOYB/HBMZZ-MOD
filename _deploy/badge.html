@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工牌生成器 — HBMZZ</title>
+<meta name="description" content="HBMZZ 内部工牌生成器：填部门、职位、网名、QQ 号，自动排出条码，可选项目、头像与 AERO 合作方标记，导出 PNG。纯本地生成，不上传任何数据。">
+<meta name="theme-color" content="#0a0c0f">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="assets/brand/logo-mark.svg" type="image/svg+xml">
+<link rel="icon" href="assets/brand/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/brand/apple-touch-180.png">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+.badge-wrap{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:28px;align-items:start}
+@media(max-width:860px){.badge-wrap{grid-template-columns:1fr}}
+.preview-box{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel-2);padding:10px;position:sticky;top:86px}
+#badgeCanvas{display:block;width:100%;height:auto;border-radius:2px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
+@media(max-width:620px){.form-grid{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font:600 12px/1.4 var(--mono);letter-spacing:.06em;color:var(--text-dim);text-transform:uppercase}
+.field label .req{color:var(--amber)}
+.field input,.field select{background:var(--panel-2);border:1px solid var(--line);border-radius:2px;color:var(--text);padding:9px 11px;font:500 14px/1.4 var(--sans);outline:none;transition:border-color .15s}
+.field input:focus,.field select:focus{border-color:var(--amber-dim)}
+.field .hint{font:500 11px/1.4 var(--mono);color:var(--text-mute)}
+.field--wide{grid-column:1/-1}
+.row-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px;align-items:center}
+.note{font:500 11.5px/1.5 var(--mono);color:var(--text-mute);margin-top:10px}
+.stat-row{display:flex;gap:22px;flex-wrap:wrap;margin-top:18px;padding-top:16px;border-top:1px solid var(--line-soft)}
+.stat-row div{font:600 11px/1.5 var(--mono);color:var(--text-mute);letter-spacing:.06em}
+.stat-row b{display:block;color:var(--text);font:700 18px/1.3 var(--mono)}
+/* 密码门 */
+#gate{position:fixed;inset:0;z-index:200;background:rgba(7,8,9,.94);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:24px}
+#gate.hidden{display:none}
+.gate-card{width:min(400px,100%);border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:26px 24px}
+.gate-card h3{margin:0 0 6px;font:700 17px/1.3 var(--mono);letter-spacing:.02em}
+.gate-card p{margin:0 0 18px;color:var(--text-dim);font:500 13px/1.5 var(--sans)}
+.gate-card input{width:100%;box-sizing:border-box;background:var(--panel-2);border:1px solid var(--line);border-radius:2px;color:var(--text);padding:11px 12px;font:500 15px/1.4 var(--mono);letter-spacing:.14em;outline:none}
+.gate-card input:focus{border-color:var(--amber-dim)}
+.gate-msg{min-height:18px;margin-top:10px;font:500 12px/1.4 var(--mono);color:#e04a4a}
+.gate-msg.ok{color:var(--mint)}
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <form class="gate-card" id="gateForm" autocomplete="off">
+    <h3>内部工具 · 需要口令</h3>
+    <p>工牌生成器是内部使用。输入口令后解锁，本次会话有效。</p>
+    <input id="gateInput" type="password" placeholder="口令" autocomplete="current-password" spellcheck="false">
+    <div class="gate-msg" id="gateMsg"></div>
+    <button class="btn primary" type="submit" style="margin-top:14px;width:100%">解锁</button>
+  </form>
+</div>
+
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="index.html"><img class="brand-mark" src="assets/brand/logo-mark-compact.svg" alt="" width="22" height="22" decoding="async">HBMZZ</a>
+    <span class="ver" data-bind="auto.version|v">v—</span>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu">菜单</button>
+    <nav class="nav-links" id="nav-menu">
+      <a href="index.html">首页</a>
+      <a href="guide.html">使用指南</a>
+      <a href="reference.html">参考手册</a>
+      <a href="addon.html">附加包</a>
+      <a href="changelog.html">更新日志</a>
+      <a href="ost.html">原声</a>
+      <a href="tools.html">工具</a>
+      <a href="badge.html" aria-current="page">工牌</a>
+      <a href="thanks.html">致谢</a>
+      <a href="license.html">许可</a>
+      <a class="nav-gh" href="https://github.com/YSB-NOYB/HBMZZ-MOD">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">// 内部工具</div>
+        <h1>工牌生成器</h1>
+        <p>填信息，右侧实时出图。QQ 号自动编码成 Interleaved 2 of 5 条码；项目、头像、合作方都可以留空，<b>留空不塌版</b>——条码永远在同一位置。全部在浏览器本地完成，不上传任何数据。</p>
+      </div>
+
+      <div class="badge-wrap">
+        <div class="preview-box">
+          <canvas id="badgeCanvas" width="1640" height="2300"></canvas>
+        </div>
+
+        <div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="f-name">网名 <span class="req">*</span></label>
+              <input id="f-name" value="斯博" maxlength="12">
+            </div>
+            <div class="field">
+              <label for="f-dept">部门 <span class="req">*</span></label>
+              <input id="f-dept" value="技术研发部" maxlength="18">
+            </div>
+            <div class="field">
+              <label for="f-pos">职位 <span class="req">*</span></label>
+              <input id="f-pos" value="首席工程师" maxlength="18">
+            </div>
+            <div class="field">
+              <label for="f-qq">QQ 号（条码） <span class="req">*</span></label>
+              <input id="f-qq" value="3591432244" maxlength="16" inputmode="numeric">
+            </div>
+            <div class="field field--wide">
+              <label for="f-proj">负责项目（可选）</label>
+              <input id="f-proj" value="DFC 监控屏 / 自定义控制台" maxlength="30" placeholder="留空则不显示">
+            </div>
+            <div class="field">
+              <label for="f-partner">合作方</label>
+              <select id="f-partner">
+                <option value="none">无</option>
+                <option value="aero">AERO</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="f-theme">配色</label>
+              <select id="f-theme">
+                <option value="dark">深色</option>
+                <option value="light">浅色</option>
+              </select>
+            </div>
+            <div class="field field--wide">
+              <label for="f-avatar">头像（可选）</label>
+              <input id="f-avatar" type="file" accept="image/*">
+              <div class="hint">不选则画虚线占位框 + 网名首字；选了按居中裁切填满，不拉伸。</div>
+            </div>
+          </div>
+
+          <div class="row-actions">
+            <button class="btn primary" id="btn-download" type="button">导出 PNG</button>
+            <button class="btn" id="btn-reset" type="button">清空</button>
+          </div>
+          <div class="note">导出分辨率 1640×2300（逻辑 820×1150 的 2 倍），屏幕与打印都够。条码是 Interleaved 2 of 5，奇数位自动补 0。</div>
+
+          <div class="stat-row">
+            <div>画布<b>820 × 1150</b></div>
+            <div>导出<b>2×</b></div>
+            <div>条码<b>I2/5</b></div>
+            <div>数据流<b>不出本机</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p style="color:var(--text-mute);font:500 12px/1.6 var(--mono)">HBMZZ · 内部工具 · 生成在浏览器本地完成，不上传、不留存。</p>
+  </div>
+</footer>
+
+<script>
+/* ── 口令门：只存加盐哈希，页面里没有明文 ───────────────────────── */
+const PASS_HASH = 'c9651fb03bf2f1507a983c7d899c2d7bc2107a869a5fe77ccb7081f40ff4aa09';
+const gate = document.getElementById('gate');
+const gateForm = document.getElementById('gateForm');
+const gateInput = document.getElementById('gateInput');
+const gateMsg = document.getElementById('gateMsg');
+
+async function sha256hex(s) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function unlock() { gate.classList.add('hidden'); render(); }
+gateForm.addEventListener('submit', async e => {
+  e.preventDefault();
+  const raw = gateInput.value;
+  if (!raw) { gateMsg.textContent = '请输入口令'; return; }
+  try {
+    const h = await sha256hex(raw + '|hbmzz-badge');
+    if (h === PASS_HASH) { sessionStorage.setItem('hbz_badge_ok', '1'); unlock(); }
+    else { gateMsg.textContent = '口令不对'; gateInput.select(); }
+  } catch (err) {
+    gateMsg.textContent = '这个环境不支持口令校验（需要 https 或 localhost）';
+  }
+});
+
+/* ── 配色 ─────────────────────────────────────────────────────── */
+const PALETTES = {
+  dark:  { ink:'#0a0c0f', ink2:'#12171c', cream:'#e6ecf3', amber:'#f5a524', muted:'#8b98a6', line:'#242c35', chipBg:'#2a2416', chipFg:'#ffc25c' },
+  light: { ink:'#f4f1ea', ink2:'#ffffff', cream:'#0a0c0f', amber:'#d8871a', muted:'#6b7684', line:'#ddd6c8', chipBg:'#f6e6cd', chipFg:'#8a5c14' }
+};
+const CYAN = '#35c6e8';
+const W = 820, H = 1150, M = 48;
+
+const cv = document.getElementById('badgeCanvas');
+const ctx = cv.getContext('2d');
+
+let avatarImg = null;
+
+function rgba(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+function f(style, weight, size, family) {
+  return `${style} ${weight} ${size}px ${family || '"Microsoft YaHei UI","PingFang SC","Noto Sans SC",sans-serif'}`;
+}
+
+/* ── 徽记 ─────────────────────────────────────────────────────── */
+function drawHMark(g, x, y, size, p) {
+  g.save(); g.translate(x, y); g.scale(size / 64, size / 64);
+  g.strokeStyle = p.cream; g.lineWidth = 3.5;
+  g.strokeRect(3.5, 3.5, 57, 57);
+  g.fillStyle = rgba(p.cream, .55);
+  [[9,9],[51,9],[9,51],[51,51]].forEach(([sx, sy]) => g.fillRect(sx, sy, 3, 3));
+  g.fillStyle = p.cream;
+  g.fillRect(19, 17, 7, 30); g.fillRect(38, 17, 7, 30);
+  g.fillStyle = p.amber;
+  g.fillRect(19, 28.5, 30, 7);
+  g.restore();
+}
+function drawAMark(g, x, y, size, p) {
+  g.save(); g.translate(x, y); g.scale(size / 64, size / 64);
+  g.strokeStyle = p.cream; g.lineWidth = 3.5;
+  g.strokeRect(3.5, 3.5, 57, 57);
+  g.fillStyle = rgba(p.cream, .55);
+  [[9,9],[51,9],[9,51],[51,51]].forEach(([sx, sy]) => g.fillRect(sx, sy, 3, 3));
+  g.fillStyle = p.cream;
+  g.beginPath(); g.moveTo(29.5,14); g.lineTo(34.5,14); g.lineTo(26.5,42); g.lineTo(21.5,42); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(29.5,14); g.lineTo(34.5,14); g.lineTo(42.5,42); g.lineTo(37.5,42); g.closePath(); g.fill();
+  g.fillStyle = CYAN;
+  g.fillRect(24.5, 30.5, 24.5, 6);
+  g.restore();
+}
+
+/* ── Interleaved 2 of 5 条码 ──────────────────────────────────── */
+const I25 = ['nnwwn','wnnnw','nwnnw','wwnnn','nnwnw','wnwnn','nwwnn','nnnww','wnnwn','nwnwn'];
+function drawBarcode(g, digits, x, y, width, height, p) {
+  let d = (digits || '').replace(/\D/g, '');
+  if (!d) d = '0';
+  if (d.length % 2) d = '0' + d;
+  let pat = 'nnnn';
+  for (let i = 0; i < d.length; i += 2) {
+    const a = I25[+d[i]], b = I25[+d[i + 1]];
+    for (let k = 0; k < 5; k++) pat += a[k] + b[k];
+  }
+  pat += 'wnn';
+  let units = 0;
+  for (const ch of pat) units += ch === 'w' ? 3 : 1;
+  const nw = width / units;
+  let cx = x, bar = true;
+  g.fillStyle = p.cream;
+  for (const ch of pat) {
+    const w = (ch === 'w' ? 3 : 1) * nw;
+    if (bar) g.fillRect(cx, y, w, height);
+    cx += w; bar = !bar;
+  }
+  g.strokeStyle = rgba(p.cream, .10); g.lineWidth = 1;
+  g.strokeRect(x - 10, y - 10, width + 20, height + 20);
+}
+
+/* ── 主绘制 ───────────────────────────────────────────────────── */
+function render() {
+  if (!ctx) return;
+  const p = PALETTES[document.getElementById('f-theme').value] || PALETTES.dark;
+  const name = document.getElementById('f-name').value.trim() || '未命名';
+  const dept = document.getElementById('f-dept').value.trim() || '—';
+  const pos  = document.getElementById('f-pos').value.trim() || '—';
+  const qq   = document.getElementById('f-qq').value.replace(/\D/g, '');
+  const proj = document.getElementById('f-proj').value.trim();
+  const partner = document.getElementById('f-partner').value;
+
+  ctx.save();
+  ctx.setTransform(2, 0, 0, 2, 0, 0);   // 2× 描画
+  ctx.clearRect(0, 0, W, H);
+
+  // 底
+  ctx.fillStyle = p.ink; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = rgba(p.cream, .035); ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 0; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  const glow = ctx.createRadialGradient(W - 60, -40, 20, W - 60, -40, 300);
+  glow.addColorStop(0, rgba(p.amber, .16)); glow.addColorStop(1, rgba(p.amber, 0));
+  ctx.fillStyle = glow; ctx.fillRect(W - 400, -120, 500, 420);
+  ctx.fillStyle = p.amber; ctx.fillRect(0, 0, 6, H);
+
+  // 头部
+  drawHMark(ctx, M, 52, 88, p);
+  ctx.fillStyle = p.cream; ctx.font = f(700, 700, 40); ctx.textBaseline = 'alphabetic';
+  ctx.fillText('HBMZZ', M + 108, 100);
+  ctx.fillStyle = p.muted; ctx.font = f(400, 500, 15);
+  ctx.fillText('操作员工牌 · OPERATOR BADGE', M + 110, 128);
+  if (partner === 'aero') {
+    drawAMark(ctx, W - M - 88, 52, 88, p);
+    ctx.fillStyle = p.muted; ctx.font = f(400, 600, 12, '"Consolas",monospace');
+    const t = 'PARTNER';
+    ctx.fillText(t, W - M - 88 + (88 - ctx.measureText(t).width) / 2, 160);
+  }
+  ctx.fillStyle = rgba(p.amber, .55); ctx.fillRect(M, 178, W - 2 * M, 2);
+
+  // 头像
+  const avY = 218, avS = 300, avX = M;
+  const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  rr(avX, avY, avS, avS, 22);
+  if (avatarImg) {
+    ctx.save(); rr(avX, avY, avS, avS, 22); ctx.clip();
+    const s = Math.max(avS / avatarImg.width, avS / avatarImg.height);
+    const w = avatarImg.width * s, h = avatarImg.height * s;
+    ctx.drawImage(avatarImg, avX + (avS - w) / 2, avY + (avS - h) / 2, w, h);
+    ctx.restore();
+    ctx.strokeStyle = rgba(p.cream, .18); ctx.lineWidth = 2; rr(avX, avY, avS, avS, 22); ctx.stroke();
+  } else {
+    ctx.fillStyle = p.ink2; rr(avX, avY, avS, avS, 22); ctx.fill();
+    ctx.setLineDash([8, 7]); ctx.strokeStyle = rgba(p.cream, .14); ctx.lineWidth = 2;
+    rr(avX, avY, avS, avS, 22); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = rgba(p.cream, .20); ctx.font = f(700, 700, 96);
+    const ch = name.charAt(0) || '?';
+    const cw = ctx.measureText(ch).width;
+    ctx.fillText(ch, avX + (avS - cw) / 2, avY + avS / 2 + 34);
+  }
+  const tail = qq.length >= 4 ? qq.slice(-4) : qq;
+  ctx.fillStyle = p.muted; ctx.font = f(400, 500, 12, '"Consolas",monospace');
+  ctx.fillText('NO.' + tail, avX, avY + avS + 22);
+
+  // 右侧信息
+  const tx = M + avS + 40;
+  let ty = avY + 60;
+  ctx.fillStyle = p.cream; ctx.font = f(700, 700, 54);
+  ctx.fillText(name, tx, ty);
+  ty += 34;
+  ctx.fillStyle = p.muted; ctx.font = f(400, 500, 13, '"Consolas",monospace');
+  ctx.fillText('部门 / DEPARTMENT', tx, ty); ty += 26;
+  ctx.fillStyle = rgba(p.cream, .94); ctx.font = f(700, 700, 22);
+  ctx.fillText(dept, tx, ty); ty += 18;
+  ctx.fillStyle = p.muted; ctx.font = f(400, 500, 13, '"Consolas",monospace');
+  ctx.fillText('职位 / POSITION', tx, ty + 26); ty += 52;
+  ctx.fillStyle = rgba(p.cream, .94); ctx.font = f(700, 700, 22);
+  ctx.fillText(pos, tx, ty);
+
+  // 项目 chip
+  if (proj) {
+    const projY = avY + avS + 56;
+    ctx.fillStyle = p.muted; ctx.font = f(400, 500, 12, '"Consolas",monospace');
+    ctx.fillText('负责项目 / PROJECT', M, projY);
+    ctx.font = f(700, 700, 20);
+    const pw = Math.min(ctx.measureText(proj).width + 44, W - 2 * M), ph = 44;
+    ctx.fillStyle = p.chipBg; rr(M, projY + 12, pw, ph, 10); ctx.fill();
+    ctx.strokeStyle = rgba(p.chipFg, .9); ctx.lineWidth = 1.2; rr(M, projY + 12, pw, ph, 10); ctx.stroke();
+    ctx.fillStyle = p.chipFg;
+    ctx.fillText(proj, M + 22, projY + 12 + ph / 2 + 7);
+  }
+
+  // 三格信息条（项目为空时上移，条码位置不动）
+  const stripY = proj ? 640 : 576;
+  ctx.strokeStyle = rgba(p.cream, .16); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(M, stripY); ctx.lineTo(W - M, stripY); ctx.stroke();
+  const now = new Date();
+  const issue = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+  const cells = [['权限 / CLEARANCE', 'VVIP'], ['签发 / ISSUED', issue], ['编号 / SERIAL', 'HBM-' + tail]];
+  const cw2 = (W - 2 * M) / 3;
+  cells.forEach(([lab, val], i) => {
+    const cx = M + i * cw2;
+    ctx.fillStyle = p.muted; ctx.font = f(400, 500, 11, '"Consolas",monospace');
+    ctx.fillText(lab, cx, stripY + 30);
+    ctx.fillStyle = i === 0 ? p.amber : rgba(p.cream, .92);
+    ctx.font = f(700, 700, 20);
+    ctx.fillText(val, cx, stripY + 60);
+    if (i > 0) { ctx.fillStyle = rgba(p.cream, .12); ctx.fillRect(cx - 18, stripY + 18, 1, 46); }
+  });
+  ctx.fillStyle = rgba(p.amber, .55); ctx.fillRect(M, stripY + 78, 96, 3);
+
+  // 条码（位置固定）
+  const bcY = 830;
+  ctx.fillStyle = p.muted; ctx.font = f(400, 500, 11, '"Consolas",monospace');
+  ctx.fillText('QQ / IDENTIFICATION BARCODE', M, bcY - 14);
+  drawBarcode(ctx, qq, M, bcY, W - 2 * M, 130, p);
+  ctx.fillStyle = p.cream; ctx.font = f(700, 700, 30, '"Consolas",monospace');
+  const qqText = (qq || '').split('').join(' ');
+  const qw = ctx.measureText(qqText).width;
+  ctx.fillText(qqText, M + ((W - 2 * M) - qw) / 2, bcY + 130 + 42);
+
+  // 页脚
+  const fy = H - 74;
+  ctx.fillStyle = rgba(p.cream, .16); ctx.fillRect(M, fy - 34, W - 2 * M, 1);
+  ctx.fillStyle = p.muted; ctx.font = f(400, 500, 13);
+  ctx.fillText('HBMZZ · 核科技社区版附属', M, fy);
+  const right = 'VVIP · 内部使用';
+  ctx.fillText(right, W - M - ctx.measureText(right).width, fy);
+  ctx.fillStyle = rgba(p.cream, .25);
+  [[M, fy + 14], [W - M - 6, fy + 14], [M, 40], [W - M - 6, 40]].forEach(([sx, sy]) => ctx.fillRect(sx, sy, 6, 6));
+
+  ctx.restore();
+}
+
+/* ── 交互 ─────────────────────────────────────────────────────── */
+['f-name','f-dept','f-pos','f-qq','f-proj','f-partner','f-theme'].forEach(id => {
+  document.getElementById(id).addEventListener('input', render);
+  document.getElementById(id).addEventListener('change', render);
+});
+document.getElementById('f-avatar').addEventListener('change', e => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) { avatarImg = null; render(); return; }
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => { avatarImg = img; render(); };
+  img.onerror = () => { avatarImg = null; render(); };
+  img.src = url;
+});
+document.getElementById('btn-reset').addEventListener('click', () => {
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-dept').value = '';
+  document.getElementById('f-pos').value = '';
+  document.getElementById('f-qq').value = '';
+  document.getElementById('f-proj').value = '';
+  document.getElementById('f-partner').value = 'none';
+  document.getElementById('f-avatar').value = '';
+  avatarImg = null;
+  render();
+});
+document.getElementById('btn-download').addEventListener('click', () => {
+  const name = (document.getElementById('f-name').value.trim() || 'badge').replace(/[\\/:*?"<>|]/g, '_');
+  cv.toBlob(blob => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name + '-工牌.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }, 'image/png');
+});
+
+render();
+if (sessionStorage.getItem('hbz_badge_ok') === '1') unlock();
+</script>
+</body>
+</html>

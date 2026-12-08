@@ -140,6 +140,8 @@ public class HBMZZ {
                 new ResourceLocation(MODID, "dfc_overrider"));
         GameRegistry.registerTileEntity(com.hbmzz.tile.TileEntityDfcResetter.class,
                 new ResourceLocation(MODID, "dfc_resetter"));
+        GameRegistry.registerTileEntity(com.hbmzz.tile.TileEntityMapRestorer.class,
+                new ResourceLocation(MODID, "map_restorer"));
         // The two cosmetic alert lamps. They hold no state beyond their facing,
         // but a placed block still needs a TE mapping or the game dies on place.
         GameRegistry.registerTileEntity(com.hbmzz.tile.TileEntityStatusLamp.class,

@@ -25,6 +25,7 @@ JAR_NAME="hbmzz"
 VERSION="${1:-}"
 TAG_TAIL=""
 NOTES_FILE=""
+ASSETS_ONLY=0
 
 [ $# -gt 0 ] && shift
 # 第二个位置参数才是副标题；以 -- 开头的是选项
@@ -35,12 +36,13 @@ fi
 while [ $# -gt 0 ]; do
     case "$1" in
         --notes-file) NOTES_FILE="${2:-}"; shift 2 ;;
+        --assets-only) ASSETS_ONLY=1; shift ;;
         *) echo "未知参数: $1"; exit 1 ;;
     esac
 done
 
 if [ -z "$VERSION" ]; then
-    echo "用法: scripts/push-release.sh <version> [副标题] [--notes-file <file>]"
+    echo "用法: scripts/push-release.sh <version> [副标题] [--notes-file <file>] [--assets-only]"
     exit 1
 fi
 
@@ -63,8 +65,8 @@ if [ ! -f "$BUILT_JAR" ]; then
     exit 1
 fi
 
-if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
-    echo "!! tag $TAG 已存在，版本号必须 bump。"
+if [ "$ASSETS_ONLY" != "1" ] && git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+    echo "!! tag $TAG 已存在，版本号必须 bump。（只想补传资产用 --assets-only）"
     exit 1
 fi
 
@@ -87,6 +89,7 @@ gh_api() { curl -s --noproxy '*' --ssl-no-revoke -m 60 \
     "$@"; }
 
 # ---------- 1. 推源码 ----------
+if [ "$ASSETS_ONLY" != "1" ]; then
 BRANCH="$(git rev-parse --abbrev-ref HEAD)"
 echo "==> push 源码到 origin/$BRANCH"
 git_push origin "$BRANCH"
@@ -100,11 +103,15 @@ echo "==> push tag 到 origin"
 timeout 120 git push origin "$TAG" || echo "!! origin tag 推送失败"
 echo "==> push tag 到 mirror"
 timeout 120 git push mirror "$TAG" || echo "!! mirror tag 推送失败"
+fi
 
 # ---------- 3. 组装 release 正文 ----------
 PREV_TAG="$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)"
-BODY_FILE="$(mktemp)"
-trap 'rm -f "$BODY_FILE"' EXIT
+# 不用 mktemp + rm：本机的 rm 被 safe-delete 包装，路径带盘符会被拒绝并返回非 0，
+# 在 set -e 下直接把脚本干掉（v6.1.0 第一次跑就栽在这）。统一放 build/ 下不删。
+mkdir -p build
+BODY_FILE="$REPO_ROOT/build/tmp-release-body.md"
+RESP_FILE="$REPO_ROOT/build/tmp-release-payload.json"
 
 if [ -n "$NOTES_FILE" ]; then
     cp "$NOTES_FILE" "$BODY_FILE"
@@ -135,18 +142,21 @@ else
     } > "$BODY_FILE"
 fi
 
-# ---------- 4. 创建 release ----------
+# ---------- 4. 创建 / 查找 release ----------
 RELEASE_NAME="HBMZZ $VERSION${TAG_TAIL:+ — $TAG_TAIL}"
-echo "==> 创建 GitHub release: $RELEASE_NAME"
-RESP_FILE="$(mktemp)"
-python - "$BODY_FILE" "$RELEASE_NAME" "$TAG" > "$RESP_FILE" <<'PY'
+if [ "$ASSETS_ONLY" = "1" ]; then
+    echo "==> --assets-only：查已有 release $TAG"
+    RELEASE_JSON="$(gh_api "$API/releases/tags/$TAG")"
+else
+    echo "==> 创建 GitHub release: $RELEASE_NAME"
+    python - "$BODY_FILE" "$RELEASE_NAME" "$TAG" > "$RESP_FILE" <<'PY'
 import json, sys
 body_path, name, tag = sys.argv[1], sys.argv[2], sys.argv[3]
 body = open(body_path, encoding='utf-8').read()
 print(json.dumps({"tag_name": tag, "name": name, "body": body, "draft": False, "prerelease": False}, ensure_ascii=False))
 PY
-
-RELEASE_JSON="$(gh_api -X POST -H "Content-Type: application/json" --data-binary @"$RESP_FILE" "$API/releases")"
+    RELEASE_JSON="$(gh_api -X POST -H "Content-Type: application/json" --data-binary @"$RESP_FILE" "$API/releases")"
+fi
 UPLOAD_URL="$(printf '%s' "$RELEASE_JSON" | python -c "import sys,json;d=json.load(sys.stdin);print(d.get('upload_url','').split('{')[0])" 2>/dev/null || true)"
 HTML_URL="$(printf '%s' "$RELEASE_JSON" | python -c "import sys,json;d=json.load(sys.stdin);print(d.get('html_url',''))" 2>/dev/null || true)"
 
@@ -154,12 +164,10 @@ if [ -z "$UPLOAD_URL" ]; then
     echo "!! release 创建失败，API 返回："
     printf '%s\n' "$RELEASE_JSON" | head -c 800
     echo
-    rm -f "$RESP_FILE"
     exit 1
 fi
-rm -f "$RESP_FILE"
 
-# ---------- 5. 上传资产 ----------
+# 上传资产（已存在同名资产时 --assets-only 会报 422，属正常，按需先删）
 upload() {
     local file="$1" name="$2"
     echo "==> 上传 $name ($(stat -c%s "$file") bytes)"

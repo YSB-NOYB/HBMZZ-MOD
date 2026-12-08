@@ -1060,3 +1060,6 @@ tooltip.rsaudio.huang_poster.1=A framed picture for your wall. Right-click with 
 tooltip.rsaudio.huang_poster.2=Sneak-right-click with an axe to open the custom image menu.
 tooltip.rsaudio.huang_poster.3=Purely a joke. Nothing to do with the facility.
 subtitles.rsaudio.huang_poster.chant=Nian Huang Shi
+tile.rsaudio.server_rack.name=Server Rack
+tile.rsaudio.workstation.name=Workstation
+tile.rsaudio.ups_cabinet.name=UPS Cabinet

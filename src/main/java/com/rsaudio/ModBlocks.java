@@ -24,6 +24,9 @@ import com.rsaudio.block.BlockElevatorDoor;
 import com.rsaudio.block.BlockElevatorShaft;
 import com.rsaudio.block.BlockExhaustFan;
 import com.rsaudio.block.BlockGiantPipe;
+import com.rsaudio.block.BlockServerRack;
+import com.rsaudio.block.BlockUpsCabinet;
+import com.rsaudio.block.BlockWorkstation;
 import com.rsaudio.block.BlockGiantSign;
 import com.rsaudio.block.BlockCrane;
 import com.rsaudio.block.BlockTruckPad;
@@ -259,6 +262,20 @@ public final class ModBlocks {
     public static final Block HUANG_POSTER = new BlockHuangPoster();
     /** 起重机：右键切换运行/停臂，龙门架/回转臂/吊钩由 CraneRenderer 画 */
     public static final Block CRANE = new BlockCrane();
+
+    /*
+     * 机房装饰三件：服务器机柜 / 工作站 / 电源柜。
+     *
+     * 三个都<b>没有方块实体</b> —— 纯装饰，状态（亮/暗、朝向）全放在方块状态里。
+     * 状态灯用 randomDisplayTick 翻 LIT：一排机柜各自跑自己的节拍，不会齐刷刷同步。
+     * 前两个是"薄方块"（机柜 12/16、工作站 10/16），贴着别的设备放不会顶出来。
+     */
+    /** 服务器机柜：12/16 厚，前面板凸 0.5 防 z-fighting */
+    public static final Block SERVER_RACK = new BlockServerRack();
+    /** 工作站：10/16 厚，带键盘托盘；潜行右键切屏幕亮灭 */
+    public static final Block WORKSTATION = new BlockWorkstation();
+    /** 电源柜：整格，正面 LCD + 散热格栅；潜行右键切亮灭 */
+    public static final Block UPS_CABINET = new BlockUpsCabinet();
     /** 货运卡车车位：潜行右键放出一台 {@link com.rsaudio.entity.EntityFreightTruck} */
     public static final Block TRUCK_PAD = new BlockTruckPad();
 
@@ -321,6 +338,9 @@ public final class ModBlocks {
         // ★ 装饰组：三块都要注册方块。管道没有方块实体，另外两块有 ——
         //   但"注册方块"这一条对三者一样，漏了就是"物品在、放下去变空气"。
         registry.register(GIANT_PIPE);
+        registry.register(SERVER_RACK);
+        registry.register(WORKSTATION);
+        registry.register(UPS_CABINET);
         registry.register(EXHAUST_FAN);
         registry.register(GIANT_SIGN);
         registry.register(HUANG_POSTER);
@@ -385,6 +405,9 @@ public final class ModBlocks {
         //   （对照：电梯轿厢 / 防爆门门板 / 塔塔鲁斯舱盖格是"只有机器能生成"的，
         //     那三种故意不注册，见各自的类注释。）
         registry.register(makeItemBlock(GIANT_PIPE));
+        registry.register(makeItemBlock(SERVER_RACK));
+        registry.register(makeItemBlock(WORKSTATION));
+        registry.register(makeItemBlock(UPS_CABINET));
         registry.register(makeItemBlock(EXHAUST_FAN));
         registry.register(makeItemBlock(GIANT_SIGN));
         // ★ 起重机与卡车车位都是"玩家拿在手上摆"的件 → 都要有 ItemBlock

@@ -95,6 +95,10 @@ public class ClientModelRegistry {
         //   布帘格（BLAST_CURTAIN_PANEL）没有 ItemBlock，所以这里<b>不</b>写它。
         registerItem(ModBlocks.BLAST_CURTAIN, "blast_curtain");
         registerItem(ModBlocks.ANNOUNCER, "announcer");
+        // 机房装饰三件：名字和注册名一致，但必须显式注册 —— 靠文件名巧合是不稳的
+        registerItem(ModBlocks.SERVER_RACK, "server_rack");
+        registerItem(ModBlocks.WORKSTATION, "workstation");
+        registerItem(ModBlocks.UPS_CABINET, "ups_cabinet");
         for (int i = 0; i < ModBlocks.ALARM_LIGHTS.length; i++) {
             registerItem(ModBlocks.ALARM_LIGHTS[i], "alarm_" + BlockAlarmLight.COLOR_NAMES[i]);
         }

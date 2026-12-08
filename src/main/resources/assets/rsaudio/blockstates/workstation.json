@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "facing=north,lit=true": {
+      "model": "rsaudio:block/workstation_lit"
+    },
+    "facing=east,lit=true": {
+      "model": "rsaudio:block/workstation_lit"
+    },
+    "facing=south,lit=true": {
+      "model": "rsaudio:block/workstation_lit"
+    },
+    "facing=west,lit=true": {
+      "model": "rsaudio:block/workstation_lit"
+    },
+    "facing=north,lit=false": {
+      "model": "rsaudio:block/workstation_off"
+    },
+    "facing=east,lit=false": {
+      "model": "rsaudio:block/workstation_off"
+    },
+    "facing=south,lit=false": {
+      "model": "rsaudio:block/workstation_off"
+    },
+    "facing=west,lit=false": {
+      "model": "rsaudio:block/workstation_off"
+    }
+  }
+}

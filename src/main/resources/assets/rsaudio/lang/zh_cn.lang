@@ -1059,3 +1059,6 @@ tooltip.rsaudio.huang_poster.1=挂在墙上的一幅画，手持斧头右键翻�
 tooltip.rsaudio.huang_poster.2=斧头潜行右键打开自定义图片界面。
 tooltip.rsaudio.huang_poster.3=纯属玩笑，跟设施功能没有半点关系。
 subtitles.rsaudio.huang_poster.chant=念黄师
+tile.rsaudio.server_rack.name=服务器机柜
+tile.rsaudio.workstation.name=工作站
+tile.rsaudio.ups_cabinet.name=电源柜

@@ -412,6 +412,36 @@ public final class TrainCore {
         return progress;
     }
 
+    /**
+     * 当前 {@code node} 指向的轨格坐标，没有节点时返回 {@code null}。
+     * <p>
+     * ★ 专门给"轨道图要重建"用：{@code node} 是 rails 的<b>插入序号</b>，
+     *   而 clearRails + 按 HashMap 顺序重灌会让序号全变。重建前先把坐标记下来，
+     *   重建后用 {@link #rebindNode(int,int,int)} 钉回同一格，车才不会瞬移。
+     */
+    public int[] nodeCoord() {
+        Rail r = railAt(node);
+        return r == null ? null : new int[] { r.x, r.y, r.z };
+    }
+
+    /**
+     * 轨道图重建后把 {@code node} 重新钉到<b>同一格坐标</b>上。该格已经不在图里就返回 false。
+     */
+    public boolean rebindNode(int x, int y, int z) {
+        if (!rails.containsKey(key(x, y, z))) {
+            return false;
+        }
+        int i = 0;
+        for (Rail r : rails.values()) {
+            if (r.x == x && r.y == y && r.z == z) {
+                node = i;
+                return true;
+            }
+            i++;
+        }
+        return false;
+    }
+
     /** 当前行进方向：+1 沿 next，-1 沿 prev */
     public int getHeading() {
         return heading;
@@ -966,6 +996,83 @@ public final class TrainCore {
             phase = TrainSpec.PH_RUN;
         }
         return true;
+    }
+
+    /**
+     * 按<b>世界坐标（带小数）</b>把内核重新对齐到轨道上 —— 读档 / 区块重载之后必须走这个。
+     * <p>
+     * 和 {@link #rebase(int,int,int)} 的区别：
+     * <ul>
+     *   <li>用格坐标找最近的轨道节点（曼哈顿距离），但用<b>真实的小数坐标</b>反算格内
+     *       进度 {@code progress}。旧版一律 {@code progress = 0}，读一次档车就往回退半格；</li>
+     *   <li>找不到轨道时<b>不会</b>把车当成"新造的车"去 {@code startAtStation(0)}，
+     *       而是返回 false 让调用方挂起重试 —— 区块还没加载完时这是常态。</li>
+     * </ul>
+     * <p>
+     * ★ 为什么必须按坐标对齐、不能信任存档里的 node：node 是 {@code rails} 这个
+     *   LinkedHashMap 的插入序号，插入顺序取决于 scanWorld 扫到方块实体的顺序，
+     *   每次加载都可能不一样。存档里的序号在新图上没有意义。
+     */
+    public boolean rebaseAt(double wx, double wy, double wz) {
+        if (rails.isEmpty()) {
+            return false;
+        }
+        int bx = (int) Math.floor(wx);
+        int by = (int) Math.floor(wy);
+        int bz = (int) Math.floor(wz);
+        int best = -1;
+        long bestD = Long.MAX_VALUE;
+        int i = 0;
+        for (Rail r : rails.values()) {
+            long d = TrainSpec.manhattan(r.x, r.y, r.z, bx, by, bz);
+            if (d < bestD) {
+                bestD = d;
+                best = i;
+            }
+            i++;
+        }
+        if (best < 0) {
+            node = -1;
+            speed = 0.0;
+            phase = TrainSpec.PH_STALLED;
+            raise(TrainSpec.FAIL_NO_RAIL, "rebaseAt(" + bx + "," + by + "," + bz + ") 附近没有轨道");
+            return false;
+        }
+        node = best;
+        progress = estimateProgress(best, wx, wz);
+        clearFail();
+        if (phase == TrainSpec.PH_STALLED) {
+            phase = TrainSpec.PH_RUN;
+        }
+        return true;
+    }
+
+    /**
+     * 按当前朝向估算"车头在这一节点上走了多少"（0..1）。
+     * <p>
+     * 只用 {@code heading} 指向的那一段（和 {@link #worldX()} 的算法一致）：
+     * 如果真实坐标根本不在这段上（t 越界），宁可归零 —— 别把车拉到一个离谱的位置。
+     */
+    private double estimateProgress(int idx, double wx, double wz) {
+        Rail a = railAt(idx);
+        if (a == null) {
+            return 0.0;
+        }
+        Rail b = railAt(heading > 0 ? a.next : a.prev);
+        if (b == null) {
+            return 0.0;
+        }
+        double dx = b.x - a.x;
+        double dz = b.z - a.z;
+        double len2 = dx * dx + dz * dz;
+        if (len2 < 1.0e-9) {
+            return 0.0;
+        }
+        double t = ((wx - (a.x + 0.5)) * dx + (wz - (a.z + 0.5)) * dz) / len2;
+        if (t < -0.5 || t > 1.5) {
+            return 0.0;
+        }
+        return Math.max(0.0, Math.min(1.0, t));
     }
 
     /**
@@ -2507,7 +2614,14 @@ public final class TrainCore {
         if (s[0] != TrainSpec.SAVE_VERSION) {
             return;
         }
-        node = clampInt(s[1], -1, Math.max(0, rails.size() - 1));
+        // ★★★ 这里以前是 clampInt(s[1], -1, Math.max(0, rails.size() - 1))。
+        //   读档这一刻 rails 一定是<b>空的</b>（轨道图是世界的状态，由 scanWorld 在
+        //   实体第一 tick 才建），于是上界 = Math.max(0, -1) = 0，任何 node>0 都被
+        //   压成 0。而 node 是 rails(LinkedHashMap) 的<b>插入序号</b>、不是坐标，
+        //   0 号就是"扫描时第一个扫到的轨格"。结果：每次区块重载/重启，车都被搬到
+        //   轨道图第一个节点上 —— 玩家看到的就是"列车瞬移"。
+        //   现在只夹下界；上界由 scanWorld 之后的 rebaseAt() 按世界坐标重新对齐。
+        node = Math.max(-1, s[1]);
         progress = saneDouble(getDouble(s, 2), 0.0, 0.0, 1.0);
         speed = saneDouble(getDouble(s, 4), 0.0, 0.0, cfg.speedMax * 4.0);
         heading = s[6] >= 0 ? 1 : -1;

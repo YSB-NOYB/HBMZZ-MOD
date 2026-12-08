@@ -127,6 +127,24 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
     private boolean spawnInit = false;
 
     /**
+     * 这台车是<b>从存档读回来的</b>（而不是玩家刚摆出来的）。
+     * <p>
+     * ★ 区别很要紧：读档的车如果暂时对不上轨道（区块还没加载完、轨道被拆了一半），
+     *   应该<b>挂起等重试</b>；只有真正新造的车才该"找 0 号站台发车"。
+     */
+    private boolean loadedFromDisk = false;
+
+    /**
+     * 读档后还没能按世界坐标对齐到轨道上（rebaseAt 失败）。每次扫描完都重试一次。
+     * <p>
+     * ★ 不重试的话：车会带着一个错误的 node 一直跑，表现就是"读一次档车就瞬移一次"。
+     */
+    private boolean pendingRebase = false;
+
+    /** 至少成功搬过一次坐标（用来跳过"第一次搬"的位置跳变误报） */
+    private boolean positioned = false;
+
+    /**
      * 车头<b>为什么</b>消失。{@code null} = 没走任何已知移除路径（本身就是线索）。
      * <p>
      * ★ 只用于日志与播报，不进 NBT —— 车都没了，没有"下一次"。
@@ -269,15 +287,34 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
         if (!spawnInit) {
             spawnInit = true;
             scanWorld();
-            // 第一次进世界：如果内核已经因为读档恢复了位置，就按坐标吸附；
-            // 否则找一个站台发车。
-            if (!core.rebase((int) Math.floor(posX), (int) Math.floor(posY),
-                    (int) Math.floor(posZ))) {
-                core.startAtStation(0);
+            // ★★ 一律按<b>实体自己的世界坐标</b>重新对齐内核，不信任存档里的 node 序号：
+            //   node 是 rails(LinkedHashMap) 的插入序号，扫描顺序变了序号就全错，
+            //   而 0 号节点通常在轨道图的某个犄角 —— 车看上去就是"唰地瞬移过去"。
+            if (!core.rebaseAt(posX, posY, posZ)) {
+                if (loadedFromDisk) {
+                    // 读档的车：轨道可能还没加载完。原地挂着，等扫描成功再对齐。
+                    // ★ 绝对不能 startAtStation(0)：那是把车直接传送到 0 号站台。
+                    pendingRebase = true;
+                    RsAudio.log("[列车] 读档对齐失败（轨道图 %d 个节点）@ %s，挂起等重试",
+                            Integer.valueOf(core.railCount()), where());
+                } else {
+                    // 真正新造的车：找个站台发车
+                    core.startAtStation(0);
+                }
+            } else if (loadedFromDisk) {
+                RsAudio.log("[列车] 读档对齐完成 @ %s -> progress %.2f", where(),
+                        Double.valueOf(core.getProgress()));
             }
         }
 
-        tickScanTimer();
+        boolean rescanned = tickScanTimer();
+        // 读档车还没对上轨道：**只在刚重扫过世界时**重试一次，
+        // 不要每 tick 都跑一遍 O(节点数) 的遍历。
+        if (pendingRebase && rescanned && core.rebaseAt(posX, posY, posZ)) {
+            pendingRebase = false;
+            RsAudio.log("[列车] 重试对齐成功 @ %s -> progress %.2f", where(),
+                    Double.valueOf(core.getProgress()));
+        }
         core.tick();
         applyCorePosition();
         flushEvents();
@@ -289,7 +326,41 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
         //   过弯时会把人和空气墙算在弯道外侧。现在车厢位置/碰撞全部由客户端
         //   按 PacketTrainSync 的每节车位姿解算（TrainRideHandler）。
         syncToClients();
+        logRuntimeStats();
     }
+
+    /**
+     * 每 40 tick（2 秒）打一行运行状态，只在附近有人时打（空服不刷日志）。
+     * <p>
+     * ★ 存在的意义只有一个：把"车看起来一格一格 / 瞬移"这类体感问题变成可量化的证据。
+     *   看到速度是 0.7 格/刻（14 格/秒）却还是一格一格 → 客户端同步/渲染的问题；
+     *   速度只有 0.05 → 服务端真的在爬，跟客户端无关。
+     */
+    private void logRuntimeStats() {
+        if (++statTimer < 40) {
+            return;
+        }
+        statTimer = 0;
+        boolean near = false;
+        for (EntityPlayer pl : world.playerEntities) {
+            if (pl.getDistanceSq(this) <= 64.0D * 64.0D) {
+                near = true;
+                break;
+            }
+        }
+        if (!near) {
+            return;
+        }
+        RsAudio.log("[列车运行] 速度 %.3f 格/刻（%.1f 格/秒）pos %.2f,%.2f,%.2f phase %d "
+                        + "progress %.2f 乘客 %d 轨道 %d",
+                Double.valueOf(core.getSpeed()), Double.valueOf(core.getSpeed() * 20.0D),
+                Double.valueOf(posX), Double.valueOf(posY), Double.valueOf(posZ),
+                Integer.valueOf(core.getPhase()), Double.valueOf(core.getProgress()),
+                Integer.valueOf(core.passengers()), Integer.valueOf(core.railCount()));
+    }
+
+    /** 运行状态日志的节流计数（见 logRuntimeStats） */
+    private int statTimer = 0;
 
     /**
      * 把车厢里的人<b>带着走</b>，并且像墙一样挡住他们。
@@ -522,13 +593,14 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
     /** 门的半宽（渲染层 DOOR_LEN/2，判定走出来时用的是同一个宽度） */
     private static final double DOOR_LEN = 1.30D;
 
-    /** 定期重扫世界（见类注释里"为什么整份重扫"） */
-    private void tickScanTimer() {
+    /** 定期重扫世界（见类注释里"为什么整份重扫"）。返回值 = 这一 tick 是否真的扫了 */
+    private boolean tickScanTimer() {
         if (scanTimer-- > 0) {
-            return;
+            return false;
         }
         scanTimer = Math.max(1, core.settings().routeCheckTicks);
         scanWorld();
+        return true;
     }
 
     private int scanTimer = 0;
@@ -581,6 +653,11 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
 
         boolean railsChanged = railsDiffer(seenRails);
         if (railsChanged) {
+            // ★★★ 重建前先把"车头现在站在哪一格"按<b>坐标</b>记下来。
+            //   node 是 rails(LinkedHashMap) 的插入序号，而 collectRails 返回的是
+            //   HashMap —— 重灌一遍，插入顺序就变了，同一个 node 会指向另一格轨道，
+            //   车看上去就是"瞬移"。重建后用坐标钉回去，序号怎么变都不怕。
+            int[] headAt = core.nodeCoord();
             // ★ 整份重灌：clearRails + 逐个 addRail，再 rebuildLinks。
             //   不做增量删除 —— 内核没有 removeRail 的批量版本，
             //   而且"多删了一格"的后果（车开进空气）比"多重建一次"严重得多。
@@ -591,6 +668,10 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
             railStamp.clear();
             railStamp.putAll(seenRails);
             core.rebuildLinks();
+            if (headAt != null && !core.rebindNode(headAt[0], headAt[1], headAt[2])) {
+                // 车头那一格轨道被拆了：别硬撑，按坐标重新找最近的轨
+                core.rebaseAt(posX, posY, posZ);
+            }
         }
 
         // ---- 站台：从扫到的轨道格出发找（站台只在轨道旁边才有意义）
@@ -979,6 +1060,23 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
             // 内核保证不放 NaN 出来，这里是最后一道防线
             return;
         }
+        // ★ 跳变自检：正常每 tick 位移 < 1 格（SPEED_MAX = 0.72）。一次超过 4 格
+        //   只可能是读档对齐 / rebase / 被传送。打一行日志把"车瞬移"从猜谜变成证据。
+        //   第一次搬坐标不报（那时 posX/Y/Z 是 NBT 里的旧值，跳多少都正常）。
+        if (positioned) {
+            double jx = nx - this.posX;
+            double jy = ny - this.posY;
+            double jz = nz - this.posZ;
+            if (jx * jx + jy * jy + jz * jz > 16.0D) {
+                RsAudio.log("[列车] 位置跳变 %.1f 格：%s -> %.2f,%.2f,%.2f（phase=%d node?=%s progress=%.2f）",
+                        Double.valueOf(Math.sqrt(jx * jx + jy * jy + jz * jz)),
+                        where(), Double.valueOf(nx), Double.valueOf(ny), Double.valueOf(nz),
+                        Integer.valueOf(core.getPhase()),
+                        pendingRebase ? "pending" : "ok",
+                        Double.valueOf(core.getProgress()));
+            }
+        }
+        positioned = true;
         this.prevPosX = this.posX;
         this.prevPosY = this.posY;
         this.prevPosZ = this.posZ;
@@ -1796,7 +1894,15 @@ public class EntityTrain extends Entity implements IEntityAdditionalSpawnData {
         if (compound.hasKey("TrainState")) {
             int[] st = compound.getIntArray("TrainState");
             core.loadState(st);
-            spawnInit = true;       // 读档之后不要再"找站台发车"
+            // ★★★ 以前这里写的是 spawnInit = true（"读档之后不要再找站台发车"）。
+            //   那条注释对一半：不该找站台，但<b>必须</b>重新对齐轨道。node 是内核里
+            //   rails 的插入序号，而读档这一刻轨道图还没扫（scanWorld 在 onUpdate 里做），
+            //   序号对不上：存档里 node=57 的车，会被 loadState 夹成 0（rails 空时上界为 0），
+            //   然后画在轨道图第一个节点上 —— 玩家看到的就是"车瞬移"。
+            //   现在让第一 tick 走 scanWorld + rebaseAt(实体坐标) 重新对齐；
+            //   loadedFromDisk 只用于"对齐失败时挂起重试，而不是去找 0 号站台"。
+            loadedFromDisk = true;
+            spawnInit = false;
         }
         // 车厢音乐：属于这台车的状态，要跨存档保留（上车坐下就该听见上次那首）
         if (compound.hasKey("CarLen")) {

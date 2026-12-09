@@ -79,6 +79,8 @@ public class ClientModelRegistry {
         event.getMap().registerSprite(new ResourceLocation(TrainTextures.BODY_END));
         event.getMap().registerSprite(new ResourceLocation(TrainTextures.BOGIE));
         event.getMap().registerSprite(new ResourceLocation(TrainTextures.DOOR));
+        // 极简车体：终端屏（monitor_console_front 同时也被监控台模型引用，这里显式缝一次保底）
+        event.getMap().registerSprite(new ResourceLocation(TrainTextures.TERMINAL));
     }
 
     public static void register() {

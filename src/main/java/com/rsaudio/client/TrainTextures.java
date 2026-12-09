@@ -34,4 +34,6 @@ public final class TrainTextures {
     public static final String BOGIE = "rsaudio:blocks/train_bogie";
     /** 车门（开合时单独画的那两片） */
     public static final String DOOR = "rsaudio:blocks/train_door";
+    /** 车厢终端屏（极简版车体里挂的那一块小屏幕） */
+    public static final String TERMINAL = "rsaudio:blocks/monitor_console_front";
 }

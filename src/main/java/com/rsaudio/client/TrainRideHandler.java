@@ -269,6 +269,29 @@ public class TrainRideHandler {
      * 而真正的车厢能穿过去（2026-12-04 "站在旁边被空气挡住" 就是这个）。
      * 位姿和渲染用的是同一份 {@code ClientTrainState.poses}。
      */
+
+    /**
+     * ★ 车门此刻算不算"开着"，用<b>同步读数</b>判，不用实体自己那份内核。
+     * <p>
+     * 故障现象：门怎么都不开，人得侧着身蹭进车里。
+     * 根因是这里以前读 {@code train.isDoorOpen()} —— 那是客户端实体自己维护的
+     * {@code core}，而客户端<b>不跑内核</b>（见 PacketTrainSync 的注释：两边各跑一份会分叉），
+     * 它那份 phase 永远停在初值，门就永远当墙。
+     * <p>
+     * 现在读 {@link ClientTrainState#phase}（服务端 SAVE_VERSION 槽 7）：
+     * 只有 {@code PH_DWELL} 才算门开；{@code PH_DOOR_OPENING} /
+     * {@code PH_DOOR_CLOSING} 这两种"门正在动"的阶段仍然算墙 —— 宁可多等半秒，
+     * 也不要出现"门还没到位人就穿过去了"。
+     * 读数包没到（state 为 null）时保守当墙。
+     */
+    private static boolean doorOpen(EntityTrain train) {
+        int[] state = ClientTrainState.get(train.getEntityId());
+        if (state == null) {
+            return false;
+        }
+        return ClientTrainState.phase(state) == TrainSpec.PH_DWELL;
+    }
+
     private static List<AxisAlignedBB> collisionBoxes(EntityTrain train) {
         List<AxisAlignedBB> out = new ArrayList<AxisAlignedBB>();
         int[] state = ClientTrainState.get(train.getEntityId());
@@ -315,7 +338,7 @@ public class TrainRideHandler {
             // 否则人站在两节车厢之间脚下是空的（"没有碰撞箱"）。
             double backZ = (i < cars) ? -(train.getPitch() - hl) : -hl;
             addCar(out, train, cx, cy, cz, yaw, hw, hl, floor, top, th, floorTh,
-                    doorHalf, doorTop, true, train.isDoorOpen(), backZ,
+                    doorHalf, doorTop, true, doorOpen(train), backZ,
                     i == 1, i == cars);
         }
         return out;

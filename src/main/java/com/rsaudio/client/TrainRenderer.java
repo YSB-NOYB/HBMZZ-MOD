@@ -449,12 +449,12 @@ public class TrainRenderer extends Render<EntityTrain> {
         // ---- ④ 车门 / 门框 / 踏板（车厢才有）+ 车厢内部
         if (!isHead) {
             drawDoorFrame(buf, metal, hw, y0, y1, zc);
-            if (ajar < 0.999F) {
-                buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-                drawDoorLeaf(buf, door, hw, y0, z0, z1, ajar, +1);
-                drawDoorLeaf(buf, door, hw, y0, z0, z1, ajar, -1);
-                Tessellator.getInstance().draw();
-            }
+            // ★ 门叶彻底不画了（2026-12-09 按玩家要求）。
+            //   那两片滑门和内饰的绿板叠在一起，玩家一直以为绿板才是门；
+            //   真开的时候又和内饰互相遮挡，看着就是"门被内饰堵着"。
+            //   现在门洞是<b>通透的洞</b>：外壳侧墙、内饰侧墙、碰撞箱三处都挖同一个
+            //   1.44 宽的洞，人从洞里直接走进去 —— 比原来那块贴上去的绿门板干净得多。
+            //   保留门楣（doorTop 以上那一小条）和门框，洞还在，但有框。
             if (ajar > 0.05F) {
                 drawCabinGlow(buf, door, hw, y0, y1, z0, z1, ajar);
             }
@@ -582,12 +582,13 @@ public class TrainRenderer extends Render<EntityTrain> {
         for (int sign = -1; sign <= 1; sign += 2) {
             double x0 = Math.min(sign * (hw - 0.02D), sign * (hw + 0.03D));
             double x1 = Math.max(sign * (hw - 0.02D), sign * (hw + 0.03D));
-            box(buf, metal, x0, x1, y0 + 0.04D, y1 - 0.08D, zc - halfW - 0.06D, zc - halfW, 0.70F);
-            box(buf, metal, x0, x1, y0 + 0.04D, y1 - 0.08D, zc + halfW, zc + halfW + 0.06D, 0.70F);
-            box(buf, metal, x0, x1, y1 - 0.12D, y1 - 0.02D, zc - halfW, zc + halfW, 0.70F);
-            double sx0 = Math.min(sign * (hw - 0.02D), sign * (hw + 0.22D));
-            double sx1 = Math.max(sign * (hw - 0.02D), sign * (hw + 0.22D));
-            box(buf, metal, sx0, sx1, y0 - 0.02D, y0 + 0.05D, zc - halfW, zc + halfW, LIT_GEAR);
+            // 两侧立柱 + 上梁：洞的轮廓还在，但压暗一档，不再抢过车身
+            box(buf, metal, x0, x1, y0 + 0.04D, y1 - 0.08D, zc - halfW - 0.06D, zc - halfW, 0.58F);
+            box(buf, metal, x0, x1, y0 + 0.04D, y1 - 0.08D, zc + halfW, zc + halfW + 0.06D, 0.58F);
+            box(buf, metal, x0, x1, y1 - 0.12D, y1 - 0.02D, zc - halfW, zc + halfW, 0.58F);
+            // ★ 踏板（向外伸出的那块矮板）删掉。它就是玩家说的"和门挤在一起的那块板"：
+            //   向外伸出 0.22 格、颜色偏亮，站在站台上一眼看过去像门的下半截，
+            //   真正走进去时又和内饰地板叠在一起。现在洞口直接落地，干净。
         }
         Tessellator.getInstance().draw();
     }
@@ -935,7 +936,11 @@ public class TrainRenderer extends Render<EntityTrain> {
     }
 
     /**
-     * 一片车门。关门时两片在中间对拢（{@code ajar=0}），开门时各自向两端滑开。
+     * 一片车门。<b>已停用</b>（2026-12-09）：门叶和内饰叠在一起，玩家从头到尾都以为
+     * 内饰那块绿板才是门；门洞现在是通透的，不需要叶子。方法留着只为对照历史，
+     * 不要再调用它。
+     * <p>
+     * 关门时两片在中间对拢（{@code ajar=0}），开门时各自向两端滑开。
      * <p>
      * ★ 用"滑动"而不是"透明度渐变"：列车门是塞拉门/滑门，滑动的观感才对；
      * 而且这里也不开混合，少一次状态切换。

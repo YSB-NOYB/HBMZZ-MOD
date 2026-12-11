@@ -780,7 +780,7 @@ window.HBMZZ_DATA = {
     }
   ],
   "auto": {
-    "version": "6.1.3",
+    "version": "6.1.4",
     "gradleVersion": "6.1.4",
     "mcVersion": "1.12.2",
     "forgeVersion": "14.23.5.2847",

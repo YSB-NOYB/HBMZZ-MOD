@@ -10,7 +10,7 @@ buildscript {
 
 apply plugin: 'net.minecraftforge.gradle.forge'
 
-version = '6.1.2'
+version = '6.1.4'
 group = 'com.hbmzz'
 archivesBaseName = 'hbmzz'
 

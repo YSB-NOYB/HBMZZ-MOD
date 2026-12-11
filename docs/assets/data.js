@@ -2,12 +2,11 @@
  * 改内容去 tools/site/content.json；改版本号去 build.gradle。
  */
 window.HBMZZ_DATA = {
-  "siteVersion": "6.0.0",
   "site": {
     "name": "HBMZZ",
-    "fullName": "HBMZZ — DFC 监控屏 / 自定义控制台 / 机器控制面板 / 制式枪械",
+    "fullName": "HBMZZ — DFC 监控屏 / 机器控制面板 / 制式枪械",
     "tagline": "给 HBM 的核科技装一块真的显示器",
-    "description": "面向 HBM 的核科技社区版（NTM:CE）及 Leafia 诅咒版附属的 Minecraft 1.12.2 Forge 模组：DFC 实时监控屏、可自由编排的机器控制面板、可自定义配色与控件的自定义控制台、移植自诅咒版的节点图控制台，外加制式枪械与线圈/喷气背包。",
+    "description": "面向 HBM 的核科技社区版（NTM:CE）及 Leafia 诅咒版附属的 Minecraft 1.12.2 Forge 模组：DFC 实时监控屏、可自由编排的机器控制面板、移植自诅咒版的节点图控制台，外加制式枪械与线圈/喷气背包。",
     "repo": "https://github.com/ysb-discowave/HBMZZ-MOD",
     "site": "https://ysb-discowave.github.io/HBMZZ-MOD/",
     "license": "GPL-3.0-only",
@@ -32,12 +31,6 @@ window.HBMZZ_DATA = {
       "href": "guide.html",
       "kind": "ghost",
       "note": "从安装开始"
-    },
-    {
-      "label": "附属：聊天平板",
-      "href": "https://github.com/YSB-NOYB/HBMZZPJ-TH/releases/latest",
-      "kind": "ghost",
-      "note": "HBMZZPJ-TH"
     }
   ],
   "nav": [
@@ -158,29 +151,6 @@ window.HBMZZ_DATA = {
         "完整配方"
       ],
       "href": "guide.html#extras"
-    },
-    {
-      "num": "07",
-      "title": "自定义控制台",
-      "summary": "一块能自己长成操作台的斜面板：配色可调（默认棕白 + 金属边框 + 警示色），仪表 / 开关 / 推杆 / 滑块四种控件各自绑定一条红石通道，布局能拖着摆，面板能平放也能斜着立起来。",
-      "points": [
-        "四种控件 · 各自映射红石通道",
-        "面板火把：把通道变成真正的红石信号",
-        "拖拽摆位 · 尺寸可调 · 倾斜 / 平放",
-        "标准化 API：别的 Mod 可注册控件、读写状态、听事件"
-      ],
-      "href": "guide.html#custom-console"
-    },
-    {
-      "num": "08",
-      "title": "附属：聊天平板",
-      "summary": "独立仓库的附属模组 HBMZZPJ-TH：一个物品就是一块聊天平板，右键聊，消息从客户端直连自己的聊天服务器，账号默认按玩家 UUID 自动创建。",
-      "points": [
-        "实时收发 + 本地历史",
-        "UUID 自动账号 / 可登录已有账号",
-        "服务端无需安装，消息不进存档"
-      ],
-      "href": "addon.html#hbmzzpj-th"
     }
   ],
   "quickstart": [
@@ -252,19 +222,6 @@ window.HBMZZ_DATA = {
       ]
     },
     {
-      "title": "工具",
-      "links": [
-        {
-          "label": "reasim 工作台",
-          "href": "tools.html"
-        },
-        {
-          "label": "使用说明",
-          "href": "tools.html#faq"
-        }
-      ]
-    },
-    {
       "title": "项目",
       "links": [
         {
@@ -313,6 +270,45 @@ window.HBMZZ_DATA = {
   ],
   "timeline": [
     {
+      "version": "6.1.3",
+      "title": "列车极简化：一块底板、一面天花板、一副骨架、一块终端屏",
+      "items": [
+        "<strong>车体砍到最小：</strong>只保留底板、天花板、四角立柱+上下纵梁组成的骨架、以及一块终端屏。玻璃、车门、门灯、内饰、大灯、弧顶、转向架全部移除，车厢就是能站能坐的极简结构。",
+        "<strong>轨道方向修好：</strong>之前 16 种形态都指向同一个不旋转的模型，横铺竖铺看起来一样；现在给纯东西走向的形态加了 90° y 旋转，轨道能正确区分方向。",
+        "<strong>渲染稳定：</strong>保留 partialTicks 插值，列车行驶不再跳帧；手写四边形关闭背面剔除，避免面片被吞。"
+      ]
+    },
+    {
+      "version": "6.1.2",
+      "title": "列车瞬移：tick 追赶闸门",
+      "items": [
+        "<strong>抓到真凶：</strong>日志实证 <code>Running 15640ms behind, skipping 312 tick(s)</code>，同一秒内车头从 306.37 跳到 335.17（差 28.8 格 = 0.72 × 40 tick）——MinecraftServer 落后时会一帧连跑最多 40 tick 补进度，列车内核「每 tick 前进 speed 格」的离散模型于是窜出去几十格。",
+        "<strong>真实时间闸门：</strong>内核推进前检查距上次至少 50ms（20 TPS 的正常节奏），一帧内挤进来的补 tick 只有第一次真正推进。20 TPS 下行为不变，卡顿恢复时绝不跳格；代价是卡顿期间车走得比现实时间略慢。",
+        "<strong>日志降噪：</strong>音频库同步从每 0.5 秒一次降到 2 秒一次，且只在条目数变化时打印，不再淹没整个日志。"
+      ]
+    },
+    {
+      "version": "6.1.1",
+      "title": "列车瞬移修复：车头按坐标对齐，不再被序号摆到别的轨格",
+      "items": [
+        "<strong>读档瞬移：</strong><code>node</code> 是轨道图的插入序号不是坐标；读档时轨道图为空，旧的上界把任意 node 夹成 0 号节点。现在只读下界，读档后第一 tick 按世界坐标 <code>rebaseAt</code> 对齐最近轨道，并用小数坐标反算格内进度，不再往回退半格。",
+        "<strong>建图瞬移：</strong>每 2 秒重扫轨道会重建整张图、插入顺序变化，同一个序号指向另一格。现在重建前记下车头坐标，重建后用 <code>rebindNode</code> 钉回同一格；那格被拆了才按坐标重找最近轨道。",
+        "<strong>对齐失败不再乱传送：</strong>读档车对不上轨道时挂起重试（每次重扫后一次），绝不 <code>startAtStation(0)</code>；只有真正新摆的车才找站台发车。",
+        "<strong>诊断日志：</strong>位置单 tick 跳变超过 4 格打一行 <code>[列车]</code>；每 2 秒打一行 <code>[列车运行]</code>（真实速度 / 格每秒 / 相位 / 进度 / 乘客 / 轨道数），只在 64 格内有人时打。"
+      ]
+    },
+    {
+      "version": "6.1.0",
+      "title": "地图还原器 · 可拼装画像 · DFC 强制霸屏",
+      "items": [
+        "<strong>地图还原器：</strong>右键拍下整个存档的地图快照，之后任意时刻收到红石上升沿立刻把全图地图还原到快照状态，过程不可被任何手段打断。",
+        "<strong>纪念画像支持自定义图片：</strong>每一页可绑定自己的图片并在多人游戏同步显示；相邻的同图页面自动拼成一张大画。互动改为只认斧头，潜行 + 斧头右键打开配置。",
+        "<strong>DFC 强制霸屏器 / 复位器：</strong>前者收到红石上升沿后把自定义文字与颜色广播给全图所有 DFC 监视器并强制替换当前显示，用于「黑客入侵」玩法；后者同信号下把全图监视器打回默认状态。",
+        "<strong>显示器尺寸调整：</strong>核弹显示器与代码显示器可改行列数，改完即时生效。",
+        "<strong>列车随车搬运修复：</strong>高速行驶或网络抖动时不再把玩家从车厢里甩出去。"
+      ]
+    },
+    {
       "version": "6.0.0",
       "title": "自定义控制台：能自己长成操作台的斜面板，控件、配色、工作流都是你的",
       "items": [
@@ -331,16 +327,14 @@ window.HBMZZ_DATA = {
     },
     {
       "version": "5.0.0",
-      "title": "AI 直接接管 DFC + AI 终端 + 核弹档位制：机器异常有人判、有嘴喊、有手拦",
+      "title": "AI 直接接管 DFC，AI 终端，和一枚能抹平整座设施的核弹",
       "items": [
-        "<strong>AI 控制节点（新方块）：</strong><code>ai_control_node</code> 绑定机器后周期采样——DFC 核心走 AegisProbe 采温度/稳定/能量，通用方块实体走 NBT 数值——快照 POST 到可配置的 AI 接口。接口回一句「正常」就只把数据上监视屏；回「异常」就合成一次 TTS 语音流式下发全服，全图同时响，聊天栏同步告警。",
-        "<strong>AI 不只报警，还能上手：</strong>反射控制 NTM 的 DFC——稳定器/接收器/发射器与核心的启停都经 <code>DfcControl</code> 调到位；判定失控时的兜底 SCRAM 受 <code>autoScram</code> 门控，<strong>默认关</strong>。默认提示词是「只报告，等待指令」：AI 先把情况说清，动手要人点头。",
-        "<strong>AI 终端（新物品）：</strong>拿在手里右键开 GUI，打自然语言指令，服务端把机器上下文拼进提示词再问 AI，回复回显在终端里。个人提示词按玩家存，不用全员吃同一套话术。网络消息 ID 35/36。",
-        "<strong>提示词三层：</strong>预设（内置默认）/ 全局自定义（服务器级）/ 个人覆盖（按玩家），一层盖一层；改完下一句立即生效，不用重启。",
-        "<strong>核弹威力/引信档位制：</strong>威力 6 档（试验/战术/战略/重型/破芯/毁档），引信 6 档（5 秒~300 秒，默认 30）。斧子右键切威力、空手蹲右键切引信，倒计时中锁定。毁档（DELTA）爆炸力 120，并把上一版「大弹坑」改成真的——",
-        "<strong>毁档 = 湮灭波：</strong>服务端逐 tick 从爆点向外清除半径 512 内所有已加载区块的方块与实体，只留基岩/屏障，连地形一起抹掉；每 tick 限量不卡服，未加载区块不强制载入。按维度一实例，换存档不留波。",
-        "<strong>reasim 工作台上了官网：</strong>音频工作台（docs/tools.html）与本版混响声场同规格——8 条互不可通约梳线 + 5 级全通，衰减/音调/预延迟可调，网页侧独立开关，游戏内 TTS 音色不变。",
-        "<strong>验证：</strong>编译 JDK 8 / Gradle 4.10.3 全量 <code>gradle build</code> BUILD SUCCESSFUL，regcheck 150/150。三处版本戳（<code>build.gradle</code> / <code>mcmod.info</code> / <code>HBMZZ.VERSION</code>）统一 5.0.0，产物 <code>hbmzz-5.0.0.jar</code>。"
+        "<strong>AI 控制节点（新方块）：</strong>绑定机器后周期采样，快照 POST 到可配置的 AI 接口；异常时 TTS 全服语音告警。",
+        "<strong>AI 直接接管 DFC：</strong>通过反射控制 NTM 的稳定器 / 接收器 / 发射器与核心启停；兜底 SCRAM 由 <code>autoScram</code> 门控（默认关）。",
+        "<strong>AI 终端（新物品）：</strong>右键开 GUI 用自然语言下指令，服务端拼上机器上下文问 AI 并回显；个人提示词按玩家存。提示词分预设 / 全局自定义 / 个人覆盖三层，默认「只报告，等待指令」。",
+        "<strong>核弹档位制：</strong>威力 6 档（试验 / 战术 / 战略 / 重型 / 破芯 / 毁档），引信 6 档（5~300 秒，默认 30）；斧右键切威力、空手蹲右键切引信。",
+        "<strong>毁档 = 湮灭波：</strong>引爆后逐 tick 清除半径 512 内已加载区块的方块与实体，只留基岩 / 屏障；每 tick 限量、按维度一实例。",
+        "<strong>并入 4.1.0：</strong>神盾贴墙壁挂屏、官网 reasim 工作台混响、网易云音乐网络音源一并进入本版。"
       ]
     },
     {
@@ -355,19 +349,12 @@ window.HBMZZ_DATA = {
     },
     {
       "version": "4.0.0",
-      "title": "多区块 DFC 反应堆 + Aegis 遥测终端：五个方块拼一台堆，监控屏从零重写",
+      "title": "五块拼一台堆，和一面会呼吸的全息屏",
       "items": [
-        "<strong>一台堆不再是一块方块：</strong>新增 <code>reactor_core</code>（堆芯，权威格）加四类部件——<code>reactor_emitter</code>（燃料，越多额定功率与废热越大）、<code>reactor_absorber</code>（冷却，越多冷却回路越满）、<code>reactor_stabiliser</code>（稳定器，越多温度负反馈越强）、<code>reactor_control_rod</code>（控制棒，深度 = 它收到的红石强度）。堆芯每 tick 扫一圈 26 邻居，把「每种部件有几块、每根棒插多深」折进规格与输入——物理判定本身一个字没改，全部落在既有的 <code>ReactorMachine</code> / <code>ReactorRules</code> 上。",
-        "<strong>温度系数就是稳定器：</strong>堆温越高、链式反应越该自己顶回去，那条 <code>1 − heat × feedback</code> 的负反馈（多普勒式）一直活在 <code>ReactorRules.targetFlux</code> 里。现在 <code>ReactorCoreMath</code> 把稳定器数量乘进 <code>feedback</code>（每块 +25%）——堆芯周围多摆两块稳定器，热失控前那根自动踩下去的刹车就重一截。燃料与冷却同理：<code>heatPerFlux ×(1+0.25e)</code>、<code>ratedOutput ×(1+0.5e)</code>、<code>coolPerFlow ×(1+0.4a)</code>，全部钳在 0..16 块有效上限内，三百块稳定器也造不出无穷规格。",
-        "<strong>控制棒：不摆就是全开，这是有意的。</strong>每根棒的红石强度就是插入深度（15 档），多根棒取平均再按根数做饱和衰减——十根全插满也不会比五根插满更「插」。一根都没有时堆芯全功率运行：控制棒是裸堆与急停之间唯一的东西，它的缺席应该被看见，不该藏在某个默认半插的假设后面。",
-        "<strong>冷却按八块算满：</strong>八块吸收体 = 冷却回路 100% 打开，再放没有意义；一块都没有，阀门就是关着的。堆芯 NBT 里只存 <code>ReactorState</code>（相位、通量、热量、功率）与面板写入的 <code>panelRod</code> 覆写值，其余一切——部件数、棒深、红石开停——都是当 tick 从世界重算的，读档不漂移。",
-        "<strong>机器控制面板直接能开堆：</strong>堆芯实现了 <code>IControllable</code>，进事件三条——<code>reactor_start</code>（升沿起堆，面板侧锁存）、<code>reactor_scram</code>（立即急停）、<code>reactor_set_rod</code>（level 0..100，覆写红石棒深）；出事件 <code>reactor_status</code> 带 flux / heat / power / phase；查询数据八项：phase / flux / heat / power / rod / coolant / rated / scramming。面板写 <code>reactor_set_rod</code> 优先于红石，拆掉面板信号红石接着接管，两条路不抢。",
-        "<strong>红石口位分面：</strong>背面红石上升沿 = 启动，右侧持续 2 tick = 急停，正面弱充能 = 功率档位 0..15（按额定功率折算），侧面一律 0——和门那批的规矩一样，输出只走一面，侧面通电就是「输出喂输入」的自锁。",
-        "<strong>紫黑免疫：</strong>五个新方块没有一个带新贴图——堆芯直接借 <code>control_panel</code> 的模型，四个部件是 <code>cube_all</code> 指到既有合法纹理。没重建资源包的整合包里，它们不可能以缺失模型的样子出现。",
-        "<strong>验证：</strong>regcheck <b>150/150</b>（ClientProxy 三张模型表 36/36/36 对齐，五个方块、五个物品、五个配方全在册）；<code>ReactorCoreMath</code> 留在纯函数包 <code>com.hbmzz.reactor</code> 里，<code>tools/reactorcheck</code> 可以不放任何方块就证明「稳定器买到了足够负反馈，控棒失效仍能急停」这条安全性质。",
-        "<strong>版本号说明：</strong>这是一整台新机器加四个可放置方块加一套控制面板接口，量级够主版本号——从 3.8.0 直接跳 <b>4.0.0</b>。<code>build.gradle</code> / <code>mcmod.info</code> / <code>HBMZZ.VERSION</code> 三处同步。",
-        "<strong>新增 Aegis 遥测终端（神盾）：</strong>DFC 监控屏<strong>从零重写</strong>，独立包 <code>com.hbmzz.aegis</code>，不复用旧代码。三页界面（概览 / 组件 / 诊断）、开机动画与 NO SIGNAL 断流态，右键切页、潜行右键重置绑定，独立配置 <code>hbmzz-aegis.cfg</code>，网络消息 ID 29/30/31。",
-        "<strong>首次真实编译通过：</strong><code>gradle build</code> 全量编译 BUILD SUCCESSFUL（JDK 8u512 + Gradle 4.10.3），Aegis 全部类编入 jar；同时修复 4.0.0 原有代码 4 处 1.12.2 不兼容 API。jar 已部署进游戏 mods。"
+        "<strong>神盾 Aegis 遥测终端：</strong>DFC 监控屏从零重写，17 个新类、不复用旧屏一行代码；深空渐变 + 漂移网格 + CRT 扫描光带，温度大字辉光、填充面积曲线、开机旋转动画。",
+        "<strong>三页信息：</strong>概览（温度 / 稳定 / 能量 / 趋势）、组件（部件 / 燃料罐）、诊断（催化剂 / 功率 / 信号）。",
+        "<strong>全中文右键配置菜单：</strong>绑定核心、解绑、翻页、电源开关，带操作回执、快捷键和温度可视化条。",
+        "<strong>多方块反应堆：</strong>五个方块拼一台 DFC 堆，配套监控屏；屏幕外圈 3D 边框按状态变色——常态青、高温琥珀、坍缩 / 篡改红。"
       ]
     },
     {
@@ -440,6 +427,15 @@ window.HBMZZ_DATA = {
       ]
     },
     {
+      "version": "3.5.1",
+      "title": "先把 3.5.0 起不来这件事修好，再补回管道、控制台和播放器",
+      "items": [
+        "<strong>启动崩溃修复：</strong>3.5.0 的 jar 在任何 1.12.2 环境都进不去——<code>DfcBlastWatch.onServerStopped</code> 带 <code>@SubscribeEvent</code> 却接了非 Event 参数，preInit 阶段就抛异常。改为无参 <code>onServerStop()</code>，由现有的 <code>serverStopping</code> 调用。",
+        "<strong>补回 3.3.0 的修复：</strong>巨型管道 16 态、控制台变体键字母序、播放器多格式三项在 3.5.0 里丢失，这一版全部接回。",
+        "<strong>音频播放器：</strong>支持 14 种格式，mp3 直接放。"
+      ]
+    },
+    {
       "version": "3.5.0",
       "title": "DFC 自动停机、三秒环绕，还有一扇 26×26 的地板门",
       "items": [
@@ -466,6 +462,15 @@ window.HBMZZ_DATA = {
         "右键只给读数（当前 A / B、输出、接线提示），不改任何东西。改运算要换方块。",
         "四张配方共用前两行、第三行各不相同（铁 / 金 / 石英 / 红石），因为 1.12.2 的配对方按顺序取第一个匹配，图案重样的话后注册的那张永远合不出来。",
         "版本号从 3.2.0 对齐到 3.4.0：v3.3.0 是在另一条线上发布并打标的，代码本来就在 master 上，但 build.gradle 一直停在 3.2.0。同一个版本号对应两份不同的 jar 最难查，所以这一版把三处版本号补到 3.4.0。"
+      ]
+    },
+    {
+      "version": "3.3.0",
+      "title": "巨型管道 64 态压到 16 态，播放器多 14 种格式",
+      "items": [
+        "<strong>启动崩溃修复：</strong><code>rsaudio:giant_pipe</code> 开了 6 个朝向属性共 64 个方块状态，超过 1.12.2 单方块 16 态上限，注册时抛 <code>ArrayIndexOutOfBoundsException: 63</code>，模组在主菜单前就加载失败。改为只保留四向、竖直段单独建模，状态数 64 → 16；代价是竖直 T 形不再可绘，纯水平 / 竖直 / 拐角 / 十字正常。",
+        "<strong>控制台变体键：</strong>blockstate 按声明顺序写 <code>up,down,facing</code>，查找键却是字母序 <code>down,facing,up</code>，16 个键一个都不命中导致紫黑缺失模型；改按字母序写键。",
+        "<strong>红石音频：</strong>播放器支持 14 种格式，市面上大部分音频丢进去就能放。"
       ]
     },
     {
@@ -759,10 +764,6 @@ window.HBMZZ_DATA = {
   "roadmap": [
     {
       "state": "doing",
-      "text": "自定义控制台的社区控件包 / 音效包：pack.json 已能改模型、贴图与音效，接下来补包内预览与一键下载"
-    },
-    {
-      "state": "doing",
       "text": "官网与文档随版本自动同步（本页数据来自仓库扫描）"
     },
     {
@@ -778,34 +779,18 @@ window.HBMZZ_DATA = {
       "text": "GPL-3.0 开源发布所需的许可链（含节枝书面授权）"
     }
   ],
-  "partners": [
-    {
-      "id": "aero",
-      "name": "AERO",
-      "full": "AEROSPACE SYSTEMS",
-      "logo": "",
-      "note": "航天方向技术伙伴，联合徽记与物料双方共用"
-    },
-    {
-      "id": "tnpp",
-      "name": "TNPP",
-      "full": "TATARUS NUCLEAR POWER PLANT",
-      "logo": "assets/brand/partners/tnpp.png",
-      "note": "核电公司，宗旨是为俄克拉荷马州提供优质电力；已与 HBMZZ 确认合作关系"
-    }
-  ],
   "auto": {
-    "version": "6.0.0",
-    "gradleVersion": "6.1.2",
+    "version": "6.1.3",
+    "gradleVersion": "6.1.4",
     "mcVersion": "1.12.2",
     "forgeVersion": "14.23.5.2847",
     "stats": {
       "javaFiles": 724,
-      "javaLines": 169109,
+      "javaLines": 168226,
       "resourceFiles": 803,
       "nodeTypes": 32,
       "controlTypes": 26
     },
-    "generatedAt": "2026-12-09"
+    "generatedAt": "2026-12-11"
   }
 };

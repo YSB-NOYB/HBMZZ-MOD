@@ -35,13 +35,13 @@ public class TileHuangPoster extends TileEntity {
 
     /** 只接受合法页码，越界会自动折回 0（存档被外部改过时兜底） */
     public void setPage(int p) {
-        int max = com.rsaudio.block.BlockHuangPoster.PAGES - 1;
+        int max = com.rsaudio.block.BlockHuangPoster.getPageCount() - 1;
         this.page = (p < 0 || p > max) ? 0 : p;
     }
 
     /** 翻到下一页，返回新的页码 */
     public int nextPage() {
-        setPage(page + 1 >= com.rsaudio.block.BlockHuangPoster.PAGES ? 0 : page + 1);
+        setPage(page + 1 >= com.rsaudio.block.BlockHuangPoster.getPageCount() ? 0 : page + 1);
         return page;
     }
 
@@ -93,7 +93,7 @@ public class TileHuangPoster extends TileEntity {
     public void readFromNBT(NBTTagCompound compound) {
         super.readFromNBT(compound);
         this.page = compound.hasKey("PosterPage") ? compound.getInteger("PosterPage") : 0;
-        int max = com.rsaudio.block.BlockHuangPoster.PAGES - 1;
+        int max = com.rsaudio.block.BlockHuangPoster.getPageCount() - 1;
         if (this.page < 0 || this.page > max) {
             this.page = 0;
         }

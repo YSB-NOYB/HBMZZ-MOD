@@ -11,6 +11,8 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 
+import java.util.List;
+
 /**
  * 纪念挂画那首歌的播放控制（客户端本地， purely decorative）。
  *
@@ -25,6 +27,12 @@ import net.minecraft.util.math.BlockPos;
  * 不是就先停掉旧的那份（保险），再播新的。每 tick 回头看一眼播放的那个坐标，
  * 只要那儿不再是纪念挂画，立刻停。
  *
+ * <h3>多曲目逐一切换</h3>
+ * 曲目来自 {@link AudioLibrary}（config/rsaudio/audio 下所有 .ogg，由
+ * {@link DynamicSoundPack} 接进声音系统）。潜行右键一次 = 切到下一首并播放，
+ * 到末尾绕回第一首；这样"一次上传多个音频、在多首之间逐一切换"就成了。
+ * 目录里一首都没有时回退到 jar 内置的 HUANG_CHANT（老行为），保证彩蛋不哑。
+ *
  * <h3>音量/衰减</h3>
  * {@link AttenuationType#NONE}：这是彩蛋，玩家走远也该听得见整首，
  * 不要像方块音效那样随距离淡出；至于"同服其他人听不到"是刻意的，见 BlockHuangPoster。
@@ -35,6 +43,8 @@ public final class HuangChantController {
     private static ISound current;
     /** 当前播放对应的挂画坐标（用来判断方块还在不在） */
     private static BlockPos at;
+    /** 当前曲目在 AudioLibrary 列表里的下标；-1 = 还没播过（下一次从第 0 首开始） */
+    private static int trackIndex = -1;
 
     /** 音量/音调沿用原来的 playerIn.playSound(HUANG_CHANT, 2.0F, 1.0F)。 */
     private static final float VOLUME = 2.0F;
@@ -44,9 +54,9 @@ public final class HuangChantController {
     }
 
     /**
-     * 潜行右键挂画时调用。
+     * 潜行右键挂画时调用：切到下一首并播放。
      *
-     * @return true 表示这次真的开始播了；false 表示上一遍还没放完，这次被忽略
+     * @return true 表示这次真的开始播了；false 表示资源不可用
      */
     public static boolean play(BlockPos pos) {
         Minecraft mc = Minecraft.getMinecraft();
@@ -54,18 +64,30 @@ public final class HuangChantController {
         if (handler == null) {
             return false;
         }
-        // 同一时间只允许一份：上一遍还在响就直接忽略这次点击（"只按一次"）
-        if (current != null && handler.isSoundPlaying(current)) {
+
+        List<AudioLibrary.Entry> entries = AudioLibrary.getEntries();
+        ResourceLocation loc;
+        String display;
+        if (entries.isEmpty()) {
+            // 没有上传任何音乐：回退到 jar 内置的那首（老行为）
+            loc = ModSounds.HUANG_CHANT.getSoundName();
+            display = "内置·念黄师";
+        } else {
+            // 每次右键切下一首，到末尾绕回开头
+            trackIndex = (trackIndex + 1) % entries.size();
+            AudioLibrary.Entry entry = entries.get(trackIndex);
+            loc = AudioLibrary.soundLocation(entry.soundName);
+            display = entry.displayName;
+        }
+
+        if (handler.getAccessor(loc) == null) {
+            RsAudio.warn("[纪念挂画] 找不到 %s 的音效资源（%s），放不出歌", loc, display);
             return false;
         }
-        // 上一遍已经自然结束、但引用还留着 —— 先清干净再播，杜绝叠加
+
+        // 切歌：先把上一份停掉再播下一份，避免两首叠在一起
         stop();
 
-        ResourceLocation loc = ModSounds.HUANG_CHANT.getSoundName();
-        if (handler.getAccessor(loc) == null) {
-            RsAudio.warn("[纪念挂画] 找不到 %s 的音效资源，放不出歌", loc);
-            return false;
-        }
         float x = mc.player == null ? 0.0F : (float) mc.player.posX;
         float y = mc.player == null ? 0.0F : (float) mc.player.posY;
         float z = mc.player == null ? 0.0F : (float) mc.player.posZ;
@@ -73,6 +95,7 @@ public final class HuangChantController {
                 false, 0, ISound.AttenuationType.NONE, x, y, z);
         at = pos == null ? null : pos.toImmutable();
         handler.playSound(current);
+        RsAudio.log("[纪念挂画] 开始播放 %s (%s)", display, loc);
         return true;
     }
 

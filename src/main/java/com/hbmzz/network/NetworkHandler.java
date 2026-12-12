@@ -127,6 +127,8 @@ public final class NetworkHandler {
         // DFC 强制霸屏器：内容/颜色/时长配置（客户端 -> 服务端）
         INSTANCE.registerMessage(DfcOverriderConfigMessage.Handler.class,
                 DfcOverriderConfigMessage.class, 39, Side.SERVER);
+        // 枣糕系列：客户端按 N 催吐（无负载信号，服务端判定）。ID 40（39 已被 DFC 霸屏器占用）。
+        INSTANCE.registerMessage(VomitMessage.Handler.class, VomitMessage.class, 40, Side.SERVER);
     }
 
     public static void sendTo(EntityPlayerMP player, IMessage message) {

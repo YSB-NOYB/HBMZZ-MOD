@@ -70,12 +70,8 @@ window.HBMZZ_DATA = {
       "href": "tools.html"
     },
     {
-      "label": "工牌",
+      "label": "内部工具",
       "href": "badge.html"
-    },
-    {
-      "label": "AEZZ",
-      "href": "aezz.html"
     },
     {
       "label": "致谢",

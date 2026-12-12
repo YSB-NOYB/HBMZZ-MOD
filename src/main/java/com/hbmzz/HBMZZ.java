@@ -77,6 +77,8 @@ public class HBMZZ {
         MinecraftForge.EVENT_BUS.register(ModContent.class);
         MinecraftForge.EVENT_BUS.register(new CommonEvents());
         MinecraftForge.EVENT_BUS.register(new GunHandler());
+        // 枣糕系列：进食记账 / 催吐 / 吐血 / 睡觉暴毙（全部服务端）。
+        MinecraftForge.EVENT_BUS.register(new com.hbmzz.food.VomitHandler());
         // The wooden-axe wiring tool. An event handler rather than an item,
         // because the tool is a plain vanilla axe - see NukeLinkHandler for why.
         MinecraftForge.EVENT_BUS.register(new com.hbmzz.common.NukeLinkHandler());

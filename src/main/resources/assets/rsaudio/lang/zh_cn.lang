@@ -1055,7 +1055,7 @@ gui.rsaudio.netease.selected=已选择（网易云在线）：%s
 
 
 tile.rsaudio.huang_poster.name=纪念挂画
-tooltip.rsaudio.huang_poster.1=挂在墙上的一幅画，手持斧头右键翻页，一共十一张。
+tooltip.rsaudio.huang_poster.1=挂在墙上的一幅画，手持斧头右键翻页，一共 %d 张。
 tooltip.rsaudio.huang_poster.2=斧头潜行右键打开自定义图片界面。
 tooltip.rsaudio.huang_poster.3=纯属玩笑，跟设施功能没有半点关系。
 subtitles.rsaudio.huang_poster.chant=念黄师

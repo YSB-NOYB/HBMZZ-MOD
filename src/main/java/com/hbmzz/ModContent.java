@@ -92,6 +92,15 @@ public final class ModContent {
     public static final Item ITEM_HACKER_TABLET = new ItemHackerTablet();
     /** The AI terminal: natural-language commands to the AI, with local fallbacks. */
     public static final Item ITEM_AI_TERMINAL = new ItemAITerminal();
+
+    // ---- 枣糕系列（物品本体在 com.hbmzz.food.ItemJujubeFood）----------------
+    public static final Item ITEM_FOOD_DATE_CAKE = com.hbmzz.food.ModFoods.ITEM_DATE_CAKE;
+    public static final Item ITEM_FOOD_RAD_DATE_CAKE = com.hbmzz.food.ModFoods.ITEM_RAD_DATE_CAKE;
+    public static final Item ITEM_FOOD_RAD_MILK = com.hbmzz.food.ModFoods.ITEM_RAD_MILK;
+    public static final Item ITEM_FOOD_VOMIT = com.hbmzz.food.ModFoods.ITEM_VOMIT;
+    public static final Item ITEM_FOOD_RAD_VOMIT = com.hbmzz.food.ModFoods.ITEM_RAD_VOMIT;
+    public static final Item ITEM_FOOD_VOMIT_BUCKET = com.hbmzz.food.ModFoods.ITEM_VOMIT_BUCKET;
+    public static final Item ITEM_FOOD_RAD_MELTDOWN = com.hbmzz.food.ModFoods.ITEM_RAD_MELTDOWN;
     public static final Item ITEM_BLOCK_MONITOR = new ItemBlockMonitor(BLOCK_MONITOR);
     public static final Item ITEM_BLOCK_MONITOR_CAMERA = new ItemBlock(BLOCK_MONITOR_CAMERA);
     public static final Item ITEM_BLOCK_CTRL_PANEL = new ItemBlock(BLOCK_CTRL_PANEL);
@@ -363,6 +372,14 @@ public final class ModContent {
         event.getRegistry().register(ITEM_GUN_PISTOL);
         event.getRegistry().register(ITEM_GUN_RIFLE);
         event.getRegistry().register(ITEM_GUN_SHOTGUN);
+        // 枣糕系列七种食物
+        event.getRegistry().register(ITEM_FOOD_DATE_CAKE);
+        event.getRegistry().register(ITEM_FOOD_RAD_DATE_CAKE);
+        event.getRegistry().register(ITEM_FOOD_RAD_MILK);
+        event.getRegistry().register(ITEM_FOOD_VOMIT);
+        event.getRegistry().register(ITEM_FOOD_RAD_VOMIT);
+        event.getRegistry().register(ITEM_FOOD_VOMIT_BUCKET);
+        event.getRegistry().register(ITEM_FOOD_RAD_MELTDOWN);
     }
 
     @SubscribeEvent
@@ -983,5 +1000,8 @@ public final class ModContent {
                 'G', Items.GUNPOWDER,
                 'R', Items.REDSTONE
         ).setRegistryName(HBMZZ.MODID, "gun_shotgun"));
+
+        // 枣糕系列配方
+        com.hbmzz.food.ModFoods.registerRecipes(event);
     }
 }

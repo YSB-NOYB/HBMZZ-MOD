@@ -60,6 +60,8 @@ public class ClientProxy extends CommonProxy {
         super.preInit(event);
         MinecraftForge.EVENT_BUS.register(new ClientTickHandler());
         MinecraftForge.EVENT_BUS.register(new WorldUnloadHandler());
+        // ★ 所有物品介绍文字末尾统一追加作者署名（一处覆盖全部，含硬编码 tooltip）
+        MinecraftForge.EVENT_BUS.register(new com.rsaudio.client.LoreSignature());
         // ★ 客户端自检命令：/traindiag —— 把"看得见的/碰得到的/摸得着的"一次说清楚。
         net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(
                 new com.rsaudio.client.TrainDiagCommand());
@@ -381,6 +383,8 @@ public class ClientProxy extends CommonProxy {
                 com.rsaudio.client.ClientMonitorCache.tick();
                 // 纪念挂画那首歌：放完 / 方块被拆掉都要收尾。没在播时第一行就 return，不用担开销
                 com.rsaudio.client.HuangChantController.tick();
+                // 纪念挂画：检测玩家上传的图片有无增删/替换，变了就重建纹理；无变化时极廉价
+                com.rsaudio.client.PosterTextures.reloadIfChanged();
             } catch (Throwable t) {
                 RsAudio.warn("弹窗/语音每 tick 逻辑异常: " + t);
             }

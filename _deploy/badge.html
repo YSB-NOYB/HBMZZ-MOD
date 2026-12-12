@@ -47,7 +47,7 @@
 <div id="gate">
   <form class="gate-card" id="gateForm" autocomplete="off">
     <h3>内部工具 · 需要口令</h3>
-    <p>工牌生成器是内部使用。输入口令后解锁，本次会话有效。</p>
+    <p>工牌生成器是内部使用。输入口令后解锁，刷新或离开后需重新输入。</p>
     <input id="gateInput" type="password" placeholder="口令" autocomplete="current-password" spellcheck="false">
     <div class="gate-msg" id="gateMsg"></div>
     <button class="btn primary" type="submit" style="margin-top:14px;width:100%">解锁</button>
@@ -67,8 +67,7 @@
       <a href="changelog.html">更新日志</a>
       <a href="ost.html">原声</a>
       <a href="tools.html">工具</a>
-      <a href="badge.html" aria-current="page">工牌</a>
-      <a href="aezz.html">AEZZ</a>
+      <a href="badge.html" aria-current="page">内部工具</a>
       <a href="thanks.html">致谢</a>
       <a href="license.html">许可</a>
       <a class="nav-gh" href="https://github.com/YSB-NOYB/HBMZZ-MOD">GitHub ↗</a>
@@ -160,7 +159,7 @@
 
 <script>
 /* ── 口令门：只存加盐哈希，页面里没有明文 ───────────────────────── */
-const PASS_HASH = 'c9651fb03bf2f1507a983c7d899c2d7bc2107a869a5fe77ccb7081f40ff4aa09';
+const PASS_HASH = '9c396e61f433320f7b89966f608dc50550183b52657da7abf0db66d696c637cd';
 const gate = document.getElementById('gate');
 const gateForm = document.getElementById('gateForm');
 const gateInput = document.getElementById('gateInput');
@@ -177,7 +176,7 @@ gateForm.addEventListener('submit', async e => {
   if (!raw) { gateMsg.textContent = '请输入口令'; return; }
   try {
     const h = await sha256hex(raw + '|hbmzz-badge');
-    if (h === PASS_HASH) { sessionStorage.setItem('hbz_badge_ok', '1'); unlock(); }
+    if (h === PASS_HASH) unlock();
     else { gateMsg.textContent = '口令不对'; gateInput.select(); }
   } catch (err) {
     gateMsg.textContent = '这个环境不支持口令校验（需要 https 或 localhost）';
@@ -456,7 +455,7 @@ document.getElementById('btn-download').addEventListener('click', () => {
 });
 
 render();
-if (sessionStorage.getItem('hbz_badge_ok') === '1') unlock();
+/* 口令不落盘：每次打开页面都重新输入 */
 </script>
 </body>
 </html>

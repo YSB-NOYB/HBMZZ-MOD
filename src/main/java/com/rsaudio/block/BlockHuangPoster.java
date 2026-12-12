@@ -41,8 +41,16 @@ import java.util.List;
  */
 public class BlockHuangPoster extends Block implements ITileEntityProvider {
 
-    /** 画面总张数（4 张老图 + 7 张新梗图） */
+    /** jar 内置画面张数（4 张老图 + 7 张新梗图）；玩家上传画面时以实际数量为准 */
     public static final int PAGES = 11;
+
+    /**
+     * 当前总页数：config/rsaudio/poster 里传了图就按图片数动态生成，否则回退到内置的
+     * {@link #PAGES}。翻页边界、渲染、提示一律走这里，保证"页数与内容数量逐页一致"。
+     */
+    public static int getPageCount() {
+        return com.rsaudio.PosterIndex.pageCount();
+    }
 
     /** 画面在 textures/poster/ 下的文件名，下标 = 页码 */
     public static final String[] VARIANTS_NAMES = {
@@ -253,7 +261,8 @@ public class BlockHuangPoster extends Block implements ITileEntityProvider {
 
     @Override
     public void addInformation(ItemStack stack, World worldIn, List<String> tooltip, ITooltipFlag flagIn) {
-        tooltip.add(I18n.translateToLocal("tooltip.rsaudio.huang_poster.1"));
+        tooltip.add(I18n.translateToLocal("tooltip.rsaudio.huang_poster.1")
+                .replace("%d", String.valueOf(getPageCount())));
         tooltip.add(I18n.translateToLocal("tooltip.rsaudio.huang_poster.2"));
         tooltip.add(I18n.translateToLocal("tooltip.rsaudio.huang_poster.3"));
     }

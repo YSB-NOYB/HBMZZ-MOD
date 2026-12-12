@@ -1056,7 +1056,7 @@ gui.rsaudio.netease.results=Netease · page %s/%s · %s total (scroll to page)
 gui.rsaudio.netease.selected=Selected (Netease online): %s
 
 tile.rsaudio.huang_poster.name=Memorial Poster
-tooltip.rsaudio.huang_poster.1=A framed picture for your wall. Right-click with an axe to flip through eleven of them.
+tooltip.rsaudio.huang_poster.1=A framed picture for your wall. Right-click with an axe to flip through %d of them.
 tooltip.rsaudio.huang_poster.2=Sneak-right-click with an axe to open the custom image menu.
 tooltip.rsaudio.huang_poster.3=Purely a joke. Nothing to do with the facility.
 subtitles.rsaudio.huang_poster.chant=Nian Huang Shi

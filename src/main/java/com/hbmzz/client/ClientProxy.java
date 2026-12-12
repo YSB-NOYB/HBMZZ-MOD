@@ -49,6 +49,11 @@ public class ClientProxy extends CommonProxy {
             new net.minecraft.client.settings.KeyBinding("key.hbmzz.video_refresh",
                     org.lwjgl.input.Keyboard.KEY_F7, "key.categories.hbmzz");
 
+    /** 枣糕系列：按 N 催吐。原版 N 无绑定，安全。 */
+    public static final net.minecraft.client.settings.KeyBinding KEY_VOMIT =
+            new net.minecraft.client.settings.KeyBinding("key.hbmzz.vomit",
+                    org.lwjgl.input.Keyboard.KEY_N, "key.categories.hbmzz");
+
     @Override
     public void preInit(FMLPreInitializationEvent event) {
         // 多格式音频（ogg 之外的 mp3 / flac / wav / m4a …），从 wzh 的 rsaudiofm 插件并进来。
@@ -77,6 +82,7 @@ public class ClientProxy extends CommonProxy {
         // the handler is event-bus based, so it only costs a tick when live.
         ClientTotemFx.init();
         ClientRegistry.registerKeyBinding(KEY_REFRESH_VIDEOS);
+        ClientRegistry.registerKeyBinding(KEY_VOMIT);
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityDFCMonitor.class, new RenderDFCMonitor());
         // Aegis telemetry terminal — its renderer owns its own canvas/texture.
         ClientRegistry.bindTileEntitySpecialRenderer(com.hbmzz.aegis.TileAegisTerminal.class,
@@ -222,6 +228,14 @@ public class ClientProxy extends CommonProxy {
         // 自定义控制台：面板 + 面板火把
         list.add(loc("console_panel"));
         list.add(loc("panel_torch"));
+        // 枣糕系列七种食物：贴图由作者自行放置到 textures/items/food_<类型>.png
+        list.add(loc("food_date_cake"));
+        list.add(loc("food_rad_date_cake"));
+        list.add(loc("food_rad_milk"));
+        list.add(loc("food_vomit"));
+        list.add(loc("food_rad_vomit"));
+        list.add(loc("food_vomit_bucket"));
+        list.add(loc("food_rad_meltdown"));
         return list;
     }
 
@@ -276,6 +290,14 @@ public class ClientProxy extends CommonProxy {
         list.add(ModContent.ITEM_BLOCK_VAULT_DOOR);
         list.add(Item.getItemFromBlock(ModContent.BLOCK_CONSOLE_PANEL));
         list.add(Item.getItemFromBlock(ModContent.BLOCK_PANEL_TORCH));
+        // 枣糕系列七种食物，顺序与 itemModels()/METAS 一致
+        list.add(ModContent.ITEM_FOOD_DATE_CAKE);
+        list.add(ModContent.ITEM_FOOD_RAD_DATE_CAKE);
+        list.add(ModContent.ITEM_FOOD_RAD_MILK);
+        list.add(ModContent.ITEM_FOOD_VOMIT);
+        list.add(ModContent.ITEM_FOOD_RAD_VOMIT);
+        list.add(ModContent.ITEM_FOOD_VOMIT_BUCKET);
+        list.add(ModContent.ITEM_FOOD_RAD_MELTDOWN);
         return list;
     }
 
@@ -313,7 +335,9 @@ public class ClientProxy extends CommonProxy {
             //  vault_door
             //  console_panel  panel_torch
             0, 0,
-            0
+            0,
+            // 枣糕系列七种食物
+            0, 0, 0, 0, 0, 0, 0
     };
 
     public static List<Integer> metas() {

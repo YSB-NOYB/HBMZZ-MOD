@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>工牌生成器 — HBMZZ</title>
-<meta name="description" content="HBMZZ 内部工牌生成器：填部门、职位、网名、QQ 号，自动排出条码，可选项目、头像与 AERO 合作方标记，导出 PNG。纯本地生成，不上传任何数据。">
+<title>内部工具 — HBMZZ</title>
+<meta name="description" content="HBMZZ 内部工具：工牌生成器、AEZZ 录取通知书与 AEZZ 工卡。填信息、右侧实时出图、导出 PNG。纯本地生成，不上传任何数据。">
 <meta name="theme-color" content="#0a0c0f">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="assets/brand/logo-mark.svg" type="image/svg+xml">
@@ -12,10 +12,16 @@
 <link rel="apple-touch-icon" href="assets/brand/apple-touch-180.png">
 <link rel="stylesheet" href="assets/site.css">
 <style>
-.badge-wrap{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:28px;align-items:start}
-@media(max-width:860px){.badge-wrap{grid-template-columns:1fr}}
+.badge-wrap,.split{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:28px;align-items:start}
+@media(max-width:900px){.badge-wrap,.split{grid-template-columns:1fr}}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:24px;flex-wrap:wrap}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--text-dim);padding:11px 18px;font:600 13px/1 var(--mono);letter-spacing:.06em;cursor:pointer}
+.tabs button[aria-selected="true"]{color:var(--amber);border-bottom-color:var(--amber)}
+.tabs button:hover{color:var(--text)}
+.pane{display:none}
+.pane.on{display:block}
 .preview-box{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel-2);padding:10px;position:sticky;top:86px}
-#badgeCanvas{display:block;width:100%;height:auto;border-radius:2px}
+.preview-box canvas{display:block;width:100%;height:auto;border-radius:2px;box-shadow:0 3px 14px rgba(0,0,0,.35)}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
 @media(max-width:620px){.form-grid{grid-template-columns:1fr}}
 .field{display:flex;flex-direction:column;gap:6px}
@@ -47,7 +53,7 @@
 <div id="gate">
   <form class="gate-card" id="gateForm" autocomplete="off">
     <h3>内部工具 · 需要口令</h3>
-    <p>工牌生成器是内部使用。输入口令后解锁，本次会话有效。</p>
+    <p>工牌、AEZZ 录取通知书与 AEZZ 工卡均为内部物料。输入口令后解锁，刷新或离开后需重新输入。</p>
     <input id="gateInput" type="password" placeholder="口令" autocomplete="current-password" spellcheck="false">
     <div class="gate-msg" id="gateMsg"></div>
     <button class="btn primary" type="submit" style="margin-top:14px;width:100%">解锁</button>
@@ -69,8 +75,7 @@
       <a href="tools.html">工具</a>
       <a href="music.html">音乐</a>
       <a href="texmodel.html">建模</a>
-      <a href="badge.html" aria-current="page">工牌</a>
-      <a href="aezz.html">AEZZ</a>
+      <a href="badge.html" aria-current="page">内部工具</a>
       <a href="thanks.html">致谢</a>
       <a href="license.html">许可</a>
       <a class="nav-gh" href="https://github.com/YSB-NOYB/HBMZZ-MOD">GitHub ↗</a>
@@ -83,86 +88,161 @@
     <div class="wrap">
       <div class="section-head">
         <div class="kicker">// 内部工具</div>
-        <h1>工牌生成器</h1>
-        <p>填信息，右侧实时出图。QQ 号自动编码成 Interleaved 2 of 5 条码；项目、头像、合作方都可以留空，<b>留空不塌版</b>——条码永远在同一位置。全部在浏览器本地完成，不上传任何数据。</p>
+        <h1>内部工具</h1>
+        <p>三份内部物料集中在一页：<b>工牌</b>、<b>AEZZ 录取通知书</b>、<b>AEZZ 工卡</b>。填信息、右侧实时出图、导出 PNG，全部在浏览器本地完成，不上传任何数据。</p>
       </div>
 
-      <div class="badge-wrap">
-        <div class="preview-box">
-          <canvas id="badgeCanvas" width="1640" height="2300"></canvas>
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tab-badge" aria-selected="true" aria-controls="pane-badge">工牌</button>
+        <button role="tab" id="tab-offer" aria-selected="false" aria-controls="pane-offer">录取通知书</button>
+        <button role="tab" id="tab-pass" aria-selected="false" aria-controls="pane-pass">AEZZ 工卡</button>
+      </div>
+
+      <div class="pane on" id="pane-badge" role="tabpanel" aria-labelledby="tab-badge">
+        <div class="badge-wrap">
+          <div class="preview-box"><canvas id="badgeCanvas" width="1640" height="2300"></canvas></div>
+          <div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="f-name">网名 <span class="req">*</span></label>
+                <input id="f-name" value="斯博" maxlength="12">
+              </div>
+              <div class="field">
+                <label for="f-dept">部门 <span class="req">*</span></label>
+                <input id="f-dept" value="技术研发部" maxlength="18">
+              </div>
+              <div class="field">
+                <label for="f-pos">职位 <span class="req">*</span></label>
+                <input id="f-pos" value="首席工程师" maxlength="18">
+              </div>
+              <div class="field">
+                <label for="f-qq">QQ 号（条码） <span class="req">*</span></label>
+                <input id="f-qq" value="3591432244" maxlength="16" inputmode="numeric">
+              </div>
+              <div class="field field--wide">
+                <label for="f-proj">负责项目（可选）</label>
+                <input id="f-proj" value="DFC 监控屏 / 自定义控制台" maxlength="30" placeholder="留空则不显示">
+              </div>
+              <div class="field">
+                <label for="f-partner">合作方</label>
+                <select id="f-partner">
+                  <option value="none">无</option>
+                  <option value="aero">AERO</option>
+                  <option value="tnpp">TNPP</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="f-theme">配色</label>
+                <select id="f-theme">
+                  <option value="dark">深色</option>
+                  <option value="light">浅色</option>
+                </select>
+              </div>
+              <div class="field field--wide">
+                <label for="f-avatar">头像（可选）</label>
+                <input id="f-avatar" type="file" accept="image/*">
+                <div class="hint">不选则画虚线占位框 + 网名首字；选了按居中裁切填满，不拉伸。</div>
+              </div>
+            </div>
+            <div class="row-actions">
+              <button class="btn primary" id="btn-download" type="button">导出 PNG</button>
+              <button class="btn" id="btn-reset" type="button">清空</button>
+            </div>
+            <div class="note">导出分辨率 1640×2300（逻辑 820×1150 的 2 倍），屏幕与打印都够。条码是 Interleaved 2 of 5，奇数位自动补 0。</div>
+            <div class="stat-row">
+              <div>画布<b>820 × 1150</b></div>
+              <div>导出<b>2×</b></div>
+              <div>条码<b>I2/5</b></div>
+              <div>数据流<b>不出本机</b></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pane" id="pane-offer" role="tabpanel" aria-labelledby="tab-offer">
+        <div class="split">
+          <div class="preview-box"><canvas id="cvOffer" width="1240" height="1754"></canvas></div>
+          <div>
+            <div class="form-grid">
+              <div class="field"><label for="o-name">姓名 <span class="req">*</span></label><input id="o-name" value="斯博" maxlength="12"></div>
+              <div class="field"><label for="o-id">学号 / 编号 <span class="req">*</span></label><input id="o-id" value="AEZZ-2026-0031" maxlength="20"></div>
+              <div class="field"><label for="o-dept">录取院系 <span class="req">*</span></label><input id="o-dept" value="反应堆仪表与控制系统系" maxlength="26"></div>
+              <div class="field"><label for="o-major">专业</label><input id="o-major" value="核设施信号与自动化" maxlength="26"></div>
+              <div class="field"><label for="o-date">签发日期</label><input id="o-date" type="date" value="2026-12-09"></div>
+              <div class="field"><label for="o-level">培养层次</label>
+                <select id="o-level"><option>联合培养 · 硕士研究生</option><option>联合培养 · 博士研究生</option><option>联合培养 · 访问学者</option><option>专项技术人员</option></select>
+              </div>
+              <div class="field field--wide"><label for="o-note">附注（可选）</label><input id="o-note" value="报到时须携带本通知书原件与身份证明" maxlength="40" placeholder="留空则不显示"></div>
+            </div>
+            <div class="row-actions">
+              <button class="btn primary" id="dl-offer" type="button">导出 PNG</button>
+              <button class="btn" id="rs-offer" type="button">清空</button>
+            </div>
+            <div class="note">A4 纵向（1240×1754 逻辑，导出即此尺寸），带双方印章与联合钢印位。导出即成品，可直接打印。</div>
+            <div class="stat-row">
+              <div>画布<b>1240 × 1754</b></div>
+              <div>比例<b>A4 竖</b></div>
+              <div>印章<b>2 + 联合章</b></div>
+              <div>数据流<b>不出本机</b></div>
+            </div>
+          </div>
         </div>
 
-        <div>
-          <div class="form-grid">
-            <div class="field">
-              <label for="f-name">网名 <span class="req">*</span></label>
-              <input id="f-name" value="斯博" maxlength="12">
-            </div>
-            <div class="field">
-              <label for="f-dept">部门 <span class="req">*</span></label>
-              <input id="f-dept" value="技术研发部" maxlength="18">
-            </div>
-            <div class="field">
-              <label for="f-pos">职位 <span class="req">*</span></label>
-              <input id="f-pos" value="首席工程师" maxlength="18">
-            </div>
-            <div class="field">
-              <label for="f-qq">QQ 号（条码） <span class="req">*</span></label>
-              <input id="f-qq" value="3591432244" maxlength="16" inputmode="numeric">
-            </div>
-            <div class="field field--wide">
-              <label for="f-proj">负责项目（可选）</label>
-              <input id="f-proj" value="DFC 监控屏 / 自定义控制台" maxlength="30" placeholder="留空则不显示">
-            </div>
-            <div class="field">
-              <label for="f-partner">合作方</label>
-              <select id="f-partner">
-                <option value="none">无</option>
-                <option value="aero">AERO</option>
-                <option value="tnpp">TNPP</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="f-theme">配色</label>
-              <select id="f-theme">
-                <option value="dark">深色</option>
-                <option value="light">浅色</option>
-              </select>
-            </div>
-            <div class="field field--wide">
-              <label for="f-avatar">头像（可选）</label>
-              <input id="f-avatar" type="file" accept="image/*">
-              <div class="hint">不选则画虚线占位框 + 网名首字；选了按居中裁切填满，不拉伸。</div>
-            </div>
+        <div style="border-top:1px solid var(--line);margin-top:28px;padding-top:24px">
+          <div class="section-head" style="margin-bottom:14px">
+            <div class="kicker">// 附件</div>
+            <h2 style="font-size:22px">AEZZ 保密协议（Word）</h2>
+            <p>双方签署用的正式文本：A4 版式、页眉页脚、条款编号、签署表格，文末附 HBMZZ / AERO 双章与联合项目章。可直接打印盖章。</p>
           </div>
+          <p><a class="btn primary" href="assets/brand/aezz/AEZZ-%E4%BF%9D%E5%AF%86%E5%8D%8F%E8%AE%AE.docx" download>下载 AEZZ-保密协议.docx</a></p>
+          <div class="note">2 张表、8 条条款、3 枚印章图片；打开时若提示“字体缺失”，装一下思源/宋体即可。</div>
+        </div>
+      </div>
 
-          <div class="row-actions">
-            <button class="btn primary" id="btn-download" type="button">导出 PNG</button>
-            <button class="btn" id="btn-reset" type="button">清空</button>
-          </div>
-          <div class="note">导出分辨率 1640×2300（逻辑 820×1150 的 2 倍），屏幕与打印都够。条码是 Interleaved 2 of 5，奇数位自动补 0。</div>
-
-          <div class="stat-row">
-            <div>画布<b>820 × 1150</b></div>
-            <div>导出<b>2×</b></div>
-            <div>条码<b>I2/5</b></div>
-            <div>数据流<b>不出本机</b></div>
+      <div class="pane" id="pane-pass" role="tabpanel" aria-labelledby="tab-pass">
+        <div class="split">
+          <div class="preview-box"><canvas id="cvPass" width="1640" height="1040"></canvas></div>
+          <div>
+            <div class="form-grid">
+              <div class="field"><label for="p-name">姓名 <span class="req">*</span></label><input id="p-name" value="斯博" maxlength="12"></div>
+              <div class="field"><label for="p-id">工卡编号 <span class="req">*</span></label><input id="p-id" value="AEZZ-2026-0031" maxlength="20"></div>
+              <div class="field"><label for="p-dept">所属单位 <span class="req">*</span></label><input id="p-dept" value="HBMZZ · 技术研发部" maxlength="24"></div>
+              <div class="field"><label for="p-role">岗位</label><input id="p-role" value="联合项目仪表工程师" maxlength="24"></div>
+              <div class="field"><label for="p-qq">QQ / 条码号 <span class="req">*</span></label><input id="p-qq" value="3591432244" maxlength="16" inputmode="numeric"></div>
+              <div class="field"><label for="p-clear">权限等级</label>
+                <select id="p-clear"><option>AEZZ-2 · 受限区</option><option>AEZZ-1 · 常规区</option><option>AEZZ-3 · 核心区</option></select>
+              </div>
+              <div class="field field--wide"><label for="p-photo">照片（可选）</label><input id="p-photo" type="file" accept="image/*">
+                <div class="hint">不选则画剪影占位；选了按居中裁切填满，不拉伸。</div>
+              </div>
+            </div>
+            <div class="row-actions">
+              <button class="btn primary" id="dl-pass" type="button">导出 PNG</button>
+              <button class="btn" id="rs-pass" type="button">清空</button>
+            </div>
+            <div class="note">横版工卡（1640×1040），正面含双方徽记、条码与磁条；条码为 Interleaved 2 of 5，位置固定。</div>
+            <div class="stat-row">
+              <div>画布<b>1640 × 1040</b></div>
+              <div>条码<b>I2/5</b></div>
+              <div>徽记<b>HBMZZ + AERO</b></div>
+              <div>数据流<b>不出本机</b></div>
+            </div>
           </div>
         </div>
       </div>
     </div>
   </section>
+
 </main>
 
 <footer class="foot">
-  <div class="wrap">
-    <p style="color:var(--text-mute);font:500 12px/1.6 var(--mono)">HBMZZ · 内部工具 · 生成在浏览器本地完成，不上传、不留存。</p>
-  </div>
+  <div class="wrap"><p style="color:var(--text-mute);font:500 12px/1.6 var(--mono)">HBMZZ · 内部工具 · 工牌 / 录取通知 / AEZZ 工卡 · 生成在浏览器本地完成，不上传、不留存。</p></div>
 </footer>
 
 <script>
-/* ── 口令门：只存加盐哈希，页面里没有明文 ───────────────────────── */
-const PASS_HASH = 'c9651fb03bf2f1507a983c7d899c2d7bc2107a869a5fe77ccb7081f40ff4aa09';
+/* ── 口令门：三份内部物料共用一份加盐哈希；每次进入都重新输入，不保存 ─────────── */
+const PASS_HASH = '9c396e61f433320f7b89966f608dc50550183b52657da7abf0db66d696c637cd';
+const GATE_SALT = '|hbmzz-badge';
 const gate = document.getElementById('gate');
 const gateForm = document.getElementById('gateForm');
 const gateInput = document.getElementById('gateInput');
@@ -172,21 +252,21 @@ async function sha256hex(s) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
-function unlock() { gate.classList.add('hidden'); render(); }
+function unlock() { gate.classList.add('hidden'); renderAll(); }
 gateForm.addEventListener('submit', async e => {
   e.preventDefault();
   const raw = gateInput.value;
   if (!raw) { gateMsg.textContent = '请输入口令'; return; }
   try {
-    const h = await sha256hex(raw + '|hbmzz-badge');
-    if (h === PASS_HASH) { sessionStorage.setItem('hbz_badge_ok', '1'); unlock(); }
+    const h = await sha256hex(raw + GATE_SALT);
+    if (h === PASS_HASH) unlock();
     else { gateMsg.textContent = '口令不对'; gateInput.select(); }
   } catch (err) {
-    gateMsg.textContent = '这个环境不支持口令校验（需要 https 或 localhost）';
+    gateMsg.textContent = '校验不可用：请用 https 或 localhost 打开';
   }
 });
 
-/* ── 配色 ─────────────────────────────────────────────────────── */
+/* ── 配色（三份物料共用） ────────────────────────────────────── */
 const PALETTES = {
   dark:  { ink:'#0a0c0f', ink2:'#12171c', cream:'#e6ecf3', amber:'#f5a524', muted:'#8b98a6', line:'#242c35', chipBg:'#2a2416', chipFg:'#ffc25c' },
   light: { ink:'#f4f1ea', ink2:'#ffffff', cream:'#0a0c0f', amber:'#d8871a', muted:'#6b7684', line:'#ddd6c8', chipBg:'#f6e6cd', chipFg:'#8a5c14' }
@@ -194,21 +274,11 @@ const PALETTES = {
 const CYAN = '#35c6e8';
 const W = 820, H = 1150, M = 48;
 
-const cv = document.getElementById('badgeCanvas');
-const ctx = cv.getContext('2d');
-
-let avatarImg = null;
-/* 合作方原图（TNPP 给的黄字标，已抠透明底） */
-const tnppImg = new Image();
-tnppImg.onload = () => { if (typeof render === 'function') render(); };
-tnppImg.src = 'assets/brand/partners/tnpp.png';
-
 function rgba(hex, a) {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 }
-/* ★ canvas 的 font 语法是 "weight size family"，多一个 style 前缀就整条无效，
-   浏览器会静默回落到默认 10px —— 上一次导出的字小得离谱就是这个原因。 */
+/* ★ canvas 的 font 语法是 "weight size family"，多一个 style 前缀就整条无效 */
 function f(_style, weight, size, family) {
   return `${weight} ${size}px ${family || '"Microsoft YaHei UI","PingFang SC","Noto Sans SC",sans-serif'}`;
 }
@@ -266,7 +336,14 @@ function drawBarcode(g, digits, x, y, width, height, p) {
   g.strokeRect(x - 10, y - 10, width + 20, height + 20);
 }
 
-/* ── 主绘制 ───────────────────────────────────────────────────── */
+/* ── 工牌 ─────────────────────────────────────────────────────── */
+const cv = document.getElementById('badgeCanvas');
+const ctx = cv.getContext('2d');
+let avatarImg = null;
+const tnppImg = new Image();
+tnppImg.onload = () => { if (typeof render === 'function') safe('工牌', render); };
+tnppImg.src = 'assets/brand/partners/tnpp.png';
+
 function render() {
   if (!ctx) return;
   const p = PALETTES[document.getElementById('f-theme').value] || PALETTES.dark;
@@ -303,7 +380,6 @@ function render() {
     const t = 'PARTNER';
     ctx.fillText(t, W - M - 88 + (88 - ctx.measureText(t).width) / 2, 160);
   } else if (partner === 'tnpp' && tnppImg && tnppImg.complete && tnppImg.naturalWidth) {
-    // 他们的原图是黄字黑底，已按亮度抠成透明 PNG；等比缩到 88 高、右对齐
     const h = 78;
     const w = tnppImg.naturalWidth * (h / tnppImg.naturalHeight);
     const x = W - M - w;
@@ -421,44 +497,318 @@ function render() {
   ctx.restore();
 }
 
-/* ── 交互 ─────────────────────────────────────────────────────── */
-['f-name','f-dept','f-pos','f-qq','f-proj','f-partner','f-theme'].forEach(id => {
-  document.getElementById(id).addEventListener('input', render);
-  document.getElementById(id).addEventListener('change', render);
+/* ── 印章（异步加载，onload 后重绘） ────────────────────────── */
+const SEAL_H = new Image(); const SEAL_A = new Image(); const SEAL_J = new Image();
+[SEAL_H, SEAL_A, SEAL_J].forEach(img => {
+  img.onload = () => { if (typeof window.redraw === 'function') window.redraw(); };
 });
-document.getElementById('f-avatar').addEventListener('change', e => {
-  const file = e.target.files && e.target.files[0];
-  if (!file) { avatarImg = null; render(); return; }
-  const url = URL.createObjectURL(file);
-  const img = new Image();
-  img.onload = () => { avatarImg = img; render(); };
-  img.onerror = () => { avatarImg = null; render(); };
-  img.src = url;
-});
-document.getElementById('btn-reset').addEventListener('click', () => {
-  document.getElementById('f-name').value = '';
-  document.getElementById('f-dept').value = '';
-  document.getElementById('f-pos').value = '';
-  document.getElementById('f-qq').value = '';
-  document.getElementById('f-proj').value = '';
-  document.getElementById('f-partner').value = 'none';
-  document.getElementById('f-avatar').value = '';
-  avatarImg = null;
-  render();
-});
-document.getElementById('btn-download').addEventListener('click', () => {
-  const name = (document.getElementById('f-name').value.trim() || 'badge').replace(/[\\/:*?"<>|]/g, '_');
-  cv.toBlob(blob => {
+SEAL_H.src = 'assets/brand/seals/hbmzz-seal.png';
+SEAL_A.src = 'assets/brand/seals/aero-seal.png';
+SEAL_J.src = 'assets/brand/seals/joint-seal.png';
+
+function stamp(g, img, cx, cy, size, alpha) {
+  if (!img || !img.complete || !img.naturalWidth) return;
+  g.save(); g.globalAlpha = alpha == null ? 1 : alpha;
+  g.drawImage(img, cx - size / 2, cy - size / 2, size, size);
+  g.restore();
+}
+
+/* ── 录取通知书：A4 竖 1240×1754 ───────────────────────────── */
+const OW = 1240, OH = 1754;
+function offerText() {
+  return {
+    name: document.getElementById('o-name').value.trim() || '（未填写）',
+    id: document.getElementById('o-id').value.trim() || 'AEZZ-0000',
+    dept: document.getElementById('o-dept').value.trim() || '—',
+    major: document.getElementById('o-major').value.trim(),
+    date: document.getElementById('o-date').value || '2026-12-09',
+    level: document.getElementById('o-level').value,
+    note: document.getElementById('o-note').value.trim()
+  };
+}
+function drawOffer() {
+  const g = document.getElementById('cvOffer').getContext('2d');
+  const d = offerText();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, OW, OH);
+
+  // 底：暖白纸 + 极淡网格
+  g.fillStyle = '#f7f5ef'; g.fillRect(0, 0, OW, OH);
+  g.strokeStyle = 'rgba(10,12,15,0.025)'; g.lineWidth = 1;
+  for (let x = 0; x < OW; x += 40) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, OH); g.stroke(); }
+  for (let y = 0; y < OH; y += 40) { g.beginPath(); g.moveTo(0, y); g.lineTo(OW, y); g.stroke(); }
+  // 双线边框
+  g.strokeStyle = '#8a5c14'; g.lineWidth = 4; g.strokeRect(36, 36, OW - 72, OH - 72);
+  g.strokeStyle = '#c9a15c'; g.lineWidth = 1.5; g.strokeRect(50, 50, OW - 100, OH - 100);
+
+  // 抬头
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.fillStyle = '#0a0c0f'; g.font = f(700, 700, 26, '"Microsoft YaHei",sans-serif');
+  g.fillText('HBMZZ × AERO 联合项目', OW / 2, 104);
+  g.fillStyle = '#8a5c14'; g.font = f(400, 600, 13, '"Consolas",monospace');
+  g.fillText('AEZZ JOINT PROGRAMME · ADMISSION NOTICE', OW / 2, 128);
+  // 双方徽记挂在抬头两侧
+  drawHMark(g, 78, 74, 56, { cream: '#0a0c0f', amber: '#d8871a' });
+  drawAMark(g, OW - 134, 74, 56, { cream: '#0a0c0f' });
+
+  // 标题
+  g.fillStyle = '#0a0c0f'; g.font = f(700, 700, 62, '"Microsoft YaHei",sans-serif');
+  g.fillText('录 取 通 知 书', OW / 2, 236);
+  g.fillStyle = '#d8871a'; g.fillRect(OW / 2 - 66, 258, 132, 4);
+
+  // 正文
+  g.textAlign = 'left';
+  const L = 110, R = OW - 110;
+  g.fillStyle = '#1a1a1a'; g.font = f(400, 500, 24, '"Microsoft YaHei",sans-serif');
+  g.fillText(d.name + ' 同志：', L, 326);
+  const lines = [
+    '经 HBMZZ × AERO 联合项目（代号 AEZZ）学术',
+    '委员会审议通过，兹录取你为',
+    d.level + ' 学员，就读于',
+    d.dept + (d.major ? '，' : ''),
+    ...(d.major ? ['专业方向为 ' + d.major + '。'] : []),
+    '本项目以核设施仪表、自动化与控制系统的联',
+    '合研究为目标；培养期内的学习、实验与保密',
+    '义务依照《AEZZ 联合研究保密协议》执行。'
+  ];
+  let y = 372;
+  for (const ln of lines) {
+    g.fillText(ln, L + 20, y);
+    y += 46;
+  }
+
+  // 信息栏
+  const infoY = y + 26;
+  g.fillStyle = 'rgba(10,12,15,0.06)'; g.fillRect(L, infoY, R - L, 116);
+  g.fillStyle = '#6b7684'; g.font = f(400, 600, 13, '"Consolas",monospace');
+  g.fillText('学号编号 / ID', L + 26, infoY + 34);
+  g.fillText('培养层次 / LEVEL', L + 540, infoY + 34);
+  g.fillStyle = '#0a0c0f'; g.font = f(700, 700, 26, '"Consolas",monospace');
+  g.fillText(d.id, L + 26, infoY + 78);
+  g.fillStyle = '#8a5c14'; g.font = f(700, 700, 24, '"Microsoft YaHei",sans-serif');
+  g.fillText(d.level, L + 540, infoY + 78);
+
+  // 附注
+  if (d.note) {
+    g.fillStyle = '#6b7684'; g.font = f(400, 500, 18, '"Microsoft YaHei",sans-serif');
+    g.fillText('附注：' + d.note, L + 20, infoY + 158);
+  }
+
+  // 落款 + 两枚章 + 中间淡联合章
+  const sigY = OH - 470;
+  // 签署横线（左） + 日期（右）
+  g.strokeStyle = 'rgba(10,12,15,0.25)'; g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(110, sigY + 250); g.lineTo(660, sigY + 250); g.stroke();
+  g.fillStyle = '#6b7684'; g.font = f(400, 500, 16, '"Microsoft YaHei",sans-serif');
+  g.textAlign = 'left';
+  g.fillText('HBMZZ / AERO 联合项目委员会（盖章）', 110, sigY + 274);
+  g.fillStyle = '#1a1a1a'; g.font = f(400, 500, 22, '"Microsoft YaHei",sans-serif');
+  g.textAlign = 'right';
+  g.fillText('签发日期：' + d.date, OW - 130, sigY);
+  g.textAlign = 'left';
+  // 联合钢印：淡淡压在中部留白（不抢正文）
+  stamp(g, SEAL_J, OW / 2, sigY - 150, 280, 0.22);
+  // 双方公章：落在左侧签署区，和右侧日期错开
+  stamp(g, SEAL_H, 300, sigY + 130, 200, 0.92);
+  stamp(g, SEAL_A, 520, sigY + 130, 200, 0.92);
+
+  // 页脚
+  g.textAlign = 'center';
+  g.fillStyle = '#8a8f96'; g.font = f(400, 500, 14, '"Consolas",monospace');
+  g.fillText('AEZZ JOINT PROGRAMME · HBMZZ × AERO', OW / 2, OH - 78);
+}
+
+/* ── AEZZ 工卡：横版 1640×1040 ─────────────────────────────── */
+function passData() {
+  return {
+    name: document.getElementById('p-name').value.trim() || '（未填写）',
+    id: document.getElementById('p-id').value.trim() || 'AEZZ-0000',
+    dept: document.getElementById('p-dept').value.trim() || '—',
+    role: document.getElementById('p-role').value.trim() || '—',
+    qq: document.getElementById('p-qq').value.replace(/\D/g, ''),
+    clear: document.getElementById('p-clear').value
+  };
+}
+let photoImg = null;
+function drawPass() {
+  const g = document.getElementById('cvPass').getContext('2d');
+  const d = passData();
+  const CW = 1640, CH = 1040;
+  const p = PALETTES.dark;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, CW, CH);
+
+  // 卡面：深底 + 网格 + 右上暖光
+  g.fillStyle = p.ink; g.fillRect(0, 0, CW, CH);
+  g.strokeStyle = 'rgba(230,236,243,0.035)'; g.lineWidth = 1;
+  for (let x = 0; x < CW; x += 40) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, CH); g.stroke(); }
+  for (let y = 0; y < CH; y += 40) { g.beginPath(); g.moveTo(0, y); g.lineTo(CW, y); g.stroke(); }
+  const grd = g.createRadialGradient(CW - 120, -60, 30, CW - 120, -60, 520);
+  grd.addColorStop(0, 'rgba(245,165,36,0.16)'); grd.addColorStop(1, 'rgba(245,165,36,0)');
+  g.fillStyle = grd; g.fillRect(CW - 700, -200, 820, 620);
+  // 左侧色条：上半琥珀（HBMZZ）下半青蓝（AERO）
+  g.fillStyle = p.amber; g.fillRect(0, 0, 8, CH / 2);
+  g.fillStyle = '#35c6e8'; g.fillRect(0, CH / 2, 8, CH / 2);
+
+  // 头部：双方徽记 + 项目名
+  drawHMark(g, 56, 46, 96, p);
+  drawAMark(g, CW - 152, 46, 96, p);
+  g.textAlign = 'left'; g.fillStyle = p.cream;
+  g.font = f(700, 700, 36, '"Microsoft YaHei",sans-serif');
+  g.fillText('AEZZ 联合项目 · 工卡', 176, 92);
+  g.fillStyle = p.muted; g.font = f(400, 600, 17, '"Consolas",monospace');
+  g.fillText('JOINT PROGRAMME ACCESS CARD', 176, 124);
+  g.fillStyle = 'rgba(245,165,36,0.55)'; g.fillRect(56, 164, CW - 112, 2);
+
+  // 照片区（右）
+  const pw = 330, ph = 410, px = CW - 56 - pw, py = 210;
+  g.save();
+  const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  rr(px, py, pw, ph, 14);
+  if (photoImg) {
+    g.clip();
+    const s = Math.max(pw / photoImg.width, ph / photoImg.height);
+    g.drawImage(photoImg, px + (pw - photoImg.width * s) / 2, py + (ph - photoImg.height * s) / 2, photoImg.width * s, photoImg.height * s);
+    g.restore();
+    g.strokeStyle = 'rgba(230,236,243,0.18)'; g.lineWidth = 2; rr(px, py, pw, ph, 14); g.stroke();
+  } else {
+    g.fillStyle = p.ink2; g.fill();
+    g.restore();
+    g.setLineDash([10, 8]); g.strokeStyle = 'rgba(230,236,243,0.16)'; g.lineWidth = 2; rr(px, py, pw, ph, 14); g.stroke(); g.setLineDash([]);
+    g.fillStyle = 'rgba(230,236,243,0.20)'; g.font = f(700, 700, 120, '"Microsoft YaHei",sans-serif');
+    g.textAlign = 'center';
+    g.fillText(d.name.charAt(0) || '?', px + pw / 2, py + ph / 2 + 44);
+    g.textAlign = 'left';
+  }
+
+  // 左：姓名 + 单位 + 岗位 + 权限
+  g.fillStyle = p.cream; g.font = f(700, 700, 76, '"Microsoft YaHei",sans-serif');
+  let ns = 76;
+  while (g.measureText(d.name).width > 900 && ns > 36) { ns -= 2; g.font = f(700, 700, ns, '"Microsoft YaHei",sans-serif'); }
+  g.fillText(d.name, 56, 268);
+
+  const rows = [['所属单位 / UNIT', d.dept], ['岗位 / POSITION', d.role], ['权限 / CLEARANCE', d.clear]];
+  let ry = 330;
+  for (const [lab, val] of rows) {
+    g.fillStyle = p.muted; g.font = f(400, 600, 15, '"Consolas",monospace');
+    g.fillText(lab, 56, ry);
+    g.fillStyle = 'rgba(230,236,243,0.94)'; g.font = f(700, 700, 30, '"Microsoft YaHei",sans-serif');
+    g.fillText(val, 56, ry + 34);
+    ry += 80;
+  }
+
+  // 条码区（固定位置）
+  const bw = CW - 112 - 340, bx = 56, by = 596;
+  g.fillStyle = p.muted; g.font = f(400, 600, 15, '"Consolas",monospace');
+  g.fillText('QQ / IDENTIFICATION BARCODE', bx, by - 14);
+  drawBarcode(g, d.qq, bx, by, bw, 130, p);
+  g.fillStyle = p.cream; g.font = f(700, 700, 30, '"Consolas",monospace');
+  g.fillText(d.qq.split('').join(' '), bx, by + 130 + 42);
+  g.fillStyle = p.muted; g.font = f(400, 600, 14, '"Consolas",monospace');
+  g.fillText(d.id, bx + bw - g.measureText(d.id).width, by + 130 + 42);
+
+  // 页脚
+  g.fillStyle = 'rgba(230,236,243,0.16)'; g.fillRect(56, CH - 96, CW - 112, 1);
+  g.fillStyle = p.muted; g.font = f(400, 500, 13, '"Consolas",monospace');
+  g.fillText('HBMZZ × AERO · AEZZ 联合项目内部物料', 56, CH - 56);
+  const right = 'INTERNAL USE ONLY';
+  g.textAlign = 'right'; g.fillText(right, CW - 56, CH - 56);
+  g.textAlign = 'left';
+}
+
+/* ── 导出与重绘（三合一，避免各页重复） ────────────────────── */
+function save(canvas, name) {
+  canvas.toBlob(b => {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = name + '-工牌.png';
+    a.href = URL.createObjectURL(b);
+    a.download = name + '.png';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }, 'image/png');
+}
+function safe(label, fn) {
+  try { fn(); } catch (e) { console.error('[内部工具] ' + label + ' 绘制失败:', e); }
+}
+function renderAll() {
+  safe('工牌', render);
+  safe('录取通知书', drawOffer);
+  safe('AEZZ 工卡', drawPass);
+}
+window.redraw = renderAll;
+
+/* ── 标签切换（#badge / #offer / #pass） ───────────────────── */
+const TABS = ['badge', 'offer', 'pass'];
+function activateTab(name) {
+  const key = TABS.indexOf(name) >= 0 ? name : 'badge';
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.id === 'tab-' + key)));
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + key));
+}
+document.querySelectorAll('.tabs button').forEach(btn => {
+  btn.addEventListener('click', () => { location.hash = btn.id.slice(4); });
+});
+window.addEventListener('hashchange', () => activateTab(location.hash.slice(1)));
+
+/* ── 输入绑定 ───────────────────────────────────────────────── */
+['f-name','f-dept','f-pos','f-qq','f-proj','f-partner','f-theme'].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener('input', () => safe('工牌', render));
+  el.addEventListener('change', () => safe('工牌', render));
+});
+document.getElementById('f-avatar').addEventListener('change', e => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) { avatarImg = null; safe('工牌', render); return; }
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => { avatarImg = img; safe('工牌', render); };
+  img.onerror = () => { avatarImg = null; safe('工牌', render); };
+  img.src = url;
+});
+document.getElementById('btn-reset').addEventListener('click', () => {
+  ['f-name','f-dept','f-pos','f-qq','f-proj'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-partner').value = 'none';
+  document.getElementById('f-avatar').value = '';
+  avatarImg = null;
+  safe('工牌', render);
+});
+document.getElementById('btn-download').addEventListener('click', () => {
+  const name = (document.getElementById('f-name').value.trim() || 'badge').replace(/[\\/:*?"<>|]/g, '_');
+  save(cv, name + '-工牌');
 });
 
-render();
-if (sessionStorage.getItem('hbz_badge_ok') === '1') unlock();
+['o-name','o-id','o-dept','o-major','o-date','o-level','o-note'].forEach(id =>
+  document.getElementById(id).addEventListener('input', () => safe('录取通知书', drawOffer)));
+['p-name','p-id','p-dept','p-role','p-qq','p-clear'].forEach(id =>
+  document.getElementById(id).addEventListener('input', () => safe('AEZZ 工卡', drawPass)));
+document.getElementById('p-photo').addEventListener('change', e => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) { photoImg = null; safe('AEZZ 工卡', drawPass); return; }
+  const img = new Image();
+  img.onload = () => { photoImg = img; safe('AEZZ 工卡', drawPass); };
+  img.onerror = () => { photoImg = null; safe('AEZZ 工卡', drawPass); };
+  img.src = URL.createObjectURL(file);
+});
+document.getElementById('dl-offer').addEventListener('click', () => {
+  const d = offerText();
+  save(document.getElementById('cvOffer'), d.name + '-录取通知书-' + d.id);
+});
+document.getElementById('dl-pass').addEventListener('click', () => {
+  const d = passData();
+  save(document.getElementById('cvPass'), d.name + '-工卡-' + d.id);
+});
+document.getElementById('rs-offer').addEventListener('click', () => {
+  ['o-name','o-id','o-dept','o-major','o-note'].forEach(id => document.getElementById(id).value = '');
+  safe('录取通知书', drawOffer);
+});
+document.getElementById('rs-pass').addEventListener('click', () => {
+  ['p-name','p-id','p-dept','p-role','p-qq'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('p-photo').value = ''; photoImg = null;
+  safe('AEZZ 工卡', drawPass);
+});
+
+/* ── 初始化 ─────────────────────────────────────────────────── */
+renderAll();
+activateTab(location.hash.slice(1));
+/* 口令不落盘：每次打开页面都重新输入 */
 </script>
 </body>
 </html>

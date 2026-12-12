@@ -47,6 +47,7 @@ public class ClientEvents {
 
     private boolean lastThrust;
     private boolean lastTrigger;
+    private boolean lastVomit;
 
     /**
      * 物品模型登记。
@@ -150,7 +151,17 @@ public class ClientEvents {
             // the next press is sent again instead of staying latched.
             this.lastThrust = false;
             this.lastTrigger = false;
+            this.lastVomit = false;
             return;
+        }
+
+        // N: 催吐。边沿触发，按住只发一次；冷却由服务端 0.5 秒延迟兜底。
+        boolean vomit = ClientProxy.KEY_VOMIT.isPressed();
+        if (vomit != this.lastVomit) {
+            this.lastVomit = vomit;
+            if (vomit) {
+                NetworkHandler.sendToServer(new com.hbmzz.network.VomitMessage());
+            }
         }
 
         boolean wearing = player.getItemStackFromSlot(EntityEquipmentSlot.CHEST).getItem() instanceof ItemJetpack;

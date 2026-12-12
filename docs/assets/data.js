@@ -2,6 +2,7 @@
  * 改内容去 tools/site/content.json；改版本号去 build.gradle。
  */
 window.HBMZZ_DATA = {
+  "siteVersion": "6.1.5",
   "site": {
     "name": "HBMZZ",
     "fullName": "HBMZZ — DFC 监控屏 / 机器控制面板 / 制式枪械",
@@ -61,6 +62,10 @@ window.HBMZZ_DATA = {
     {
       "label": "工具",
       "href": "tools.html"
+    },
+    {
+      "label": "音乐",
+      "href": "music.html"
     },
     {
       "label": "工牌",
@@ -780,8 +785,8 @@ window.HBMZZ_DATA = {
     }
   ],
   "auto": {
-    "version": "6.1.4",
-    "gradleVersion": "6.1.4",
+    "version": "6.1.5",
+    "gradleVersion": "6.1.5",
     "mcVersion": "1.12.2",
     "forgeVersion": "14.23.5.2847",
     "stats": {
@@ -791,6 +796,6 @@ window.HBMZZ_DATA = {
       "nodeTypes": 32,
       "controlTypes": 26
     },
-    "generatedAt": "2026-12-11"
+    "generatedAt": "2026-12-12"
   }
 };

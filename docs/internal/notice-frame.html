@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>裁员通知生成器 — HBMZZ</title>
+<meta name="description" content="HBMZZ 内部工具：生成裁员通知，实时出图并导出 PNG。纯本地生成，不上传任何数据。">
+<meta name="theme-color" content="#0a0c0f">
+<link rel="icon" href="assets/brand/logo-mark-compact.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+.field textarea{background:var(--panel-2);border:1px solid var(--line);border-radius:2px;color:var(--text);padding:10px 11px;font:500 14px/1.5 var(--sans);outline:none;transition:border-color .15s;width:100%;resize:vertical}
+.field textarea:focus{border-color:var(--amber-dim)}
+.field textarea::placeholder{color:var(--text-mute)}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-in">
+    <div class="brand">
+      <img class="brand-mark" src="assets/brand/logo-mark.svg" alt="HBMZZ LOGO" width="24" height="24" decoding="async">
+      <span>HBMZZ</span>
+      <span class="brand-tag">裁员通知生成器</span>
+    </div>
+    <span class="ver">TERMINATION NOTICE · v1.0</span>
+  </div>
+</header>
+
+<main>
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">// 内部工具 · 本地生成</div>
+        <h1>裁员通知生成器</h1>
+        <p>填写信息，右侧实时出图，可导出 PNG 或复制纯文本通知。全部在浏览器本地完成，不上传任何数据。</p>
+      </div>
+
+      <div class="badge-wrap">
+        <div class="form-col">
+          <div class="panel">
+            <div class="panel-head"><span>01</span> 员工信息</div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="f-name">姓名 <span class="req">*</span></label>
+                <input id="f-name" value="斯博" maxlength="16" placeholder="显示姓名">
+              </div>
+              <div class="field">
+                <label for="f-serial">工号 <span class="field-note">条纹码</span></label>
+                <input id="f-serial" value="100861001" maxlength="11" inputmode="numeric" placeholder="QQ 号（5-11 位数字）">
+              </div>
+              <div class="field">
+                <label for="f-dept">部门 <span class="combo-mode" id="deptMode">点击选择</span></label>
+                <div class="combo" id="deptCombo">
+                  <input id="f-dept" value="技术研发部" maxlength="20" placeholder="点击选择，或直接输入" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="deptMenu">
+                  <span class="combo-caret" aria-hidden="true">▾</span>
+                  <div class="combo-menu" id="deptMenu" role="listbox" aria-label="部门可选项"></div>
+                </div>
+              </div>
+              <div class="field">
+                <label for="f-pos">职位 <span class="combo-mode" id="posMode">点击选择</span></label>
+                <div class="combo" id="posCombo">
+                  <input id="f-pos" value="首席工程师" maxlength="20" placeholder="点击选择，或直接输入" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="posMenu">
+                  <span class="combo-caret" aria-hidden="true">▾</span>
+                  <div class="combo-menu" id="posMenu" role="listbox" aria-label="职位可选项"></div>
+                </div>
+              </div>
+              <div class="field">
+                <label for="f-join">入职日期</label>
+                <input id="f-join" type="date" placeholder="选择入职日期">
+              </div>
+              <div class="field">
+                <label for="f-last">最后工作日 <span class="field-note">离职生效日</span></label>
+                <input id="f-last" type="date" placeholder="选择最后工作日">
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><span>02</span> 通知信息</div>
+            <div class="form-grid">
+              <div class="field field--wide">
+                <label for="f-reason">裁员事由 <span class="combo-mode" id="reasonMode">点击选择</span></label>
+                <div class="combo" id="reasonCombo">
+                  <input id="f-reason" value="公司业务调整" maxlength="24" placeholder="点击选择，或直接输入" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="reasonMenu">
+                  <span class="combo-caret" aria-hidden="true">▾</span>
+                  <div class="combo-menu" id="reasonMenu" role="listbox" aria-label="裁员事由可选项"></div>
+                </div>
+              </div>
+              <div class="field">
+                <label for="f-issue">通知日期 <span class="field-note">默认今日</span></label>
+                <input id="f-issue" type="date" placeholder="选择通知日期">
+              </div>
+              <div class="field">
+                <label for="f-severance">补偿方案</label>
+                <select id="f-severance">
+                  <option value="n1">N+1 经济补偿</option>
+                  <option value="n">N 经济补偿</option>
+                  <option value="n2">N+2 经济补偿</option>
+                  <option value="custom">协商约定（自定义）</option>
+                </select>
+              </div>
+              <div class="field field--wide" id="customWrap" hidden>
+                <label for="f-severance-custom">自定义补偿说明</label>
+                <input id="f-severance-custom" value="按劳动合同法及双方协商约定执行" maxlength="40" placeholder="输入补偿方案说明">
+              </div>
+              <div class="field field--wide">
+                <label for="f-note">补充说明 <span class="field-note">可留空</span></label>
+                <textarea id="f-note" rows="3" maxlength="200" placeholder="如交接安排、社保缴纳截止等，留空则不显示"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><span>03</span> 外观与导出</div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="f-theme">配色主题</label>
+                <select id="f-theme">
+                  <option value="dark">深色 · 控制台</option>
+                  <option value="light">浅色 · 档案纸</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="f-scale">导出倍率</label>
+                <select id="f-scale">
+                  <option value="2">2× （1800 × 2640）</option>
+                  <option value="1">1× （900 × 1320）</option>
+                  <option value="3">3× （2700 × 3960）</option>
+                </select>
+              </div>
+            </div>
+            <div class="row-actions">
+              <button class="btn primary" id="btn-export" type="button">导出 PNG</button>
+              <button class="btn" id="btn-copy" type="button">复制通知文本</button>
+              <button class="btn" id="btn-reset" type="button">重置</button>
+            </div>
+            <div class="note">通知落款加盖 HBMZZ 人事部公章，含通知编号与补偿方案。生成过程不出本机。</div>
+          </div>
+        </div>
+
+        <div class="preview-col">
+          <div class="preview-box">
+            <div class="preview-bar">
+              <span>实时预览</span>
+              <span class="preview-dim" id="previewDim">1800 × 2640</span>
+            </div>
+            <canvas id="noticeCanvas" width="1800" height="2640"></canvas>
+          </div>
+          <div class="stat-row">
+            <div>画布<b>900 × 1320</b></div>
+            <div>LOGO<b>站点原版</b></div>
+            <div>数据流<b>不出本机</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>HBMZZ · 内部工具 · 生成在浏览器本地完成，不上传、不留存。</p>
+  </div>
+</footer>
+
+<script src="assets/notice-app.js"></script>
+</body>
+</html>

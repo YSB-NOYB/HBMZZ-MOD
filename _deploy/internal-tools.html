@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<script>
+/* HBMZZ 内联引导：与 assets/site-guard.js 互相校验，缺一即自毁。勿删。 */
+(function(){
+  'use strict';
+  if (window.__HBMZZ_BOOTSTRAP__) return;
+  window.__HBMZZ_BOOTSTRAP__ = true;
+  window.__HBMZZ_VERIFY__ = function(){ return false; };
+  var a = document.createElement('meta');
+  a.id = 'hbmzz-ga';
+  a.setAttribute('data-page', 'internal');
+  a.setAttribute('data-t', 'HBZ-IT-7C1');
+  (document.head || document.documentElement).appendChild(a);
+  window.__HBMZZ_BOOM__ = function(reason){
+    if (window.__HBMZZ_DESTROYED) return;
+    window.__HBMZZ_DESTROYED = true;
+    try { sessionStorage.clear(); } catch(e){}
+    try { localStorage.removeItem('hbz_internal_ok'); } catch(e){}
+    var h = '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>完整性校验失败 · HBMZZ</title>' +
+      '<style>html,body{margin:0;height:100%;background:#070809;color:#e6ecf3;font-family:"Microsoft YaHei UI","PingFang SC",sans-serif}' +
+      '.w{min-height:100%;display:flex;align-items:center;justify-content:center;padding:28px;box-sizing:border-box}' +
+      '.c{max-width:560px;border:1px solid #3a2326;background:#12171c;border-radius:10px;padding:34px 30px}' +
+      'h1{margin:0 0 10px;font-size:19px;color:#ff5b5b}p{margin:0 0 10px;font-size:14px;line-height:1.8;color:#c2ccd8}' +
+      'code{font-family:Consolas,monospace;color:#f5a524}</style></head><body><div class="w"><div class="c">' +
+      '<h1>完整性校验失败 · 页面已销毁</h1>' +
+      '<p>检测到访问保护模块被删除或篡改（<code>' + reason + '</code>）。本页内容已清除。</p>' +
+      '<p>请重新下载原始文件，打开后输入口令继续使用。请勿改动保护代码。</p>' +
+      '</div></div></body></html>';
+    try { document.open(); document.write(h); document.close(); } catch(e){}
+    setInterval(function(){ try { if(document.body) document.body.innerHTML='<div style="padding:40px;color:#ff5b5b;font:600 14px Consolas,monospace">INTEGRITY LOCK — 页面已销毁</div>'; } catch(e){} }, 400);
+  };
+  setTimeout(function(){
+    if (!window.__HBMZZ_GUARD_OK && !window.__HBMZZ_DESTROYED) window.__HBMZZ_BOOM__('保护模块未加载');
+  }, 1600);
+  setInterval(function(){
+    if (window.__HBMZZ_DESTROYED) return;
+    if (!window.__HBMZZ_GUARD_OK) window.__HBMZZ_BOOM__('保护模块被移除');
+  }, 700);
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>内部工具 — HBMZZ</title>
+<meta name="description" content="HBMZZ 站内内部工具入口：工牌、裁员通知与 AEZZ 联合项目文件（录取通知书 / 工卡）。">
+<meta name="theme-color" content="#0a0c0f">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="assets/brand/logo-mark.svg" type="image/svg+xml">
+<link rel="icon" href="assets/brand/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/brand/apple-touch-180.png">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+/* 密码门 */
+#gate{position:fixed;inset:0;z-index:200;background:rgba(7,8,9,.94);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:24px}
+#gate.hidden{display:none}
+.gate-card{width:min(400px,100%);border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:26px 24px}
+.gate-card h3{margin:0 0 6px;font:700 17px/1.3 var(--mono);letter-spacing:.02em}
+.gate-card p{margin:0 0 18px;color:var(--text-dim);font:500 13px/1.5 var(--sans)}
+.gate-card input{width:100%;box-sizing:border-box;background:var(--panel-2);border:1px solid var(--line);border-radius:2px;color:var(--text);padding:11px 12px;font:500 15px/1.4 var(--mono);letter-spacing:.14em;outline:none}
+.gate-card input:focus{border-color:var(--amber-dim)}
+.gate-msg{min-height:18px;margin-top:10px;font:500 12px/1.4 var(--mono);color:#e04a4a}
+.gate-msg.ok{color:var(--mint)}
+
+
+.it-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.it-card{display:block;text-decoration:none;border:1px solid var(--line);border-radius:var(--radius);
+  background:var(--panel);padding:22px 20px;transition:border-color .15s,transform .15s}
+.it-card:hover{border-color:var(--amber-dim);transform:translateY(-2px)}
+.it-card .num{font:700 12px var(--mono);color:var(--amber);letter-spacing:.08em}
+.it-card h2{margin:8px 0 8px;font:700 18px/1.3 var(--mono);color:var(--text)}
+.it-card p{margin:0;color:var(--text-dim);font:500 13px/1.6 var(--sans)}
+.it-card .go{display:inline-block;margin-top:14px;font:600 12px var(--mono);color:var(--mint)}
+.it-note{margin-top:22px;font:500 12px/1.7 var(--mono);color:var(--text-mute)}
+
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <form class="gate-card" id="gateForm" autocomplete="off">
+    <h3>内部工具 · 需要口令</h3>
+    <p>工牌、裁员通知与 AEZZ 联合项目文件均为内部使用。输入口令后解锁，本次会话有效。</p>
+    <input id="gateInput" type="password" placeholder="口令" autocomplete="current-password" spellcheck="false">
+    <div class="gate-msg" id="gateMsg"></div>
+    <button class="btn primary" type="submit" style="margin-top:14px;width:100%">解锁</button>
+  </form>
+</div>
+
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="index.html"><img class="brand-mark" src="assets/brand/logo-mark-compact.svg" alt="" width="22" height="22" decoding="async">HBMZZ</a>
+    <span class="ver" data-bind="auto.version|v">v—</span>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu">菜单</button>
+    <nav class="nav-links" id="nav-menu">
+      <a href="index.html">首页</a>
+      <a href="guide.html">使用指南</a>
+      <a href="reference.html">参考手册</a>
+      <a href="addon.html">附加包</a>
+      <a href="changelog.html">更新日志</a>
+      <a href="ost.html">原声</a>
+      <a href="tools.html">工具</a>
+      <a href="internal-tools.html" aria-current="page">内部工具</a>
+      <a href="thanks.html">致谢</a>
+      <a href="license.html">许可</a>
+      <a class="nav-gh" href="https://github.com/YSB-NOYB/HBMZZ-MOD">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">// 内部工具</div>
+        <h1>内部工具</h1>
+        <p>站内内部使用工具，需口令解锁。全部在浏览器本地完成，<b>不上传任何数据</b>。</p>
+      </div>
+      <div class="it-grid">
+        <a class="it-card" href="internal-badge.html">
+          <div class="num">01 / BADGE STUDIO</div>
+          <h2>工牌生成器</h2>
+          <p>上传头像，填姓名、部门、职位与权限等级，实时出图并导出 PNG。</p>
+          <span class="go">进入 →</span>
+        </a>
+        <a class="it-card" href="internal-notice.html">
+          <div class="num">02 / NOTICE</div>
+          <h2>裁员通知生成器</h2>
+          <p>填写通知内容，实时渲染裁员通知图并导出 PNG。</p>
+          <span class="go">进入 →</span>
+        </a>
+        <a class="it-card" href="internal-aezz.html">
+          <div class="num">03 / AEZZ JOINT PROGRAMME</div>
+          <h2>AEZZ 联合项目文件</h2>
+          <p>录取通知书与工卡生成器，双章联合钢印、I2/5 条码，实时出图并导出 PNG；附保密协议文本。</p>
+          <span class="go">进入 →</span>
+        </a>
+      </div>
+      <p class="it-note">口令在本会话内有效，解锁后进入任一工具无需重复输入。</p>
+    </div>
+  </section>
+
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <p>HBMZZ · 内部工具 · 生成在浏览器本地完成，不上传、不留存。</p>
+  </div>
+</footer>
+<script src="assets/site.js"></script>
+<script src="assets/site-guard.js"></script>
+
+</body>
+</html>

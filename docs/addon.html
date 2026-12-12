@@ -34,9 +34,7 @@
       <a href="changelog.html">更新日志</a>
       <a href="ost.html">原声</a>
       <a href="tools.html">工具</a>
-      <a href="music.html">音乐</a>
-      <a href="texmodel.html">建模</a>
-      <a href="badge.html">内部工具</a>
+      <a href="internal-tools.html">内部工具</a>
       <a href="thanks.html">致谢</a>
       <a href="license.html">许可</a>
       <a class="nav-gh" href="https://github.com/YSB-NOYB/HBMZZ-MOD">GitHub ↗</a>
@@ -185,55 +183,10 @@
 </footer>
 
 
-<script src="assets/data.js?v=e1ddd2f371"></script>
+<script src="assets/data.js?v=ba3fc5c329"></script>
 <script src="assets/site.js?v=792c6c8990"></script>
 
   <script src="assets/reveal.js?v=2"></script>
-
-  <section class="section" id="hbmzz-rbmk">
-    <div class="wrap">
-      <div class="section-head">
-        <div class="kicker">// 附属模组</div>
-        <h2>HBMZZ-RBMK：给 RBMK 重画顶盖，并让控制棒只拔不抬</h2>
-        <p>又一个<b>独立仓库的附属模组</b>（modid <code>hbmzzrbmk</code>），单独一枚 jar，
-          不并入 HBMZZ 本体。它只做两件事，都围绕 NTM 的 RBMK 反应堆。</p>
-      </div>
-
-      <div class="grid g2" style="align-items:start">
-        <div class="card">
-          <h3>棒贴图</h3>
-          <p style="margin:0 0 8px;font-size:14px">以两张手绘底稿为模板重画的控制棒 / 燃料棒顶盖，直接覆盖 NTM 同名贴图。
-            控制棒出五色（红 / 黄 / 绿 / 蓝 / 紫），燃料棒的慢化变体与普通同款。</p>
-          <p style="margin:0;font-size:14px;color:var(--text-dim)">NTM 里相同类型的列共用一张 lid，所以
-            <code>reasim</code>、慢化、自动这些衍生列会一起换掉，不需要逐个改。</p>
-        </div>
-
-        <div class="card">
-          <h3>控制棒能拔、但棒子不抬起来</h3>
-          <p style="margin:0 0 8px;font-size:14px"><code>level</code> 是物理量（反应性倍率、控制台读数、reasim 耗电都靠它），
-            这个附属<b>一个字节都不动</b>：服务端照旧 <code>0.00277</code>/tick、约 18 秒逼近目标。
-            改动只在渲染——把 NTM 的 <code>RenderRBMKControlRod</code> 包一层，渲染那一帧把
-            <code>level</code>/<code>lastLevel</code> 临时归零、画完写回，<b>模型停在闭合位置，没有抬升过程</b>。</p>
-          <p style="margin:0;font-size:14px;color:var(--text-dim)">纯客户端、纯渲染，服务端不用装；反应堆行为和安装前一模一样。</p>
-        </div>
-      </div>
-
-      <div class="panel panel--quiet" style="margin-top:18px">
-        <h4>装法与来源</h4>
-        <div class="table-wrap" style="margin-top:10px">
-          <table>
-            <thead><tr><th style="width:26%">项目</th><th>说明</th></tr></thead>
-            <tbody>
-              <tr><td>怎么装</td><td>把 <code>hbmzz-rbmk-1.0.2.jar</code> 放进 <code>mods</code>，硬依赖 NTM（<code>required-after:hbm</code>）。</td></tr>
-              <tr><td>覆盖范围</td><td><code>rbmk_control</code> 五色 + 各衍生列顶盖 + 燃料顶盖；15 个贴图文件。</td></tr>
-              <tr><td>下载</td><td><a href="https://github.com/YSB-NOYB/HBMZZ-MOD-RBMK/releases/latest">GitHub Releases latest</a>（<code>hbmzz-rbmk-1.0.2.jar</code>）</td></tr>
-              <tr><td>许可 / 仓库</td><td>GPL-3.0-only · <a href="https://github.com/YSB-NOYB/HBMZZ-MOD-RBMK">YSB-NOYB/HBMZZ-MOD-RBMK</a></td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </section>
 
   <section class="section" id="hbmzzpj-th">
     <div class="wrap">
@@ -271,12 +224,12 @@
           <table>
             <thead><tr><th style="width:26%">项目</th><th>说明</th></tr></thead>
             <tbody>
-              <tr><td>怎么装</td><td>把 <code>HBMZZPJ-TH-1.0.1.jar</code> 放进 <code>mods</code>。HBMZZ 是软依赖（<code>after:hbmzz</code>），装不装都能跑。</td></tr>
+              <tr><td>怎么装</td><td>把 <code>HBMZZPJ-TH-1.0.0.jar</code> 放进 <code>mods</code>。HBMZZ 是软依赖（<code>after:hbmzz</code>），装不装都能跑。</td></tr>
               <tr><td>怎么拿</td><td>创造「杂项」栏，或 3×3 合成：铁锭 / 玻璃板 / 红石</td></tr>
               <tr><td>房间</td><td><code>chat.room</code>，默认「HBM交流」；服务器上还有「大厅~ 都来看看吧」</td></tr>
               <tr><td>接口</td><td><code>POST /api/login</code>、<code>GET/POST /api/messages/&lt;房间&gt;</code>、<code>GET /api/rooms</code>，请求头 <code>X-Auth: {"{"}"username":"…"{"}"}</code></td></tr>
               <tr><td>验证</td><td>注册 → 登录 → 改昵称 → 发一条 → 拉回来，整条链路在真服务上跑通过（见仓库 README）</td></tr>
-              <tr><td>下载</td><td><a href="https://github.com/YSB-NOYB/HBMZZPJ-TH/releases/latest">GitHub Releases latest</a>（<code>HBMZZPJ-TH-1.0.1.jar</code>，37 KB）</td></tr>
+              <tr><td>下载</td><td><a href="https://github.com/YSB-NOYB/HBMZZPJ-TH/releases/latest">GitHub Releases latest</a>（<code>HBMZZPJ-TH-1.0.0.jar</code>，37 KB）</td></tr>
               <tr><td>许可 / 仓库</td><td>GPL-3.0-only · <a href="https://github.com/YSB-NOYB/HBMZZPJ-TH">YSB-NOYB/HBMZZPJ-TH</a></td></tr>
             </tbody>
           </table>

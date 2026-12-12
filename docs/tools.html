@@ -163,24 +163,6 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border:0;border-radiu
 .note h3{font:600 13px/1.5 var(--mono);letter-spacing:.06em;color:var(--amber);margin-bottom:10px}
 .note p{font-size:13.5px;color:var(--text-dim);margin:0}
 kbd{background:var(--panel-3);border:1px solid var(--line);border-radius:3px;padding:1px 6px;font-size:11.5px;color:var(--text)}
-
-/* ---- 削频（Notch）调音 ---- */
-.notchbox{border:1px solid var(--amber-dim);border-radius:var(--radius);background:rgba(245,165,36,.03);padding:14px 16px;margin-bottom:16px}
-.notchbox h4{font:600 13px/1.4 var(--mono);letter-spacing:.04em;color:var(--amber-hi);margin:0 0 4px}
-.notchbox .nsub{font:11.5px/1.5 var(--sans);color:var(--text-mute);margin-bottom:12px}
-.freq-quick{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 12px}
-.freq-quick button{flex:1;min-width:52px;padding:6px 4px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel-2);color:var(--text-dim);cursor:pointer;font:600 11px/1 var(--mono)}
-.freq-quick button:hover{border-color:var(--amber-dim);color:var(--amber-hi)}
-
-/* ---- 两页联动状态条 ---- */
-.linkbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:10px 16px;margin-bottom:20px;font:500 12px/1.5 var(--mono);color:var(--text-dim)}
-.linkbar .ldot{width:9px;height:9px;border-radius:50%;background:#6b7280;flex:0 0 auto;box-shadow:0 0 0 3px rgba(107,114,128,.12)}
-.linkbar.online .ldot{background:var(--green,#5cc98a);box-shadow:0 0 0 3px rgba(92,201,138,.15)}
-.linkbar .lstate{color:var(--text);font-weight:600}
-.linkbar .lsep{color:var(--line)}
-.linkbar .ltrack{color:var(--amber);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46vw}
-.linkbar a{color:var(--text-dim);text-decoration:none;margin-left:auto;white-space:nowrap}
-.linkbar a:hover{color:var(--amber-hi)}
 </style>
 </head>
 <body>
@@ -197,9 +179,7 @@ kbd{background:var(--panel-3);border:1px solid var(--line);border-radius:3px;pad
       <a href="changelog.html">更新日志</a>
       <a href="ost.html">原声</a>
       <a href="tools.html" aria-current="page">工具</a>
-      <a href="music.html">音乐</a>
-      <a href="texmodel.html">建模</a>
-      <a href="badge.html">内部工具</a>
+      <a href="internal-tools.html">内部工具</a>
       <a href="thanks.html">致谢</a>
       <a href="license.html">许可</a>
     </nav>
@@ -216,14 +196,6 @@ kbd{background:var(--panel-3);border:1px solid var(--line);border-radius:3px;pad
   </div>
 
   <div class="wrap">
-    <div class="linkbar" id="linkbar">
-      <span class="ldot"></span>
-      <span>与「音乐」页联动</span>
-      <span class="lstate" id="linkState">未连接</span>
-      <span class="lsep">·</span>
-      <span class="ltrack" id="linkTrack">在两个标签页分别打开音乐页与工作台，即可实时调音</span>
-      <a href="music.html">打开音乐页 ↗</a>
-    </div>
     <section class="section">
       <div class="studio">
         <!-- 左：文件 + 报告 -->
@@ -294,27 +266,6 @@ kbd{background:var(--panel-3);border:1px solid var(--line);border-radius:3px;pad
             <div class="ctl"><div class="lab"><span>沙沙声（带限白噪 + 爆裂）</span><span class="val" id="vStatic">0.10</span></div>
               <input type="range" id="sStatic" min="0" max="1" step="0.01" value="0.1" aria-label="沙沙声"></div>
 
-            <div class="notchbox">
-              <h4>削频调音台 · Notch / 陷波</h4>
-              <div class="nsub">真正削减某个频率：二阶陷波滤波器（RBJ biquad），只压低中心频率附近、其余不动。可用快捷按钮或滑条精确瞄准，调完实时同步到「音乐」页正在播放的声音。</div>
-              <label class="switch" id="swNotch"><span class="box"></span>启用削频</label>
-              <div class="freq-quick" id="notchQuick">
-                <button type="button" data-hz="50">50Hz 工频</button>
-                <button type="button" data-hz="100">100Hz 嗡</button>
-                <button type="button" data-hz="440">440Hz</button>
-                <button type="button" data-hz="1000">1kHz</button>
-                <button type="button" data-hz="3000">3kHz 刺耳</button>
-                <button type="button" data-hz="8000">8kHz</button>
-              </div>
-              <div class="ctl"><div class="lab"><span>中心频率</span><span class="val" id="vNotchFreq">1000 Hz</span></div>
-                <input type="range" id="sNotchFreq" min="0" max="1000" step="1" value="566" aria-label="削频中心频率"></div>
-              <div class="ctl"><div class="lab"><span>削减宽度（Q，越大越窄越精准）</span><span class="val" id="vNotchQ">8.0</span></div>
-                <input type="range" id="sNotchQ" min="0.5" max="40" step="0.1" value="8" aria-label="削频 Q"></div>
-              <div class="ctl"><div class="lab"><span>削减深度</span><span class="val" id="vNotchDepth">100%</span></div>
-                <input type="range" id="sNotchDepth" min="0" max="1" step="0.01" value="1" aria-label="削频深度"></div>
-              <div class="room-read" id="notchRead">关 · 20Hz–20kHz 对数刻度</div>
-            </div>
-
             <h3 style="margin-top:22px;">预设</h3>
             <div class="preset-row">
               <button class="preset on" data-preset="default" type="button">默认</button>
@@ -341,7 +292,6 @@ kbd{background:var(--panel-3);border:1px solid var(--line);border-radius:3px;pad
               <li><b>⑤</b>回声：一阶低通反馈，延迟 90–280ms 随湿声</li>
               <li><b>⑥</b>混响：8 梳线并联 + 5 级全通声场（独立开关，默认关）</li>
               <li><b>⑦</b>软限幅 ±0.95</li>
-              <li><b>⑧</b>削频：RBJ 二阶陷波，中心频率 / Q / 深度可调（网页版附加调音台，实时同步到音乐页）</li>
             </ol>
           </div>
         </div>
@@ -659,50 +609,6 @@ class SchroederReverb {
   }
 }
 
-/* ================= NotchFilter：RBJ biquad 陷波（削频调音，网页版附加） =================
-   H(s) = (s² + ω₀²) / (s² + (ω₀/Q)s + ω₀²)，只压中心频率附近，Q 越大越窄。
-   depth 用干湿混合实现：depth=1 全陷波，0 不削。逐通道独立状态。            */
-class NotchFilter {
-  constructor(sampleRate, channels) {
-    this.sr = sampleRate > 0 ? sampleRate : 44100;
-    this.ch = channels > 0 ? channels : 2;
-    this.x1 = new Float32Array(this.ch);
-    this.x2 = new Float32Array(this.ch);
-    this.y1 = new Float32Array(this.ch);
-    this.y2 = new Float32Array(this.ch);
-    this.enabled = false; this.depth = 1;
-    this.b0 = 1; this.b1 = 0; this.b2 = 1; this.a1 = 0; this.a2 = 0;
-  }
-  configure(p) {
-    this.enabled = !!p.enabled;
-    this.depth = clamp(p.depth, 0, 1);
-    var f0 = clamp(p.freq, 20, this.sr * 0.49);
-    var Q = clamp(p.q, 0.25, 60);
-    var w0 = 2 * Math.PI * f0 / this.sr;
-    var cw = Math.cos(w0), alpha = Math.sin(w0) / (2 * Q);
-    var a0 = 1 + alpha;
-    this.b0 = 1 / a0; this.b1 = (-2 * cw) / a0; this.b2 = 1 / a0;
-    this.a1 = (-2 * cw) / a0; this.a2 = (1 - alpha) / a0;
-  }
-  reset() { this.x1.fill(0); this.x2.fill(0); this.y1.fill(0); this.y2.fill(0); }
-  process(data) {
-    if (!this.enabled || this.depth <= 0.0001) return data;
-    var ch = data.length, n = data[0].length;
-    var depth = this.depth, b0 = this.b0, b1 = this.b1, b2 = this.b2, a1 = this.a1, a2 = this.a2;
-    for (var c = 0; c < ch; c++) {
-      var buf = data[c], x1 = 0, x2 = 0, y1 = 0, y2 = 0;
-      for (var i = 0; i < n; i++) {
-        var x = buf[i];
-        var y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
-        x2 = x1; x1 = x; y2 = y1; y1 = y;
-        buf[i] = x + (y - x) * depth;   // 干湿混合：depth 控制削多少
-      }
-      this.x1[c] = x1; this.x2[c] = x2; this.y1[c] = y1; this.y2[c] = y2;
-    }
-    return data;
-  }
-}
-
 /* ================= WAV 编码（16-bit PCM 小端） ================= */
 function encodeWav(floatChannels, sampleRate) {
   var ch = floatChannels.length, n = floatChannels[0].length;
@@ -732,83 +638,6 @@ function encodeWav(floatChannels, sampleRate) {
   var playSrc = null;
 
   var params = { enabled: true, volume: 1, echo: 0.30, distortion: 0, hiss: 0.18, staticNoise: 0.10 };
-
-  /* ---- 削频（Notch 陷波，网页版附加调音台；与音乐页实时同步） ---- */
-  var notch = { enabled: false, freq: 1000, q: 8, depth: 1 };
-  // 滑条 0..1000 → 20Hz..20kHz 对数刻度；反向函数用于快捷按钮
-  function sliderToHz(v) { return 20 * Math.pow(1000, v / 1000); }
-  function hzToSlider(hz) { return Math.round(1000 * Math.log(hz / 20) / Math.log(1000)); }
-  function notchReadout() {
-    if (!notch.enabled) { $("notchRead").textContent = "关 · 中心 " + Math.round(notch.freq) + "Hz（未生效）"; return; }
-    $("notchRead").textContent = "开 · 削 " + Math.round(notch.freq) + "Hz · Q " + notch.q.toFixed(1) + " · 深度 " + Math.round(notch.depth * 100) + "%";
-  }
-  function bindNotch() {
-    var sf = $("sNotchFreq"), sq = $("sNotchQ"), sd = $("sNotchDepth");
-    sf.addEventListener("input", function () {
-      notch.freq = clamp(sliderToHz(parseFloat(sf.value)), 20, 20000);
-      $("vNotchFreq").textContent = (notch.freq >= 1000 ? (notch.freq / 1000).toFixed(2) + " kHz" : Math.round(notch.freq) + " Hz");
-      notchReadout(); linkSendNotch();
-    });
-    sq.addEventListener("input", function () {
-      notch.q = parseFloat(sq.value); $("vNotchQ").textContent = notch.q.toFixed(1);
-      notchReadout(); linkSendNotch();
-    });
-    sd.addEventListener("input", function () {
-      notch.depth = parseFloat(sd.value); $("vNotchDepth").textContent = Math.round(notch.depth * 100) + "%";
-      notchReadout(); linkSendNotch();
-    });
-    $("swNotch").addEventListener("click", function () {
-      notch.enabled = !notch.enabled; $("swNotch").classList.toggle("on", notch.enabled);
-      notchReadout(); linkSendNotch();
-    });
-    $("notchQuick").addEventListener("click", function (e) {
-      var b = e.target.closest("button"); if (!b) return;
-      var hz = parseFloat(b.getAttribute("data-hz")); if (!hz) return;
-      notch.freq = hz; sf.value = hzToSlider(hz);
-      $("vNotchFreq").textContent = hz >= 1000 ? (hz / 1000).toFixed(2) + " kHz" : hz + " Hz";
-      if (!notch.enabled) { notch.enabled = true; $("swNotch").classList.add("on"); }
-      notchReadout(); linkSendNotch();
-    });
-    // 初始化显示（滑条 566 ≈ 1000Hz）
-    notch.freq = clamp(sliderToHz(parseFloat(sf.value)), 20, 20000);
-    $("vNotchFreq").textContent = (notch.freq / 1000).toFixed(2) + " kHz";
-    notch.q = parseFloat(sq.value); $("vNotchQ").textContent = notch.q.toFixed(1);
-    notch.depth = parseFloat(sd.value); $("vNotchDepth").textContent = Math.round(notch.depth * 100) + "%";
-    notchReadout();
-  }
-
-  /* ---- 音乐页联动：BroadcastChannel 优先，localStorage 回退同源不同标签页 ---- */
-  var LINK_KEY = "hbmzz-audio-link";
-  var LINK_CH = null;
-  try { if (window.BroadcastChannel) LINK_CH = new BroadcastChannel("hbmzz-music-link"); } catch (e) {}
-  var linkPeerAt = 0;
-  function linkPost(msg) {
-    msg.from = "tools"; msg.ts = Date.now();
-    if (LINK_CH) { try { LINK_CH.postMessage(msg); } catch (e) {} }
-    try { localStorage.setItem(LINK_KEY, JSON.stringify(msg)); } catch (e) {}
-  }
-  function linkSendNotch() { linkPost({ type: "notch", notch: { enabled: notch.enabled, freq: notch.freq, q: notch.q, depth: notch.depth } }); }
-  function linkAnnounce() { linkPost({ type: "hello" }); }
-  function linkUI() {
-    var on = (Date.now() - linkPeerAt) < 8000;
-    $("linkbar").classList.toggle("online", on);
-    $("linkState").textContent = on ? "已连接" : "未连接";
-  }
-  function linkOnMessage(m) {
-    if (!m || m.from !== "music") return;
-    linkPeerAt = Date.now(); linkUI();
-    if (m.type === "hello") { linkSendNotch(); }               // 音乐页刚开，把当前削频推过去
-    else if (m.type === "track" && m.track) {
-      var t = m.track;
-      $("linkTrack").textContent = (t.playing ? "♪ " : "⏸ ") + (t.title || "未在播放") + (t.artist ? " — " + t.artist : "");
-    }
-  }
-  if (LINK_CH) LINK_CH.onmessage = function (e) { linkOnMessage(e.data); };
-  window.addEventListener("storage", function (e) {
-    if (e.key === LINK_KEY && e.newValue) { try { linkOnMessage(JSON.parse(e.newValue)); } catch (er) {} }
-  });
-  setInterval(function () { linkAnnounce(); linkUI(); }, 3500);
-  linkAnnounce(); linkUI();
 
   /* ---- 混响（⑥ 网页版附加后级，独立开关，不写进 params/预设） ---- */
   var reverb = { enabled: false, mix: 0, decay: 1.5, tone: 0.7, preDelayMs: 10 };
@@ -930,7 +759,6 @@ function encodeWav(floatChannels, sampleRate) {
   }
   $("swEnabled").addEventListener("click", function () { setEnabled(!params.enabled); });
   initRoomUI();
-  bindNotch();
 
   var SLIDERS = { volume: "sVolume", echo: "sEcho", distortion: "sDist", hiss: "sHiss", staticNoise: "sStatic" };
   function markPreset() {
@@ -1037,12 +865,6 @@ function encodeWav(floatChannels, sampleRate) {
       out = rv.process(out);
       for (var cR = 0; cR < 2; cR++)
         for (var iR = 0; iR < out[cR].length; iR++) out[cR][iR] = ReasimDsp.limit(out[cR][iR]);
-    }
-    // ⑧ 削频（陷波）：网页版附加调音台，落在信号链末端，导出与试听一致
-    if (notch.enabled && notch.depth > 0.0001) {
-      var nf = new NotchFilter(src.sampleRate, 2);
-      nf.configure(notch);
-      out = nf.process(out);
     }
     var ms = performance.now() - t0;
     var prePeak = 0, postPeak = 0;
@@ -1185,6 +1007,6 @@ function encodeWav(floatChannels, sampleRate) {
   else fill();
 })();
 </script>
-<script src="assets/data.js?v=e1ddd2f371"></script>
+<script src="assets/data.js?v=ba3fc5c329"></script>
 </body>
 </html>

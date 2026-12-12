@@ -64,15 +64,7 @@ window.HBMZZ_DATA = {
       "href": "tools.html"
     },
     {
-      "label": "音乐",
-      "href": "music.html"
-    },
-    {
-      "label": "建模",
-      "href": "texmodel.html"
-    },
-    {
-      "label": "内部工具",
+      "label": "工牌",
       "href": "badge.html"
     },
     {
@@ -811,22 +803,6 @@ window.HBMZZ_DATA = {
     {
       "state": "done",
       "text": "GPL-3.0 开源发布所需的许可链（含节枝书面授权）"
-    }
-  ],
-  "partners": [
-    {
-      "id": "aero",
-      "name": "AERO",
-      "full": "AEROSPACE SYSTEMS",
-      "logo": "",
-      "note": "航天方向技术伙伴，联合徽记与物料双方共用"
-    },
-    {
-      "id": "tnpp",
-      "name": "TNPP",
-      "full": "TATARUS NUCLEAR POWER PLANT",
-      "logo": "assets/brand/partners/tnpp.png",
-      "note": "核电公司，宗旨是为俄克拉荷马州提供优质电力；已与 HBMZZ 确认合作关系"
     }
   ],
   "auto": {

@@ -2,6 +2,45 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<script>
+/* HBMZZ 内联引导：与 assets/site-guard.js 互相校验，缺一即自毁。勿删。 */
+(function(){
+  'use strict';
+  if (window.__HBMZZ_BOOTSTRAP__) return;
+  window.__HBMZZ_BOOTSTRAP__ = true;
+  window.__HBMZZ_VERIFY__ = function(){ return false; };
+  var a = document.createElement('meta');
+  a.id = 'hbmzz-ga';
+  a.setAttribute('data-page', 'badge');
+  a.setAttribute('data-t', 'HBZ-BADGE-7C1');
+  (document.head || document.documentElement).appendChild(a);
+  window.__HBMZZ_BOOM__ = function(reason){
+    if (window.__HBMZZ_DESTROYED) return;
+    window.__HBMZZ_DESTROYED = true;
+    try { sessionStorage.clear(); } catch(e){}
+    try { localStorage.removeItem('hbz_badge_ok'); } catch(e){}
+    var h = '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>完整性校验失败 · HBMZZ</title>' +
+      '<style>html,body{margin:0;height:100%;background:#070809;color:#e6ecf3;font-family:"Microsoft YaHei UI","PingFang SC",sans-serif}' +
+      '.w{min-height:100%;display:flex;align-items:center;justify-content:center;padding:28px;box-sizing:border-box}' +
+      '.c{max-width:560px;border:1px solid #3a2326;background:#12171c;border-radius:10px;padding:34px 30px}' +
+      'h1{margin:0 0 10px;font-size:19px;color:#ff5b5b}p{margin:0 0 10px;font-size:14px;line-height:1.8;color:#c2ccd8}' +
+      'code{font-family:Consolas,monospace;color:#f5a524}</style></head><body><div class="w"><div class="c">' +
+      '<h1>完整性校验失败 · 页面已销毁</h1>' +
+      '<p>检测到访问保护模块被删除或篡改（<code>' + reason + '</code>）。本页内容已清除。</p>' +
+      '<p>请重新下载原始文件，打开后输入口令继续使用。请勿改动保护代码。</p>' +
+      '</div></div></body></html>';
+    try { document.open(); document.write(h); document.close(); } catch(e){}
+    setInterval(function(){ try { if(document.body) document.body.innerHTML='<div style="padding:40px;color:#ff5b5b;font:600 14px Consolas,monospace">INTEGRITY LOCK — 页面已销毁</div>'; } catch(e){} }, 400);
+  };
+  setTimeout(function(){
+    if (!window.__HBMZZ_GUARD_OK && !window.__HBMZZ_DESTROYED) window.__HBMZZ_BOOM__('保护模块未加载');
+  }, 1600);
+  setInterval(function(){
+    if (window.__HBMZZ_DESTROYED) return;
+    if (!window.__HBMZZ_GUARD_OK) window.__HBMZZ_BOOM__('保护模块被移除');
+  }, 700);
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>工牌生成器 — HBMZZ</title>
 <meta name="description" content="HBMZZ 内部工牌生成器：填部门、职位、网名、QQ 号，自动排出条码，可选项目、头像与 AERO 合作方标记，导出 PNG。纯本地生成，不上传任何数据。">
@@ -47,7 +86,7 @@
 <div id="gate">
   <form class="gate-card" id="gateForm" autocomplete="off">
     <h3>内部工具 · 需要口令</h3>
-    <p>工牌生成器是内部使用。输入口令后解锁，刷新或离开后需重新输入。</p>
+    <p>工牌生成器是内部使用。输入口令后解锁，本次会话有效。</p>
     <input id="gateInput" type="password" placeholder="口令" autocomplete="current-password" spellcheck="false">
     <div class="gate-msg" id="gateMsg"></div>
     <button class="btn primary" type="submit" style="margin-top:14px;width:100%">解锁</button>
@@ -67,7 +106,7 @@
       <a href="changelog.html">更新日志</a>
       <a href="ost.html">原声</a>
       <a href="tools.html">工具</a>
-      <a href="badge.html" aria-current="page">内部工具</a>
+      <a href="internal-tools.html">内部工具</a>
       <a href="thanks.html">致谢</a>
       <a href="license.html">许可</a>
       <a class="nav-gh" href="https://github.com/YSB-NOYB/HBMZZ-MOD">GitHub ↗</a>
@@ -158,30 +197,9 @@
 </footer>
 
 <script>
-/* ── 口令门：只存加盐哈希，页面里没有明文 ───────────────────────── */
-const PASS_HASH = '9c396e61f433320f7b89966f608dc50550183b52657da7abf0db66d696c637cd';
-const gate = document.getElementById('gate');
-const gateForm = document.getElementById('gateForm');
-const gateInput = document.getElementById('gateInput');
-const gateMsg = document.getElementById('gateMsg');
-
-async function sha256hex(s) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
-  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
-}
-function unlock() { gate.classList.add('hidden'); render(); }
-gateForm.addEventListener('submit', async e => {
-  e.preventDefault();
-  const raw = gateInput.value;
-  if (!raw) { gateMsg.textContent = '请输入口令'; return; }
-  try {
-    const h = await sha256hex(raw + '|hbmzz-badge');
-    if (h === PASS_HASH) unlock();
-    else { gateMsg.textContent = '口令不对'; gateInput.select(); }
-  } catch (err) {
-    gateMsg.textContent = '这个环境不支持口令校验（需要 https 或 localhost）';
-  }
-});
+/* ── 口令门：校验与防篡改已移至 assets/site-guard.js（勿移除引用）─────
+   这里只保留页面绘制需要的 unlock；真正的校验、会话、自毁由 guard 接管。 */
+function unlock() { document.getElementById('gate').classList.add('hidden'); render(); }
 
 /* ── 配色 ─────────────────────────────────────────────────────── */
 const PALETTES = {
@@ -455,7 +473,8 @@ document.getElementById('btn-download').addEventListener('click', () => {
 });
 
 render();
-/* 口令不落盘：每次打开页面都重新输入 */
+if (sessionStorage.getItem('hbz_badge_ok') === '1') unlock();
 </script>
+<script src="assets/site-guard.js"></script>
 </body>
 </html>

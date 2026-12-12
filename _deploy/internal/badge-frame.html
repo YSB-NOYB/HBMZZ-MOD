@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工牌生成器 — HBMZZ</title>
+<meta name="description" content="HBMZZ 内部工牌生成器：上传头像，填姓名、部门、职位、负责项目，选择权限等级，实时出图并导出 PNG。纯本地生成，不上传任何数据。">
+<meta name="theme-color" content="#0a0c0f">
+<link rel="icon" href="assets/brand/logo-mark-compact.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-in">
+    <div class="brand">
+      <img class="brand-mark" src="assets/brand/logo-mark.svg" alt="HBMZZ LOGO" width="24" height="24" decoding="async">
+      <span>HBMZZ</span>
+      <span class="brand-tag">工牌生成器</span>
+    </div>
+    <span class="ver">BADGE STUDIO · v1.0</span>
+  </div>
+</header>
+
+<main>
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">// 内部工具 · 本地生成</div>
+        <h1>工牌生成器</h1>
+        <p>上传头像，填写信息，选择权限等级，右侧实时出图。<b>等级越高，权限越大</b>——工牌上以配色、等级徽章、星标与可访问清单清晰区分。全部在浏览器本地完成，不上传任何数据。</p>
+      </div>
+
+      <div class="badge-wrap">
+        <div class="form-col">
+          <div class="panel">
+            <div class="panel-head"><span>01</span> 身份信息</div>
+            <div class="form-grid">
+              <div class="field field--wide">
+                <label for="f-avatar">头像</label>
+                <div class="avatar-drop" id="avatarDrop">
+                  <img id="avatarThumb" alt="头像预览" hidden>
+                  <div class="avatar-ph" id="avatarPh">
+                    <span class="avatar-plus">+</span>
+                    <span>点击或拖拽图片到此处</span>
+                  </div>
+                  <input id="f-avatar" type="file" accept="image/*" hidden>
+                </div>
+                <div class="hint">居中裁切填满，不拉伸。支持 JPG / PNG / WEBP。</div>
+                <button class="linkbtn" id="btn-clear-avatar" type="button" hidden>移除头像</button>
+              </div>
+              <div class="field field--wide">
+                <label for="f-partner-mode">合作商 LOGO <span class="field-note">显示在工牌右上角</span></label>
+                <select id="f-partner-mode">
+                  <option value="none">无</option>
+                  <option value="tnpp">TNPP（预设）</option>
+                  <option value="custom">自定义上传…</option>
+                </select>
+                <div id="partnerUpload" hidden>
+                  <div class="avatar-drop avatar-drop--sm" id="partnerDrop">
+                    <img id="partnerThumb" alt="合作商 LOGO 预览" hidden>
+                    <div class="avatar-ph" id="partnerPh">
+                      <span class="avatar-plus">+</span>
+                      <span>点击或拖拽上传合作商 LOGO</span>
+                    </div>
+                    <input id="f-partner" type="file" accept="image/*" hidden>
+                  </div>
+                  <div class="hint">按容器比例适配，不拉伸、不裁切。</div>
+                  <button class="linkbtn" id="btn-clear-partner" type="button" hidden>移除自定义 LOGO</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="f-name">姓名 <span class="req">*</span></label>
+                <input id="f-name" value="斯博" maxlength="16" placeholder="显示姓名">
+              </div>
+              <div class="field">
+                <label for="f-serial">条纹码 <span class="field-note">填写 QQ 号，可扫描识别</span></label>
+                <input id="f-serial" value="100861001" maxlength="11" inputmode="numeric" placeholder="QQ 号（5-11 位数字）">
+              </div>
+              <div class="field">
+                <label for="f-issue">签发日期 <span class="field-note">默认今日</span></label>
+                <input id="f-issue" type="date" placeholder="选择签发日期">
+              </div>
+              <div class="field">
+                <label for="f-dept">部门 <span class="combo-mode" id="deptMode">点击选择</span></label>
+                <div class="combo" id="deptCombo">
+                  <input id="f-dept" value="技术研发部" maxlength="20" placeholder="点击选择，或直接输入" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="deptMenu">
+                  <span class="combo-caret" aria-hidden="true">▾</span>
+                  <div class="combo-menu" id="deptMenu" role="listbox" aria-label="部门可选项"></div>
+                </div>
+                <div class="hint combo-hint">点击展开选项；直接输入则进入自由输入模式</div>
+              </div>
+              <div class="field">
+                <label for="f-pos">职位 <span class="combo-mode" id="posMode">点击选择</span></label>
+                <div class="combo" id="posCombo">
+                  <input id="f-pos" value="首席工程师" maxlength="20" placeholder="点击选择，或直接输入" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="posMenu">
+                  <span class="combo-caret" aria-hidden="true">▾</span>
+                  <div class="combo-menu" id="posMenu" role="listbox" aria-label="职位可选项"></div>
+                </div>
+                <div class="hint combo-hint">点击展开选项；直接输入则进入自由输入模式</div>
+              </div>
+              <div class="field field--wide">
+                <label for="f-proj">负责项目</label>
+                <input id="f-proj" value="反应堆监控系统 / 控制台" maxlength="60" placeholder="多个项目用 / 或逗号分隔，留空则不显示">
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><span>02</span> 权限等级</div>
+            <div class="levels" id="levels" role="radiogroup" aria-label="权限等级"></div>
+            <div class="access-preview" id="accessPreview"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><span>03</span> 外观</div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="f-theme">配色主题</label>
+                <select id="f-theme">
+                  <option value="dark">深色 · 控制台</option>
+                  <option value="light">浅色 · 档案纸</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="f-scale">导出倍率</label>
+                <select id="f-scale">
+                  <option value="2">2× （1800 × 2640）</option>
+                  <option value="1">1× （900 × 1320）</option>
+                  <option value="3">3× （2700 × 3960）</option>
+                </select>
+              </div>
+            </div>
+            <div class="row-actions">
+              <button class="btn primary" id="btn-export" type="button">导出 PNG</button>
+              <button class="btn" id="btn-export-cert" type="button">导出证明</button>
+              <button class="btn" id="btn-reset" type="button">重置</button>
+            </div>
+            <div class="note">条纹码填写 QQ 号（5-11 位数字），条码按标准 CODE128 编码，可用手机或扫码枪识别，显示内容与所填 QQ 号一致。签发日期默认今日、可修改。「导出证明」生成带 HBMZZ 人事部公章的任职证明。生成过程不出本机。</div>
+          </div>
+        </div>
+
+        <div class="preview-col">
+          <div class="preview-box">
+            <div class="preview-bar">
+              <span>实时预览</span>
+              <span class="preview-dim" id="previewDim">1800 × 2640</span>
+            </div>
+            <canvas id="badgeCanvas" width="1800" height="2640"></canvas>
+          </div>
+          <div class="stat-row">
+            <div>画布<b>900 × 1320</b></div>
+            <div>LOGO<b>站点原版</b></div>
+            <div>数据流<b>不出本机</b></div>
+          </div>
+          <div class="preview-box" style="margin-top:16px">
+            <div class="preview-bar">
+              <span>任职证明 · 预览</span>
+              <span class="preview-dim" id="certDim">1000 × 1400</span>
+            </div>
+            <canvas id="certCanvas" width="1000" height="1400"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>HBMZZ · 内部工具 · 生成在浏览器本地完成，不上传、不留存。</p>
+  </div>
+</footer>
+
+<script src="assets/brand/tnpp-data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

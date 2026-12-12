@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>网易云音乐 — HBMZZ</title>
+<meta name="description" content="HBMZZ 内部音乐播放器：在线搜歌、试听，网易云接口。输入口令后使用。">
+<meta name="theme-color" content="#0a0c0f">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="assets/brand/logo-mark.svg" type="image/svg+xml">
+<link rel="icon" href="assets/brand/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/brand/apple-touch-180.png">
+<link rel="stylesheet" href="assets/site.css?v=74056d427c">
+<style>
+.player-wrap{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:26px;align-items:start}
+@media(max-width:900px){.player-wrap{grid-template-columns:1fr}}
+.now{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel-2);padding:18px;position:sticky;top:86px}
+.now-cover{width:100%;aspect-ratio:1;border-radius:3px;background:var(--panel-3) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="%2367737f" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M8 9h8M8 15h8"/></svg>') center/48px no-repeat;object-fit:cover;display:block}
+.now-title{font:700 16px/1.4 var(--sans);margin:14px 0 3px;color:var(--text)}
+.now-artist{font:500 12px/1.4 var(--mono);color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seek{width:100%;accent-color:var(--amber);margin:14px 0 4px;cursor:pointer}
+.time-row{display:flex;justify-content:space-between;font:500 11px/1.4 var(--mono);color:var(--text-mute)}
+.ctrl-row{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:14px}
+.ctrl{border:1px solid var(--line);background:var(--panel-3);color:var(--text);width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font:600 15px/1 var(--sans);transition:border-color .15s,color .15s}
+.ctrl:hover{border-color:var(--amber-dim);color:var(--amber-hi)}
+.ctrl.play{width:48px;height:48px;background:var(--amber);color:#0a0c0f;border-color:var(--amber)}
+.ctrl.play:hover{background:var(--amber-hi)}
+.vol-row{display:flex;align-items:center;gap:8px;margin-top:14px;color:var(--text-mute);font:600 11px/1 var(--mono)}
+.vol-row input{flex:1;accent-color:var(--amber)}
+.now-links{display:flex;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line-soft)}
+.now-links a{flex:1;text-align:center;font:600 11px/1 var(--mono);color:var(--text-dim);text-decoration:none;border:1px solid var(--line);border-radius:2px;padding:8px 4px}
+.now-links a:hover{border-color:var(--amber-dim);color:var(--amber-hi)}
+.fx-row{display:flex;align-items:center;gap:8px;margin-top:12px;font:500 11px/1.4 var(--mono);color:var(--text-dim)}
+.fx-row input{accent-color:var(--amber)}
+.fx-row .tagfx{color:var(--amber);border:1px solid var(--amber-dim);padding:2px 5px;border-radius:2px;font-size:10px}
+.notch-badge{display:inline-block;margin-top:8px;font:600 10.5px/1.4 var(--mono);color:var(--text-mute);border:1px solid var(--line);border-radius:2px;padding:3px 7px}
+.notch-badge.on{color:var(--amber-hi);border-color:var(--amber-dim);background:rgba(245,165,36,.07)}
+
+.mlink{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:9px 14px;margin:0 0 20px;font:500 11.5px/1.5 var(--mono);color:var(--text-dim)}
+.mlink .ldot{width:8px;height:8px;border-radius:50%;background:#6b7280;flex:0 0 auto}
+.mlink.online .ldot{background:var(--green,#5cc98a);box-shadow:0 0 0 3px rgba(92,201,138,.15)}
+.mlink .lstate{color:var(--text);font-weight:600}
+.mlink .lsep{color:var(--line)}
+.mlink .lnotch{color:var(--text-dim)}
+.mlink .lnotch.on{color:var(--amber-hi)}
+.mlink a{color:var(--text-dim);text-decoration:none;margin-left:auto}
+.mlink a:hover{color:var(--amber-hi)}
+
+.search-box{display:flex;gap:10px;margin-bottom:8px}
+.search-box input{flex:1;background:var(--panel-2);border:1px solid var(--line);border-radius:2px;color:var(--text);padding:11px 13px;font:500 14px/1.4 var(--sans);outline:none}
+.search-box input:focus{border-color:var(--amber-dim)}
+.search-box button{white-space:nowrap}
+.hint{font:500 11px/1.5 var(--mono);color:var(--text-mute);margin:0 0 16px}
+.track{display:flex;align-items:center;gap:12px;padding:9px 10px;border:1px solid transparent;border-radius:2px;cursor:pointer;transition:background .12s}
+.track:hover{background:var(--panel-2)}
+.track.active{background:rgba(245,165,36,.07);border-color:var(--amber-dim)}
+.track-cover{width:44px;height:44px;border-radius:2px;background:var(--panel-3) center/44px no-repeat;flex:0 0 auto;object-fit:cover}
+.track-main{flex:1;min-width:0}
+.track-name{font:600 13.5px/1.4 var(--sans);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track-sub{font:500 11px/1.4 var(--mono);color:var(--text-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.track-dur{font:500 11px/1 var(--mono);color:var(--text-mute)}
+.track-play{color:var(--amber);font-size:12px;width:16px;text-align:center;flex:0 0 auto}
+.status{padding:26px 10px;text-align:center;font:500 12px/1.6 var(--mono);color:var(--text-mute)}
+.status.err{color:#e5484d}
+.list-head{font:600 10px/1 var(--mono);letter-spacing:.1em;color:var(--text-mute);text-transform:uppercase;padding:6px 10px 10px;border-bottom:1px solid var(--line-soft);margin-bottom:6px}
+
+#gate{position:fixed;inset:0;z-index:200;background:rgba(7,8,9,.94);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:24px}
+#gate.hidden{display:none}
+.gate-card{width:min(400px,100%);border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:26px 24px}
+.gate-card h3{margin:0 0 6px;font:700 17px/1.3 var(--mono);letter-spacing:.02em}
+.gate-card p{margin:0 0 18px;color:var(--text-dim);font:500 13px/1.5 var(--sans)}
+.gate-card input{width:100%;box-sizing:border-box;background:var(--panel-2);border:1px solid var(--line);border-radius:2px;color:var(--text);padding:11px 12px;font:500 15px/1.4 var(--mono);letter-spacing:.14em;outline:none}
+.gate-card input:focus{border-color:var(--amber-dim)}
+.gate-msg{min-height:18px;margin-top:10px;font:500 12px/1.4 var(--mono);color:#e04a4a}
+.gate-msg.ok{color:var(--mint)}
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <form class="gate-card" id="gateForm" autocomplete="off">
+    <h3>内部工具 · 需要口令</h3>
+    <p>在线音乐播放器是内部使用。输入口令后解锁，刷新或离开后需重新输入。</p>
+    <input id="gateInput" type="password" placeholder="口令" autocomplete="current-password" spellcheck="false">
+    <div class="gate-msg" id="gateMsg"></div>
+    <button class="btn primary" type="submit" style="margin-top:14px;width:100%">解锁</button>
+  </form>
+</div>
+
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="index.html"><img class="brand-mark" src="assets/brand/logo-mark-compact.svg" alt="" width="22" height="22" decoding="async">HBMZZ</a>
+    <span class="ver" data-bind="auto.version|v">v—</span>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu">菜单</button>
+    <nav class="nav-links" id="nav-menu">
+      <a href="index.html">首页</a>
+      <a href="guide.html">使用指南</a>
+      <a href="reference.html">参考手册</a>
+      <a href="addon.html">附加包</a>
+      <a href="changelog.html">更新日志</a>
+      <a href="ost.html">原声</a>
+      <a href="tools.html">工具</a>
+      <a href="internal-tools.html">内部工具</a>
+      <a href="thanks.html">致谢</a>
+      <a href="license.html">许可</a>
+      <a class="nav-gh" href="https://github.com/YSB-NOYB/HBMZZ-MOD">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">// 内部工具</div>
+        <h1>网易云音乐</h1>
+        <p>在线搜歌与试听，接口与模组内的音乐播放器一致。部分歌曲受版权 / VIP / 地区限制无法播放——和游戏里表现相同。搜到即可点播，可叠加模组同款「破喇叭」音效。</p>
+      </div>
+
+      <div class="mlink" id="mlink">
+        <span class="ldot"></span>
+        <span>与「工具」页联动</span>
+        <span class="lstate" id="mLinkState">未连接</span>
+        <span class="lsep">·</span>
+        <span class="lnotch" id="mNotch">削频未启用</span>
+        <a href="tools.html">打开工作台 ↗</a>
+      </div>
+
+      <div class="player-wrap">
+        <aside class="now">
+          <img class="now-cover" id="cover" alt="封面">
+          <div class="now-title" id="nTitle">未在播放</div>
+          <div class="now-artist" id="nArtist">搜一首歌开始</div>
+          <input class="seek" id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="进度">
+          <div class="time-row"><span id="tCur">0:00</span><span id="tDur">0:00</span></div>
+          <div class="ctrl-row">
+            <button class="ctrl" id="btnPrev" type="button" title="上一首">⏮</button>
+            <button class="ctrl play" id="btnPlay" type="button" title="播放/暂停">▶</button>
+            <button class="ctrl" id="btnNext" type="button" title="下一首">⏭</button>
+          </div>
+          <div class="vol-row"><span>音量</span><input id="vol" type="range" min="0" max="100" value="80" aria-label="音量"></div>
+          <label class="fx-row"><input id="fx" type="checkbox"> 破喇叭音效 <span class="tagfx">REASIM</span></label>
+          <div class="notch-badge" id="notchBadge">削频：未启用（到「工具」页调）</div>
+          <div class="now-links">
+            <a id="lnNetease" href="#" target="_blank" rel="noopener">网易云 ↗</a>
+            <a id="lnWorker" href="#" target="_blank" rel="noopener">直链 ↗</a>
+          </div>
+        </aside>
+
+        <div>
+          <form class="search-box" id="searchForm">
+            <input id="q" type="search" placeholder="搜索歌曲、歌手…" autocomplete="off">
+            <button class="btn primary" type="submit">搜索</button>
+          </form>
+          <p class="hint">回车搜索 · 内置 20 首结果 · 点曲目播放</p>
+          <div class="list-head" id="listHead">搜索结果</div>
+          <div id="results"><div class="status">输入关键词开始搜歌</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap"><span>HBMZZ · 在线音乐播放器</span><span>接口：网易云音乐 · 仅供内部使用</span></div>
+</footer>
+
+<audio id="audio" preload="metadata"></audio>
+
+<script>
+/* ── 口令门 ───────────────────────────────────────────────── */
+const PASS_HASH = '9c396e61f433320f7b89966f608dc50550183b52657da7abf0db66d696c637cd';
+const gate = document.getElementById('gate');
+const gateForm = document.getElementById('gateForm');
+const gateInput = document.getElementById('gateInput');
+const gateMsg = document.getElementById('gateMsg');
+async function sha256hex(s){
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function unlock(){ gate.classList.add('hidden'); }
+gateForm.addEventListener('submit', async e => {
+  e.preventDefault();
+  const raw = gateInput.value;
+  if(!raw){ gateMsg.textContent='请输入口令'; return; }
+  try{
+    const h = await sha256hex(raw + '|hbmzz-badge');
+    if(h === PASS_HASH) unlock();
+    else{ gateMsg.textContent='口令不对'; gateInput.select(); }
+  }catch(err){ gateMsg.textContent='这个环境不支持口令校验（需要 https 或 localhost）'; }
+});
+
+/* ── 播放器 ───────────────────────────────────────────────── */
+// 同源优先（官网域名已挂 Worker 路由）；github.io 等其它域回退到主站绝对路径
+const API = (location.hostname === 'hbm-zz.ysbdwz.dpdns.org')
+  ? '/music-api'
+  : 'https://hbm-zz.ysbdwz.dpdns.org/music-api';
+
+const $ = id => document.getElementById(id);
+const audio = $('audio');
+let tracks = [];
+let current = -1;
+let resolvedURL = '';   // 当前曲目已解析出的直链
+let axiosAbort = null;
+
+const fmt = s => {
+  if(!isFinite(s) || s < 0) s = 0;
+  s = Math.floor(s);
+  return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0');
+};
+const proxyImg = u => u ? (API + '/img?u=' + encodeURIComponent(u)) : '';
+
+function setStatus(msg, err){
+  $('results').innerHTML = '<div class="status'+(err?' err':'')+'">'+msg+'</div>';
+}
+
+function renderList(){
+  const box = $('results');
+  if(!tracks.length){ setStatus('没有找到歌曲'); return; }
+  box.innerHTML = tracks.map((t,i) => {
+    const cover = proxyImg(t.pic);
+    const dur = t.duration ? fmt(t.duration/1000) : '--:--';
+    return '<div class="track'+(i===current?' active':'')+'" data-i="'+i+'">'
+      + '<span class="track-play">'+(i===current?'♪':'▶')+'</span>'
+      + (cover?'<img class="track-cover" src="'+cover+'" alt="" loading="lazy">':'<span class="track-cover"></span>')
+      + '<span class="track-main"><span class="track-name">'+esc(t.name)+'</span>'
+      + '<span class="track-sub">'+esc(t.artist||'未知歌手')+(t.album?' · '+esc(t.album):'')+'</span></span>'
+      + '<span class="track-dur">'+dur+'</span></div>';
+  }).join('');
+  box.querySelectorAll('.track').forEach(el => {
+    el.addEventListener('click', () => play(parseInt(el.dataset.i,10)));
+  });
+}
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function nowMeta(){
+  if(current < 0) return;
+  const t = tracks[current];
+  $('nTitle').textContent = t.name;
+  $('nArtist').textContent = (t.artist||'未知歌手') + (t.album?' · '+t.album:'');
+  const cover = proxyImg(t.pic);
+  $('cover').style.backgroundImage = cover ? 'url("'+cover+'")' : '';
+  $('cover').style.backgroundSize = 'cover';
+  $('lnNetease').href = 'https://music.163.com/#/song?id='+t.id;
+}
+
+async function resolveURL(id){
+  // 1) 同源 Worker 解析（若 CDN 线路允许，返回可播直链）
+  try{
+    const r = await fetch(API + '/url?id='+id, {cache:'no-store'});
+    if(r.ok){
+      const d = await r.json();
+      if(d.url && !/\/404$/.test(d.url) && /music\.126\.net/.test(d.url)){
+        return { src: API + '/audio?u=' + encodeURIComponent(d.url), direct: d.url, via: 'worker' };
+      }
+    }
+  }catch(e){ /* 回退 */ }
+  // 2) 浏览器直接走网易云 outer/url 302（媒体元素可跨域播放，跟随访客自己的 IP）
+  const outer = 'https://music.163.com/song/media/outer/url?id='+id+'.mp3';
+  return { src: outer, direct: outer, via: 'browser' };
+}
+
+async function play(i){
+  if(i < 0 || i >= tracks.length) return;
+  current = i;
+  renderList();
+  nowMeta();
+  $('btnPlay').textContent = '…';
+  resolvedURL = '';
+  const t = tracks[i];
+  try{
+    const r = await resolveURL(t.id);
+    resolvedURL = r.direct;
+    $('lnWorker').href = r.direct;
+    audio.src = r.src;
+    audio.volume = $('vol').value/100;
+    try{ sendTrack(); }catch(_){}
+    audio.play().then(()=>{ $('btnPlay').textContent='❚❚'; try{sendTrack();}catch(_){} }).catch(()=>{ $('btnPlay').textContent='▶'; });
+  }catch(e){
+    $('btnPlay').textContent='▶';
+    setStatus('播放失败：'+(e.message||e), true);
+  }
+}
+
+$('btnPlay').addEventListener('click', () => {
+  if(current < 0){ setStatus('先搜一首歌'); return; }
+  if(audio.paused) audio.play().catch(()=>{}); else audio.pause();
+});
+$('btnPrev').addEventListener('click', () => play((current-1+tracks.length)%tracks.length));
+$('btnNext').addEventListener('click', () => play((current+1)%tracks.length));
+$('vol').addEventListener('input', e => { audio.volume = e.target.value/100; });
+$('seek').addEventListener('input', e => {
+  if(isFinite(audio.duration)) audio.currentTime = audio.duration * (e.target.value/1000);
+});
+audio.addEventListener('timeupdate', () => {
+  if(isFinite(audio.duration)) $('seek').value = Math.round(audio.currentTime/audio.duration*1000);
+  $('tCur').textContent = fmt(audio.currentTime);
+});
+audio.addEventListener('loadedmetadata', () => { $('tDur').textContent = fmt(audio.duration); });
+audio.addEventListener('play', () => { $('btnPlay').textContent='❚❚'; try{sendTrack();}catch(_){} });
+audio.addEventListener('pause', () => { $('btnPlay').textContent='▶'; try{sendTrack();}catch(_){} });
+audio.addEventListener('ended', () => { if(current+1 < tracks.length) play(current+1); });
+audio.addEventListener('error', () => {
+  $('btnPlay').textContent='▶';
+  if(current >= 0 && audio.src){
+    const box = $('results');
+    const note = document.createElement('div');
+    note.className='status err';
+    note.textContent='这首歌在当前网络 / 版权限制下无法播放（游戏里同样会跳过）。换个关键词试试。';
+    box.insertBefore(note, box.firstChild);
+  }
+});
+
+/* ── 音效链（Web Audio）：破喇叭 + 实时削频陷波 ───────────
+   图：src →(fx? hp→lp→sh→g :)→ pre ─┬→ dryGain ──────┐
+                                     └→ notch→wetGain ┤→ out → destination
+   削频用干/湿混合实现精确深度：depth=0 全干（不削），1 全湿（削减中心频率）。
+   参数由「工具」页实时下发；fx 开关决定走不走破喇叭支路。 */
+let actx = null, srcNode = null, fxChain = null, audioIn = null;
+let notchNode = null, dryGain = null, wetGain = null, mixOut = null;
+function buildFX(){
+  if(actx) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if(!AC) return;
+  actx = new AC();
+  srcNode = actx.createMediaElementSource(audio);
+  audioIn = actx.createGain();          // 信号入口，解耦重连
+  mixOut  = actx.createGain();
+  mixOut.connect(actx.destination);
+  // 削频干/湿两路（默认全干 = 透明）
+  dryGain = actx.createGain(); dryGain.gain.value = 1;
+  wetGain = actx.createGain(); wetGain.gain.value = 0;
+  notchNode = actx.createBiquadFilter(); notchNode.type='notch';
+  notchNode.frequency.value=1000; notchNode.Q.value=8;
+  audioIn.connect(dryGain); dryGain.connect(mixOut);
+  audioIn.connect(notchNode); notchNode.connect(wetGain); wetGain.connect(mixOut);
+  // 破喇叭支路，先建好不接入
+  const hp = actx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=380;
+  const lp = actx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=4200;
+  const sh = actx.createWaveShaper();
+  const n=1024, curve=new Float32Array(n);
+  for(let i=0;i<n;i++){ const x=i*2/n-1; curve[i]=Math.tanh(x*2.2); }
+  sh.curve=curve; sh.oversample='2x';
+  const g = actx.createGain(); g.gain.value=0.9;
+  hp.connect(lp); lp.connect(sh); sh.connect(g);
+  fxChain = { in: hp, out: g };
+  srcNode.connect(audioIn);            // MediaElementSource 建立后必须显式接回输出
+}
+function reroute(){
+  if(!actx || !audioIn) return;
+  try{ audioIn.disconnect(); }catch(_){}
+  try{ fxChain.out.disconnect(); }catch(_){}
+  if($('fx').checked){ audioIn.connect(fxChain.in); fxChain.out.connect(dryGain); fxChain.out.connect(notchNode); }
+  else { audioIn.connect(dryGain); audioIn.connect(notchNode); }
+  try{actx.resume();}catch(_){}
+}
+$('fx').addEventListener('change', () => { buildFX(); reroute(); });
+
+/* ── 与「工具」页实时联动 ───────────────────────────────── */
+const LINK_KEY = "hbmzz-audio-link";
+let LINK_CH = null;
+try { if (window.BroadcastChannel) LINK_CH = new BroadcastChannel("hbmzz-music-link"); } catch (e) {}
+let linkPeerAt = 0;
+let curNotch = { enabled:false, freq:1000, q:8, depth:1 };
+function linkPost(msg){
+  msg.from = "music"; msg.ts = Date.now();
+  if (LINK_CH) { try { LINK_CH.postMessage(msg); } catch(e){} }
+  try { localStorage.setItem(LINK_KEY, JSON.stringify(msg)); } catch(e){}
+}
+function linkUI(){
+  const on = (Date.now() - linkPeerAt) < 8000;
+  const bar = $('mlink'); bar.classList.toggle('online', on);
+  $('mLinkState').textContent = on ? '已连接' : '未连接';
+}
+function sendTrack(){
+  const t = tracks[current];
+  linkPost({ type:'track', track: {
+    title: t ? t.name : '未在播放',
+    artist: t ? (t.artist || '') : '',
+    playing: !!(t && current >= 0 && !audio.paused)
+  }});
+}
+function applyNotch(p){
+  if(!p) return;
+  curNotch = { enabled:!!p.enabled, freq:+p.freq||1000, q:+p.q||8, depth:(p.depth==null?1:+p.depth) };
+  buildFX();
+  if(actx && notchNode){
+    const t = actx.currentTime, d = curNotch.enabled ? curNotch.depth : 0;
+    notchNode.frequency.setTargetAtTime(curNotch.freq, t, 0.02);
+    notchNode.Q.setTargetAtTime(curNotch.q, t, 0.02);
+    dryGain.gain.setTargetAtTime(1 - d, t, 0.02);   // 干：1-depth
+    wetGain.gain.setTargetAtTime(d, t, 0.02);       // 湿：depth
+  }
+  const b = $('notchBadge');
+  if(curNotch.enabled){
+    const hz = curNotch.freq >= 1000 ? (curNotch.freq/1000).toFixed(2)+' kHz' : Math.round(curNotch.freq)+' Hz';
+    b.textContent = '削频：' + hz + ' · Q ' + curNotch.q.toFixed(1) + ' · ' + Math.round(curNotch.depth*100) + '%';
+    b.classList.add('on');
+  } else { b.textContent = '削频：未启用（到「工具」页调）'; b.classList.remove('on'); }
+  const nl = $('mNotch');
+  nl.textContent = curNotch.enabled ? ('削频 ' + Math.round(curNotch.freq) + 'Hz') : '削频未启用';
+  nl.classList.toggle('on', curNotch.enabled);
+}
+function linkOnMessage(m){
+  if(!m || m.from !== 'tools') return;
+  linkPeerAt = Date.now(); linkUI();
+  if(m.type === 'notch') applyNotch(m.notch);
+  else if(m.type === 'hello') linkPost({ type:'hello' });  // 回个招呼，让工作台确认在线
+}
+if (LINK_CH) LINK_CH.onmessage = e => linkOnMessage(e.data);
+window.addEventListener('storage', e => {
+  if(e.key === LINK_KEY && e.newValue){ try{ linkOnMessage(JSON.parse(e.newValue)); }catch(_){} }
+});
+setInterval(() => { linkPost({ type:'hello' }); sendTrack(); linkUI(); }, 3500);
+linkPost({ type:'hello' }); linkUI();
+
+/* ── 搜索 ─────────────────────────────────────────────────── */
+$('searchForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const kw = $('q').value.trim();
+  if(!kw) return;
+  setStatus('搜索中…');
+  try{
+    const r = await fetch(API + '/search?s=' + encodeURIComponent(kw) + '&limit=20', {cache:'no-store'});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const d = await r.json();
+    tracks = d.songs || [];
+    current = -1;
+    $('listHead').textContent = '“'+esc(kw)+'” · '+tracks.length+' 首';
+    renderList();
+  }catch(err){
+    setStatus('搜索失败：'+(err.message||err), true);
+  }
+});
+
+/* 口令不落盘：每次打开页面都重新输入 */
+</script>
+<script src="assets/data.js?v=ba3fc5c329"></script>
+<script>
+/* 版本号：只读 data.js，不引 site.js（它会注入常驻播放器，和本页冲突） */
+try{
+  var ver = (window.HBMZZ_DATA && window.HBMZZ_DATA.auto && window.HBMZZ_DATA.auto.version) || '';
+  if(ver){ var b=document.querySelector('.ver'); if(b) b.textContent='v'+ver; }
+}catch(_){}
+</script>
+</body>
+</html>

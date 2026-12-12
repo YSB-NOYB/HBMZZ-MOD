@@ -191,6 +191,50 @@
 
   <script src="assets/reveal.js?v=2"></script>
 
+  <section class="section" id="hbmzz-rbmk">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">// 附属模组</div>
+        <h2>HBMZZ-RBMK：给 RBMK 重画顶盖，并让控制棒干脆地拔插</h2>
+        <p>又一个<b>独立仓库的附属模组</b>（modid <code>hbmzzrbmk</code>），单独一枚 jar，
+          不并入 HBMZZ 本体。它只做两件事，都围绕 NTM 的 RBMK 反应堆。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:start">
+        <div class="card">
+          <h3>棒贴图</h3>
+          <p style="margin:0 0 8px;font-size:14px">以两张手绘底稿为模板重画的控制棒 / 燃料棒顶盖，直接覆盖 NTM 同名贴图。
+            控制棒出五色（红 / 黄 / 绿 / 蓝 / 紫），燃料棒的慢化变体与普通同款。</p>
+          <p style="margin:0;font-size:14px;color:var(--text-dim)">NTM 里相同类型的列共用一张 lid，所以
+            <code>reasim</code>、慢化、自动这些衍生列会一起换掉，不需要逐个改。</p>
+        </div>
+
+        <div class="card">
+          <h3>控制棒能拔出、但没有动画</h3>
+          <p style="margin:0 0 8px;font-size:14px">NTM 的控制棒原本有两层动画：<code>level</code> 以约 18 秒滑到位，
+            渲染再按 <code>partialTicks</code> 做帧间平滑。这个附属把 <code>level</code> 每 tick 钉成目标深度，
+            两层一起消掉——<b>设一次深度，棒立刻出现在那里，中间没有滑过去的过程</b>。</p>
+          <p style="margin:0;font-size:14px;color:var(--text-dim)">客户端与服务端都改，画面和反应堆读数保持一致。</p>
+        </div>
+      </div>
+
+      <div class="panel panel--quiet" style="margin-top:18px">
+        <h4>装法与来源</h4>
+        <div class="table-wrap" style="margin-top:10px">
+          <table>
+            <thead><tr><th style="width:26%">项目</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td>怎么装</td><td>把 <code>hbmzz-rbmk-1.0.0.jar</code> 放进 <code>mods</code>，硬依赖 NTM（<code>required-after:hbm</code>）。</td></tr>
+              <tr><td>覆盖范围</td><td><code>rbmk_control</code> 五色 + 各衍生列顶盖 + 燃料顶盖；15 个贴图文件。</td></tr>
+              <tr><td>下载</td><td><a href="https://github.com/YSB-NOYB/HBMZZ-MOD-RBMK/releases/latest">GitHub Releases latest</a>（<code>hbmzz-rbmk-1.0.0.jar</code>）</td></tr>
+              <tr><td>许可 / 仓库</td><td>GPL-3.0-only · <a href="https://github.com/YSB-NOYB/HBMZZ-MOD-RBMK">YSB-NOYB/HBMZZ-MOD-RBMK</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="section" id="hbmzzpj-th">
     <div class="wrap">
       <div class="section-head">

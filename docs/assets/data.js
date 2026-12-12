@@ -68,6 +68,10 @@ window.HBMZZ_DATA = {
       "href": "music.html"
     },
     {
+      "label": "建模",
+      "href": "texmodel.html"
+    },
+    {
       "label": "工牌",
       "href": "badge.html"
     },

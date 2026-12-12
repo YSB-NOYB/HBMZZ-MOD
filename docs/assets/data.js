@@ -2,7 +2,7 @@
  * 改内容去 tools/site/content.json；改版本号去 build.gradle。
  */
 window.HBMZZ_DATA = {
-  "siteVersion": "6.1.5",
+  "siteVersion": "6.1.6",
   "site": {
     "name": "HBMZZ",
     "fullName": "HBMZZ — DFC 监控屏 / 机器控制面板 / 制式枪械",
@@ -274,6 +274,35 @@ window.HBMZZ_DATA = {
     }
   ],
   "timeline": [
+    {
+      "version": "6.1.6",
+      "title": "模组列表图标：六个容器共用一套品牌标识",
+      "items": [
+        "<strong>一套图标六个容器：</strong>深底 + 外框 + <code>H</code> 徽记（电站与原子），只换强调色——本体重琥珀、<code>rsaudio</code> 朱红、控制台附加包青蓝、聊天平板紫、CGA 橙、RBMK 绿，装进同一套整合包时在模组列表里一眼能认出来源。",
+        "<strong>落盘位置：</strong>图标 256×256，放到 <code>assets/&lt;modid&gt;/logo.png</code>，<code>mcmod.info</code> 的 <code>logoFile</code> 指过去；jar 根目录另留一份同名文件，兼容 1.7.10 那套直接读根的旧解析。",
+        "<strong>顺手修掉一个真 bug：</strong>HBMZZPJ-TH 的 <code>processResources</code> 用 <code>expand</code> 时按本机默认编码（GBK）读文件，打进 jar 的 <code>mcmod.info</code> 中文描述变成乱码（<code>HBMZZ 闄勫睘</code>）。现在把 <code>filteringCharset</code> 钉成 UTF-8。",
+        "<strong>五个 jar 一起重建：</strong><code>hbmzz-6.1.6.jar</code>、<code>hbmzz-addon-0.1.1.jar</code>、<code>hbmzz-mod-cga-0.1.1.jar</code>、<code>HBMZZPJ-TH-1.0.1.jar</code>、<code>hbmzz-rbmk-1.0.2.jar</code>。游戏内方块、列车、内核逻辑一行没动，纯粹是元数据与图标。",
+        "<strong>验证：</strong>五个工程 <code>gradle build</code> 全部 BUILD SUCCESSFUL；每个 jar 开包确认 <code>logo.png</code> 在位、<code>mcmod.info</code> 的 <code>version</code> 与 <code>logoFile</code> 正确。"
+      ]
+    },
+    {
+      "version": "6.1.5",
+      "title": "官网：内置音乐播放器 + 工具页削频调音台（mod 本体无变化）",
+      "items": [
+        "<strong>音乐页：</strong>新增官网内置播放器，同样走口令 <code>discowave</code>。网易云接口经同源 Worker 代理（<code>/music-api/search</code> / <code>/url</code> / <code>/audio</code> / <code>/img</code>），支持搜索、曲目列表、播放/进度/音量；播放直链在 Cloudflare IP 上受限时自动降级。",
+        "<strong>两页直连：</strong>音乐页与工具页通过 <code>BroadcastChannel</code> + <code>localStorage</code>（<code>hbmzz-music-link</code>）通信，音乐页回传当前曲目，工具页可下发调音参数。",
+        "<strong>真正的削频调音台：</strong>频率 20Hz–20kHz 对数刻度、Q 值与深度可调，带 50/100/440/1k/3k/8k Hz 快捷键。实现是二阶 RBJ notch 双二阶 + 干湿混合，参数平滑过渡；实测 440Hz 衰减约 −45dB、2kHz 基本不变。"
+      ]
+    },
+    {
+      "version": "6.1.4",
+      "title": "列车重做回极简版：一块底板、一块终端、一副骨架、一块天花板",
+      "items": [
+        "<strong>车体砍到骨架：</strong>玻璃、车门、门叶、踏板、内饰板、风挡、弧顶、转向架装饰、大灯尾灯全部删除，一节车只剩底板 + 天花板 + 四角立柱与上下纵梁 + 终端屏，车头与车厢同形。渲染器从 1077 行砍到 301 行。",
+        "<strong>内核一行没动：</strong>随车搬运、过弯位姿、按朝向算包围盒、瞬移修复（tick 追赶闸门 / 按坐标对齐）全部保留——玻璃门是渲染问题，玩法骨架不受影响。",
+        "<strong>升级提示：</strong>旧存档的车厢正常读取，外观直接变成极简框。"
+      ]
+    },
     {
       "version": "6.1.3",
       "title": "列车极简化：一块底板、一面天花板、一副骨架、一块终端屏",
@@ -801,14 +830,14 @@ window.HBMZZ_DATA = {
     }
   ],
   "auto": {
-    "version": "6.1.5",
-    "gradleVersion": "6.1.5",
+    "version": "6.1.6",
+    "gradleVersion": "6.1.6",
     "mcVersion": "1.12.2",
     "forgeVersion": "14.23.5.2847",
     "stats": {
       "javaFiles": 733,
       "javaLines": 169367,
-      "resourceFiles": 810,
+      "resourceFiles": 813,
       "nodeTypes": 32,
       "controlTypes": 26
     },

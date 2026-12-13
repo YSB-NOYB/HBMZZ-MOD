@@ -64,8 +64,12 @@ window.HBMZZ_DATA = {
       "href": "tools.html"
     },
     {
-      "label": "工牌",
-      "href": "badge.html"
+      "label": "内部工具",
+      "href": "internal-tools.html"
+    },
+    {
+      "label": "贴图工坊",
+      "href": "texmodel.html"
     },
     {
       "label": "致谢",

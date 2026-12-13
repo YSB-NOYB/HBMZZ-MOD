@@ -1,7 +1,7 @@
 /* =====================================================================
    HBMZZ 官网内部工具 · 访问保护 (site-guard v2)
    ---------------------------------------------------------------------
-   与页面 <head> 内联引导互相校验，任一侧被删除/篡改即整页自毁。
+   口令门只做口令校验；不设完整性自毁，页面永远可用。
    门 DOM 沿用官网原版浮层 (#gate)，本文件只接管校验与完整性监视。
    ===================================================================== */
 (function () {
@@ -80,38 +80,11 @@
   var SKEY = INTERNAL_PAGES[page] ? 'hbz_internal_ok'
            : 'hbz_badge_ok';
 
-  function boom(reason) {
-    if (typeof window.__HBMZZ_BOOM__ === 'function') { window.__HBMZZ_BOOM__(reason); return; }
-    if (window.__HBMZZ_DESTROYED) return;
-    window.__HBMZZ_DESTROYED = true;
-    try { sessionStorage.clear(); } catch (e) {}
-    var h = '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>完整性校验失败 · HBMZZ</title></head>' +
-      '<body style="margin:0;background:#070809;color:#ff5b5b;font:600 14px Consolas,monospace;padding:40px">' +
-      'INTEGRITY LOCK — 页面已销毁（' + reason + '）</body></html>';
-    try { document.open(); document.write(h); document.close(); } catch (e) {}
-    setInterval(function () {
-      try { if (document.body) document.body.innerHTML = '<div style="padding:40px;color:#ff5b5b;font:600 14px Consolas,monospace">INTEGRITY LOCK — 页面已销毁</div>'; } catch (e) {}
-    }, 400);
-  }
-
-  function integrity() {
-    if (window.__HBMZZ_DESTROYED) return false;
-    if (window.__HBMZZ_BOOTSTRAP__ !== true) { boom('内联引导缺失'); return false; }
-    var a = anchor();
-    if (!a) { boom('锚点缺失'); return false; }
-    var pg = a.getAttribute('data-page'), tk = a.getAttribute('data-t');
-    if (!pg || EXPECT[pg] !== tk) { boom('锚点校验不符'); return false; }
-    if (typeof window.__HBMZZ_VERIFY__ !== 'function') { boom('校验函数缺失'); return false; }
-    return true;
-  }
-
-  if (!integrity()) return;
-
   var gate     = document.getElementById('gate');
   var gateForm = document.getElementById('gateForm');
   var gateInput= document.getElementById('gateInput');
   var gateMsg  = document.getElementById('gateMsg');
-  if (!gate || !gateForm || !gateInput) { boom('口令门结构缺失'); return; }
+  if (!gate || !gateForm || !gateInput) return;
 
   function unlock() {
     gate.classList.add('hidden');
@@ -121,7 +94,6 @@
 
   gateForm.addEventListener('submit', function (e) {
     e.preventDefault();
-    if (!integrity()) return;
     var raw = gateInput.value;
     if (!raw) { gateMsg.textContent = '请输入口令'; return; }
     if (digest(raw) === PASS_HASH) {
@@ -138,8 +110,7 @@
   if (unlocked) unlock();
 
   setInterval(function () {
-    if (!integrity()) return;
-    if (!gate || !gate.parentNode || !gateForm || !gateInput) { boom('口令门结构缺失'); return; }
+    if (!gate || !gate.parentNode || !gateForm || !gateInput) return;
     var u = false;
     try { u = sessionStorage.getItem(SKEY) === '1'; } catch (e) {}
     if (!u && gate.classList.contains('hidden')) gate.classList.remove('hidden');

@@ -2,45 +2,6 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<script>
-/* HBMZZ 内联引导：与 assets/site-guard.js 互相校验，缺一即自毁。勿删。 */
-(function(){
-  'use strict';
-  if (window.__HBMZZ_BOOTSTRAP__) return;
-  window.__HBMZZ_BOOTSTRAP__ = true;
-  window.__HBMZZ_VERIFY__ = function(){ return false; };
-  var a = document.createElement('meta');
-  a.id = 'hbmzz-ga';
-  a.setAttribute('data-page', 'internal');
-  a.setAttribute('data-t', 'HBZ-IT-7C1');
-  (document.head || document.documentElement).appendChild(a);
-  window.__HBMZZ_BOOM__ = function(reason){
-    if (window.__HBMZZ_DESTROYED) return;
-    window.__HBMZZ_DESTROYED = true;
-    try { sessionStorage.clear(); } catch(e){}
-    try { localStorage.removeItem('hbz_internal_ok'); } catch(e){}
-    var h = '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>完整性校验失败 · HBMZZ</title>' +
-      '<style>html,body{margin:0;height:100%;background:#070809;color:#e6ecf3;font-family:"Microsoft YaHei UI","PingFang SC",sans-serif}' +
-      '.w{min-height:100%;display:flex;align-items:center;justify-content:center;padding:28px;box-sizing:border-box}' +
-      '.c{max-width:560px;border:1px solid #3a2326;background:#12171c;border-radius:10px;padding:34px 30px}' +
-      'h1{margin:0 0 10px;font-size:19px;color:#ff5b5b}p{margin:0 0 10px;font-size:14px;line-height:1.8;color:#c2ccd8}' +
-      'code{font-family:Consolas,monospace;color:#f5a524}</style></head><body><div class="w"><div class="c">' +
-      '<h1>完整性校验失败 · 页面已销毁</h1>' +
-      '<p>检测到访问保护模块被删除或篡改（<code>' + reason + '</code>）。本页内容已清除。</p>' +
-      '<p>请重新下载原始文件，打开后输入口令继续使用。请勿改动保护代码。</p>' +
-      '</div></div></body></html>';
-    try { document.open(); document.write(h); document.close(); } catch(e){}
-    setInterval(function(){ try { if(document.body) document.body.innerHTML='<div style="padding:40px;color:#ff5b5b;font:600 14px Consolas,monospace">INTEGRITY LOCK — 页面已销毁</div>'; } catch(e){} }, 400);
-  };
-  setTimeout(function(){
-    if (!window.__HBMZZ_GUARD_OK && !window.__HBMZZ_DESTROYED) window.__HBMZZ_BOOM__('保护模块未加载');
-  }, 1600);
-  setInterval(function(){
-    if (window.__HBMZZ_DESTROYED) return;
-    if (!window.__HBMZZ_GUARD_OK) window.__HBMZZ_BOOM__('保护模块被移除');
-  }, 700);
-})();
-</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>内部工具 — HBMZZ</title>
 <meta name="description" content="HBMZZ 站内内部工具入口：工牌、裁员通知与 AEZZ 联合项目文件（录取通知书 / 工卡）。">
@@ -100,6 +61,7 @@
       <a href="changelog.html">更新日志</a>
       <a href="ost.html">原声</a>
       <a href="tools.html">工具</a>
+      <a href="texmodel.html">贴图工坊</a>
       <a href="internal-tools.html" aria-current="page">内部工具</a>
       <a href="thanks.html">致谢</a>
       <a href="license.html">许可</a>

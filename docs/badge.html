@@ -3,6 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+/* HBMZZ 内联引导：向 site-guard 提供页面身份锚点（data-page / data-t）。
+   完整性自毁逻辑已移除；本块不含任何销毁页面的代码。 */
+(function(){
+  'use strict';
+  if (window.__HBMZZ_BOOTSTRAP__) return;
+  window.__HBMZZ_BOOTSTRAP__ = true;
+  window.__HBMZZ_VERIFY__ = function(){ return false; };
+  var a = document.createElement('meta');
+  a.id = 'hbmzz-ga';
+  a.setAttribute('data-page', 'badge');
+  a.setAttribute('data-t', 'HBZ-BADGE-7C1');
+  (document.head || document.documentElement).appendChild(a);
+})();
+</script>
 <title>工牌生成器 — HBMZZ</title>
 <meta name="description" content="HBMZZ 内部工牌生成器：填部门、职位、网名、QQ 号，自动排出条码，可选项目、头像与 AERO 合作方标记，导出 PNG。纯本地生成，不上传任何数据。">
 <meta name="theme-color" content="#0a0c0f">
@@ -437,6 +452,8 @@ document.getElementById('btn-download').addEventListener('click', () => {
 render();
 if (sessionStorage.getItem('hbz_badge_ok') === '1') unlock();
 </script>
+<script src="assets/data.js"></script>
+<script>(function(){var d=window.HBMZZ_DATA;if(!d||!d.auto||!d.auto.version)return;var n=document.querySelector('[data-bind="auto.version|v"]');if(n)n.textContent='v'+d.auto.version;})();</script>
 <script src="assets/site-guard.js"></script>
 </body>
 </html>

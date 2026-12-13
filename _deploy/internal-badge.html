@@ -3,6 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+/* HBMZZ 内联引导：向 site-guard 提供页面身份锚点（data-page / data-t）。
+   完整性自毁逻辑已移除；本块不含任何销毁页面的代码。 */
+(function(){
+  'use strict';
+  if (window.__HBMZZ_BOOTSTRAP__) return;
+  window.__HBMZZ_BOOTSTRAP__ = true;
+  window.__HBMZZ_VERIFY__ = function(){ return false; };
+  var a = document.createElement('meta');
+  a.id = 'hbmzz-ga';
+  a.setAttribute('data-page', 'internal-badge');
+  a.setAttribute('data-t', 'HBZ-ITB-7C1');
+  (document.head || document.documentElement).appendChild(a);
+})();
+</script>
 <title>工牌生成器 — HBMZZ</title>
 <meta name="description" content="HBMZZ 内部工牌生成器：上传头像，填姓名、部门、职位、负责项目，选择权限等级，实时出图并导出 PNG。纯本地生成，不上传任何数据。">
 <meta name="theme-color" content="#0a0c0f">
@@ -208,6 +223,7 @@
     <p>HBMZZ · 内部工具 · 生成在浏览器本地完成，不上传、不留存。</p>
   </div>
 </footer>
+<script src="assets/data.js"></script>
 <script src="assets/site.js"></script>
 <script src="assets/site-guard.js"></script>
 <script src="assets/brand/tnpp-data.js"></script>

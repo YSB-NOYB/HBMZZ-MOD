@@ -4,6 +4,9 @@
   var API = (location.hostname === 'hbm-zz.ysbdwz.dpdns.org')
     ? '/music-api'
     : 'https://hbm-zz.ysbdwz.dpdns.org/music-api';
+  // Zone /music-api outer/url returns music.163.com/404 from CF IPs. Playback
+  // uses hbmzz-nmc on workers.dev (/play resolves via meting, then streams).
+  var PLAY_API = 'https://hbmzz-nmc.3759424411.workers.dev';
 
   var $ = function (id) { return document.getElementById(id); };
   var audio = $('audio');
@@ -58,43 +61,31 @@
     $('lnNetease').href = 'https://music.163.com/#/song?id=' + t.id;
   }
 
-  async function resolveURL(id) {
-    try {
-      var r = await fetch(API + '/url?id=' + id, { cache: 'no-store' });
-      if (r.ok) {
-        var d = await r.json();
-        if (d.url && !/\/404$/.test(d.url) && /music\.126\.net/.test(d.url)) {
-          return { src: API + '/audio?u=' + encodeURIComponent(d.url), direct: d.url, via: 'worker' };
-        }
-      }
-    } catch (e) { /* fallback */ }
-    var outer = 'https://music.163.com/song/media/outer/url?id=' + id + '.mp3';
-    return { src: outer, direct: outer, via: 'browser' };
+  function playSrc(id) {
+    return PLAY_API + '/play?id=' + id;
   }
 
-  async function play(i) {
+  function play(i) {
     if (i < 0 || i >= tracks.length) return;
     current = i;
     renderList();
     nowMeta();
     $('btnPlay').textContent = '…';
-    resolvedURL = '';
     var t = tracks[i];
-    try {
-      var r = await resolveURL(t.id);
-      resolvedURL = r.direct;
-      $('lnWorker').href = r.direct;
-      audio.src = r.src;
-      audio.volume = $('vol').value / 100;
+    var src = playSrc(t.id);
+    resolvedURL = src;
+    $('lnWorker').href = src;
+    audio.volume = $('vol').value / 100;
+    try { if (actx) actx.resume(); } catch (_) {}
+    audio.src = src;
+    try { sendTrack(); } catch (_) {}
+    audio.play().then(function () {
+      $('btnPlay').textContent = '❚❚';
       try { sendTrack(); } catch (_) {}
-      audio.play().then(function () {
-        $('btnPlay').textContent = '❚❚';
-        try { sendTrack(); } catch (_) {}
-      }).catch(function () { $('btnPlay').textContent = '▶'; });
-    } catch (e) {
+    }).catch(function (err) {
       $('btnPlay').textContent = '▶';
-      setStatus('播放失败：' + (e.message || e), true);
-    }
+      if (err && err.name === 'NotAllowedError') return;
+    });
   }
 
   $('btnPlay').addEventListener('click', function () {

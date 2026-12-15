@@ -17,7 +17,7 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="HBMZZ 语音合成">
 <meta property="og:description" content="lessac 与法斯两套音色，文本进，WAV 出。">
-<link rel="stylesheet" href="assets/site.css?v=speechplay2">
+<link rel="stylesheet" href="assets/site.css?v=speechplay3">
 <link rel="stylesheet" href="assets/reveal.css?v=2">
 <style>
 #speech-audio { display: block; width: 100%; margin-top: 14px; }
@@ -216,12 +216,12 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=speechplay2"></script>
-<script src="assets/site.js?v=speechplay2"></script>
+<script src="assets/data.js?v=speechplay3"></script>
+<script src="assets/site.js?v=speechplay3"></script>
 <script src="assets/reveal.js?v=2"></script>
 <script>
 (function () {
-  var CLOUD_API = "https://hbmzz-speech.3759424411.workers.dev/speech-api";
+  var CLOUD_API = "https://hbmzz-speech.weiyu.dpdns.org/speech-api";
   var form = document.getElementById("speech-form");
   var engine = document.getElementById("speech-engine");
   var status = document.getElementById("speech-status");
@@ -513,7 +513,10 @@
   });
 
   fetch("/speech-api").then(function (res) {
-    if (res.ok) apiUrl = "/speech-api";
+    if (!res.ok) return null;
+    return res.json();
+  }).then(function (body) {
+    if (body && body.voices && body.voices.faas && body.voices.lessac) apiUrl = "/speech-api";
   }).catch(function () {});
 })();
 

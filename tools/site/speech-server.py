@@ -23,6 +23,7 @@ and open http://127.0.0.1:8766/speech.html
 """
 from __future__ import annotations
 
+import base64
 import importlib.util
 import json
 import os
@@ -157,6 +158,108 @@ def _fmt(value: float) -> str:
     return ("%.4f" % value).rstrip("0").rstrip(".")
 
 
+def _broadcast_key(body: dict, faas) -> str:
+    raw = str(body.get("broadcast") if body.get("broadcast") is not None else "off").strip().upper()
+    if raw in ("", "OFF", "NONE", "0", "FALSE", "NO"):
+        return "OFF"
+    if raw in faas.BROADCAST_BASE:
+        return raw
+    raise ValueError("bad broadcast")
+
+
+def _finish(faas, segs, out_wav: Path, broadcast: str, echo: float) -> None:
+    bc = str(broadcast or "OFF").upper()
+    if bc in faas.BROADCAST_BASE:
+        faas.finish_one(segs, out_wav, bc, echo, wav_sr=22050, wav_ch=1, make_ogg=False)
+        return
+    list_file = None
+    joined = None
+    try:
+        with tempfile.NamedTemporaryFile("w", suffix=".concat.txt", delete=False, encoding="utf-8") as handle:
+            for seg in segs:
+                handle.write("file '%s'\n" % Path(seg).as_posix())
+            list_file = handle.name
+        joined = Path(list_file).with_suffix(".joined.wav")
+        faas.run([
+            faas.FF, "-hide_banner", "-loglevel", "error", "-y",
+            "-f", "concat", "-safe", "0", "-i", list_file,
+            "-c:a", "pcm_s16le", "-ar", "44100", "-ac", "2", str(joined),
+        ])
+        af = ""
+        if echo and float(echo) > 0:
+            af = faas.echo_chain(float(echo)) or ""
+        af = af + "aresample=22050,aformat=sample_rates=22050:channel_layouts=mono"
+        faas.run([
+            faas.FF, "-hide_banner", "-loglevel", "error", "-y",
+            "-i", str(joined), "-af", af,
+            "-ar", "22050", "-ac", "1", "-c:a", "pcm_s16le", str(out_wav),
+        ])
+    finally:
+        if list_file:
+            try:
+                os.unlink(list_file)
+            except OSError:
+                pass
+        if joined is not None:
+            try:
+                joined.unlink(missing_ok=True)
+            except TypeError:
+                if joined.exists():
+                    joined.unlink()
+            except OSError:
+                pass
+
+
+def convert_rvc(body: dict) -> bytes:
+    if not isinstance(body, dict):
+        raise ValueError("body must be an object")
+    faas = _load_faas()
+    if not _ckpt_path(faas).is_file():
+        raise RuntimeError("missing faas.pth")
+    if not _index_path(faas).is_file():
+        raise RuntimeError("missing faas index")
+    raw_b64 = body.get("wav") or body.get("audio") or ""
+    if not isinstance(raw_b64, str) or not raw_b64.strip():
+        raise ValueError("missing wav")
+    try:
+        wav_in = base64.b64decode(raw_b64)
+    except Exception:
+        raise ValueError("bad wav")
+    wav_in = _check_wav(wav_in)
+    f0_method = str(body.get("f0_method") or "rmvpe")
+    if f0_method not in ("rmvpe", "pm"):
+        raise ValueError("bad f0")
+    try:
+        resample = int(body.get("resample_sr", 0))
+    except (TypeError, ValueError):
+        raise ValueError("bad resample")
+    if resample not in (0, 16000, 32000, 40000, 44100, 48000):
+        raise ValueError("bad resample")
+    pitch = int(round(_num(FAAS_BOUNDS, body, "pitch", 0)))
+    index_rate = _num(FAAS_BOUNDS, body, "index_rate", 0.75)
+    echo = _num(FAAS_BOUNDS, body, "echo", 0.115)
+    protect = _num(FAAS_BOUNDS, body, "protect", 0.33)
+    rms_mix = _num(FAAS_BOUNDS, body, "rms_mix_rate", 1.0)
+    broadcast = _broadcast_key(body, faas)
+    tmp = Path(tempfile.mkdtemp(prefix="faas_rvc_"))
+    in_wav = tmp / "in.wav"
+    out_wav = tmp / "out.wav"
+    try:
+        in_wav.write_bytes(wav_in)
+        groups = faas.prepare_and_split([in_wav], tmp)
+        converted = _rvc(
+            faas, groups, tmp / "rvc", pitch, index_rate,
+            f0_method, protect, rms_mix, resample,
+        )
+        segs = converted[0] if converted else []
+        if not segs:
+            raise RuntimeError("rvc produced no audio")
+        _finish(faas, segs, out_wav, broadcast, echo)
+        return _check_wav(out_wav.read_bytes())
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def meta() -> dict:
     faas = _load_faas()
     ckpt = _ckpt_path(faas)
@@ -164,6 +267,9 @@ def meta() -> dict:
     return {
         "default": "faas",
         "max_chars": MAX_CHARS,
+        "rvc": True,
+        "rvc_path": "/speech-api/rvc",
+        "tts": "cloudflare",
         "voices": {
             "lessac": {
                 "engine": "piper",
@@ -196,7 +302,7 @@ def meta() -> dict:
                 "bounds": FAAS_BOUNDS,
                 "defaults": {
                     "length_scale": 0.78,
-                    "broadcast": "B",
+                    "broadcast": "off",
                     "pitch": 0,
                     "index_rate": 0.75,
                     "echo": 0.115,
@@ -362,9 +468,7 @@ def synthesize_faas(body: dict, text: str) -> bytes:
         raise RuntimeError("missing faas index")
 
     length_scale = _num(FAAS_BOUNDS, body, "length_scale", 0.78)
-    broadcast = str(body.get("broadcast") or "B").upper()
-    if broadcast not in faas.BROADCAST_BASE:
-        raise ValueError("bad broadcast")
+    broadcast = _broadcast_key(body, faas)
     f0_method = str(body.get("f0_method") or "rmvpe")
     if f0_method not in ("rmvpe", "pm"):
         raise ValueError("bad f0")
@@ -393,10 +497,7 @@ def synthesize_faas(body: dict, text: str) -> bytes:
         segs = converted[0] if converted else []
         if not segs:
             raise RuntimeError("faas produced no audio")
-        faas.finish_one(
-            segs, out_wav, broadcast, echo,
-            wav_sr=22050, wav_ch=1, make_ogg=False,
-        )
+        _finish(faas, segs, out_wav, broadcast, echo)
         return _check_wav(out_wav.read_bytes())
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -432,14 +533,42 @@ class Handler(SimpleHTTPRequestHandler):
     def _path(self) -> str:
         return urlparse(self.path).path
 
+    def _cors(self) -> None:
+        origin = (self.headers.get("Origin") or "").strip()
+        self.send_header("Access-Control-Allow-Origin", origin or "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Expose-Headers", "Content-Type, Content-Length")
+        self.send_header("Access-Control-Max-Age", "86400")
+        if origin:
+            self.send_header("Vary", "Origin")
+
     def _send_json(self, code: int, obj: dict) -> None:
         raw = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", "no-store")
+        self._cors()
         self.end_headers()
         self.wfile.write(raw)
+
+    def _send_wav(self, wav: bytes) -> None:
+        self.send_response(200)
+        self.send_header("Content-Type", "audio/wav")
+        self.send_header("Content-Length", str(len(wav)))
+        self.send_header("Cache-Control", "no-store")
+        self._cors()
+        self.end_headers()
+        self.wfile.write(wav)
+
+    def do_OPTIONS(self) -> None:
+        if self._path() not in ("/speech-api", "/speech-api/", "/speech-api/rvc", "/speech-api/rvc/"):
+            self.send_error(404)
+            return
+        self.send_response(204)
+        self._cors()
+        self.end_headers()
 
     def do_GET(self) -> None:
         if self._path() in ("/speech-api", "/speech-api/"):
@@ -453,28 +582,31 @@ class Handler(SimpleHTTPRequestHandler):
         super().do_GET()
 
     def do_POST(self) -> None:
-        if self._path() not in ("/speech-api", "/speech-api/"):
+        path = self._path()
+        is_rvc = path in ("/speech-api/rvc", "/speech-api/rvc/")
+        if path not in ("/speech-api", "/speech-api/") and not is_rvc:
             self._send_json(404, {"error": "unknown"})
             return
         try:
             length = int(self.headers.get("Content-Length") or "0")
         except ValueError:
             length = 0
-        if length <= 0 or length > 64 * 1024:
+        limit = 12 * 1024 * 1024 if is_rvc else 64 * 1024
+        if length <= 0 or length > limit:
             self._send_json(400, {"error": "bad body"})
             return
         raw = self.rfile.read(length)
         try:
-            wav = synthesize(json.loads(raw.decode("utf-8")))
+            body = json.loads(raw.decode("utf-8"))
+            if is_rvc:
+                with _LOCK:
+                    wav = convert_rvc(body)
+            else:
+                wav = synthesize(body)
         except Exception as exc:
             self._send_json(400, {"error": str(exc)})
             return
-        self.send_response(200)
-        self.send_header("Content-Type", "audio/wav")
-        self.send_header("Content-Length", str(len(wav)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(wav)
+        self._send_wav(wav)
 
 
 def main() -> None:

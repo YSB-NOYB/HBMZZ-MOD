@@ -17,7 +17,7 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="HBMZZ 语音合成">
 <meta property="og:description" content="lessac 与法斯两套音色，文本进，WAV 出。">
-<link rel="stylesheet" href="assets/site.css?v=speechplay5">
+<link rel="stylesheet" href="assets/site.css?v=speechplay6">
 <link rel="stylesheet" href="assets/reveal.css?v=2">
 <style>
 #speech-audio { display: block; width: 100%; margin-top: 14px; }
@@ -57,7 +57,7 @@
       <h1>把一段字说成语音</h1>
       <p class="lead">
         音色开关会换掉下面整块控制。打开这个网页就能合成，不用下仓库、不用走路、不用下载模型。
-        lessac 是女声，法斯是男声广播：语速、A/B/C、变调、回声都在这一页调。点合成，云端出 WAV。
+        TTS 走云端 Worker。本机若开着 RVC 会自动接上；广播效果自己勾，不强迫。
       </p>
       <p class="lead" id="speech-engine">法斯 · faas_gen · RVC 链 · 广播 A/B/C</p>
     </div>
@@ -139,7 +139,7 @@
                     <input type="range" id="r-faas-index" min="0" max="1" step="0.01" value="0">
                     <input type="number" id="n-faas-index" min="0" max="1" step="0.01" value="0">
                   </div>
-                  <span class="hint">0 关闭 RVC 混合（默认）。大于 0 才走 index-rate。</span>
+                  <span class="hint" id="speech-rvc-state">探测本机 RVC… 探测不到就关掉这条滑条。广播效果仍是你自己勾。</span>
                 </div>
                 <div class="speech-field">
                   <label for="n-faas-echo">回声</label>
@@ -221,7 +221,7 @@
             <a class="btn btn--ghost" id="speech-dl" hidden download="hbmzz-faas.wav">下载 WAV</a>
           </div>
         </form>
-        <p class="speech-status" id="speech-status" role="status">云端 Worker 合成。广播效果默认关，RVC 混合默认关。合成后若没出声，再点播放。</p>
+        <p class="speech-status" id="speech-status" role="status">云端 TTS。广播效果自己勾。正在探测本机 RVC…</p>
         <audio id="speech-audio" controls playsinline preload="auto"></audio>
       </div>
     </div>
@@ -263,8 +263,8 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=speechplay5"></script>
-<script src="assets/site.js?v=speechplay5"></script>
+<script src="assets/data.js?v=speechplay6"></script>
+<script src="assets/site.js?v=speechplay6"></script>
 <script src="assets/reveal.js?v=2"></script>
 <script>
 (function () {
@@ -283,6 +283,9 @@
   var objectUrl = "";
   var lastBuf = null;
   var apiUrl = CLOUD_API;
+  var rvcUrl = "";
+  var rvcLive = false;
+  var RVC_INDEX_ON = 0.75;
   var actx = null;
   var bufferSource = null;
 
@@ -328,8 +331,8 @@
       engine.textContent = "lessac · 云端女声";
       hint.textContent = "最长 200 字。lessac 是英文女声，句子用英文。";
     } else {
-      engine.textContent = "法斯 · faas_gen · RVC 链 · 广播 A/B/C";
-      hint.textContent = "最长 200 字。法斯按英文广播训练，句子用英文。";
+      engine.textContent = rvcLive ? "法斯 · 云端 TTS · 本机 RVC" : "法斯 · 云端 TTS · 无本机 RVC";
+      hint.textContent = "最长 200 字。法斯按英文广播训练，句子用英文。广播效果自己勾。";
     }
   }
 
@@ -477,7 +480,124 @@
   broadcastOn.addEventListener("change", syncBroadcast);
   syncBroadcast();
 
+  function rvcControls() {
+    return [
+      document.getElementById("speech-f0"),
+      document.getElementById("speech-resample"),
+      document.getElementById("r-faas-index"),
+      document.getElementById("n-faas-index"),
+      document.getElementById("r-faas-protect"),
+      document.getElementById("n-faas-protect"),
+      document.getElementById("r-faas-rms"),
+      document.getElementById("n-faas-rms")
+    ];
+  }
+
+  function refreshStatusHint() {
+    if (current === "lessac") {
+      setStatus("云端 TTS。合成后若没出声，再点播放。");
+      return;
+    }
+    if (rvcLive) {
+      setStatus("云端 TTS · 本机 RVC 在线。广播效果自己勾，不强迫。合成后若没出声，再点播放。");
+    } else {
+      setStatus("云端 TTS · 本机没有 RVC。广播效果自己勾。合成后若没出声，再点播放。");
+    }
+  }
+
+  function setRvcLive(on, url) {
+    rvcLive = !!on;
+    rvcUrl = on ? url : "";
+    rvcControls().forEach(function (el) {
+      if (el) el.disabled = !rvcLive;
+    });
+    var indexRange = document.getElementById("r-faas-index");
+    var indexNum = document.getElementById("n-faas-index");
+    if (rvcLive) {
+      if (indexNum && Number(indexNum.value) <= 0) {
+        indexRange.value = String(RVC_INDEX_ON);
+        indexNum.value = String(RVC_INDEX_ON);
+      }
+    } else if (indexRange && indexNum) {
+      indexRange.value = "0";
+      indexNum.value = "0";
+    }
+    var note = document.getElementById("speech-rvc-state");
+    if (note) {
+      note.textContent = rvcLive
+        ? "本机 RVC 在线，可调 index-rate。广播效果仍是你自己勾。"
+        : "本机没有 RVC，这条滑条关掉。广播效果仍是你自己勾。";
+    }
+    showVoice(current);
+    refreshStatusHint();
+  }
+
+  function looksLikeRvc(body) {
+    return !!(body && body.rvc === true && body.voices && body.voices.faas);
+  }
+
+  function probeRvc() {
+    var urls = [];
+    var host = location.hostname;
+    var local = host === "127.0.0.1" || host === "localhost";
+    if (location.protocol === "http:" && local && location.port === "8766") {
+      urls.push("/speech-api");
+    }
+    if (local || location.protocol === "file:") {
+      urls.push("http://127.0.0.1:8766/speech-api");
+      urls.push("http://localhost:8766/speech-api");
+    }
+    var i = 0;
+    function next() {
+      if (i >= urls.length) {
+        setRvcLive(false, "");
+        return;
+      }
+      var url = urls[i++];
+      fetch(url, { method: "GET", cache: "no-store" }).then(function (res) {
+        if (!res.ok) throw new Error("no");
+        return res.json();
+      }).then(function (body) {
+        if (!looksLikeRvc(body)) throw new Error("no");
+        var root = url.replace(/\/?speech-api\/?$/, "");
+        setRvcLive(true, root + (body.rvc_path || "/speech-api/rvc"));
+      }).catch(function () { next(); });
+    }
+    if (!urls.length) setRvcLive(false, "");
+    else next();
+  }
+
+  function bufToB64(buf) {
+    var bytes = new Uint8Array(buf);
+    var chunk = 0x8000;
+    var s = "";
+    var i;
+    for (i = 0; i < bytes.length; i += chunk) {
+      s += String.fromCharCode.apply(null, bytes.subarray(i, Math.min(i + chunk, bytes.length)));
+    }
+    return btoa(s);
+  }
+
+  function readWav(res) {
+    return res.arrayBuffer().then(function (buf) {
+      var bytes = new Uint8Array(buf);
+      var riff = bytes.length >= 12 &&
+        bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46;
+      if (!res.ok || !riff) {
+        var message = "合成失败 " + res.status;
+        try {
+          var body = JSON.parse(new TextDecoder("utf-8").decode(bytes));
+          if (body && body.error) message = body.error;
+        } catch (err) {}
+        throw new Error(message);
+      }
+      return buf;
+    });
+  }
+
   showVoice("faas");
+  setRvcLive(false, "");
+  probeRvc();
 
   voicePick.addEventListener("change", function () {
     showVoice(voicePick.value);
@@ -490,7 +610,7 @@
     audio.removeAttribute("src");
     dl.hidden = true;
     dl.removeAttribute("href");
-    setStatus("云端合成，点一下就出 WAV。合成后若没出声，再点播放。");
+    refreshStatusHint();
   });
 
   playBtn.addEventListener("click", function () {
@@ -509,7 +629,12 @@
     stopBuffer();
     go.disabled = true;
     playBtn.disabled = true;
-    setStatus("正在合成…");
+    setStatus("正在云端合成…");
+    var broadcast = document.getElementById("speech-broadcast-on").checked
+      ? document.getElementById("speech-broadcast").value
+      : "off";
+    var idx = current === "faas" ? val("n-faas-index") : 0;
+    var useRvc = current === "faas" && rvcLive && !!rvcUrl && idx > 0.001;
     var payload;
     if (current === "lessac") {
       payload = {
@@ -527,37 +652,38 @@
         voice: "faas",
         text: text.value,
         length_scale: val("n-faas-speed"),
-        broadcast: document.getElementById("speech-broadcast-on").checked
-          ? document.getElementById("speech-broadcast").value
-          : "off",
+        broadcast: useRvc ? "off" : broadcast,
         f0_method: document.getElementById("speech-f0").value,
         resample_sr: Number(document.getElementById("speech-resample").value),
-        pitch: val("n-faas-pitch"),
-        index_rate: val("n-faas-index"),
-        echo: val("n-faas-echo"),
+        pitch: useRvc ? 0 : val("n-faas-pitch"),
+        index_rate: 0,
+        echo: useRvc ? 0 : val("n-faas-echo"),
         protect: val("n-faas-protect"),
         rms_mix_rate: val("n-faas-rms")
       };
     }
-    fetch(apiUrl, {
+    fetch(CLOUD_API, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
-    }).then(function (res) {
-      return res.arrayBuffer().then(function (buf) {
-        var bytes = new Uint8Array(buf);
-        var riff = bytes.length >= 12 &&
-          bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46;
-        if (!res.ok || !riff) {
-          var message = "合成失败 " + res.status;
-          try {
-            var body = JSON.parse(new TextDecoder("utf-8").decode(bytes));
-            if (body && body.error) message = body.error;
-          } catch (err) {}
-          throw new Error(message);
-        }
-        return buf;
-      });
+    }).then(readWav).then(function (buf) {
+      if (!useRvc) return buf;
+      setStatus("云端 WAV 已到，正在本机 RVC…");
+      return fetch(rvcUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          wav: bufToB64(buf),
+          broadcast: broadcast,
+          f0_method: document.getElementById("speech-f0").value,
+          resample_sr: Number(document.getElementById("speech-resample").value),
+          pitch: val("n-faas-pitch"),
+          index_rate: idx,
+          echo: val("n-faas-echo"),
+          protect: val("n-faas-protect"),
+          rms_mix_rate: val("n-faas-rms")
+        })
+      }).then(readWav);
     }).then(function (buf) {
       var info = wavInfo(buf);
       if (!info.ok) {

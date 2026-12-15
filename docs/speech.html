@@ -354,7 +354,7 @@
     setStatus("");
   }).catch(function () {
     engine.textContent = "这一页要由仓库里的 tools/site/speech-server.py 打开，浏览器才能调用本机音色。";
-    setStatus("在仓库根目录运行：python tools/site/speech-server.py  然后打开 http://127.0.0.1:8766/speech.html。法斯链路需设置 HBMZZ_FAAS_GEN 指向 faas_gen.py；Piper 解释器可用 HBMZZ_TTS_PYTHON。");
+    setStatus("在仓库根目录运行：python tools/site/speech-server.py  然后打开 http://127.0.0.1:8766/speech.html。配置从 tools/site/speech.env.example 读取；路径不对就复制成 speech.env 再改。");
     go.disabled = true;
   });
 })();

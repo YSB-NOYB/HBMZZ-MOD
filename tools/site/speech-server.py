@@ -5,19 +5,21 @@ lessac: Piper en_US-lessac-medium only. Real piper CLI parameters.
 法斯: existing faas.pth chain (Piper draft, RVC, broadcast, echo).
 Does not download a model.
 
-Paths are repo-relative or env vars (not machine-specific drives):
+Config (first match wins: process env, then speech.env, then speech.env.example):
 
-  HBMZZ_TTS_PYTHON   Python that has piper installed (default: this interpreter)
+  HBMZZ_TTS_PYTHON   Python that has piper installed
   HBMZZ_PIPER_MODEL  lessac .onnx (default: tts_model_parts/en_US-lessac-medium.onnx)
-  HBMZZ_FAAS_GEN     path to faas_gen.py (default: tools/site/faas_gen.py if present)
+  HBMZZ_FAAS_GEN     path to faas_gen.py
   HBMZZ_SPEECH_HOST  bind address (default: 127.0.0.1)
   HBMZZ_SPEECH_PORT  port (default: 8766)
 
-Run from anywhere:
+Copy tools/site/speech.env.example to tools/site/speech.env if the example
+paths do not match this machine. Paths in those files are relative to the
+repo root. Then:
 
   python tools/site/speech-server.py
 
-then open http://127.0.0.1:8766/speech.html
+and open http://127.0.0.1:8766/speech.html
 """
 from __future__ import annotations
 
@@ -36,10 +38,33 @@ from urllib.parse import urlparse
 REPO = Path(__file__).resolve().parents[2]
 DOCS = REPO / "docs"
 TTS_DIR = REPO / "tts_model_parts"
-HOST = os.environ.get("HBMZZ_SPEECH_HOST", "127.0.0.1").strip() or "127.0.0.1"
-PORT = int(os.environ.get("HBMZZ_SPEECH_PORT", "8766"))
+SITE_DIR = Path(__file__).resolve().parent
 MAX_CHARS = 200
 MAX_WAV_BYTES = 8 * 1024 * 1024
+
+
+def _load_env_file(path: Path, preset: set, override: bool) -> None:
+    if not path.is_file():
+        return
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+            value = value[1:-1]
+        if not key or key in preset:
+            continue
+        if not override and key in os.environ:
+            continue
+        os.environ[key] = value
+
+
+_PRESET_ENV = {key for key in os.environ if key.startswith("HBMZZ_")}
+_load_env_file(SITE_DIR / "speech.env.example", _PRESET_ENV, False)
+_load_env_file(SITE_DIR / "speech.env", _PRESET_ENV, True)
 
 
 def _path_from_env(name: str, default: Path) -> Path:
@@ -52,6 +77,8 @@ def _path_from_env(name: str, default: Path) -> Path:
     return path
 
 
+HOST = os.environ.get("HBMZZ_SPEECH_HOST", "127.0.0.1").strip() or "127.0.0.1"
+PORT = int(os.environ.get("HBMZZ_SPEECH_PORT", "8766"))
 PY = _path_from_env("HBMZZ_TTS_PYTHON", Path(sys.executable))
 PIPER_MODEL = _path_from_env(
     "HBMZZ_PIPER_MODEL", TTS_DIR / "en_US-lessac-medium.onnx"
@@ -442,11 +469,11 @@ def main() -> None:
     if not DOCS.is_dir():
         _fail("missing docs/ (run from the HBMZZ-MOD repo)")
     if not PY.is_file():
-        _fail("missing python interpreter " + str(PY) + " (set HBMZZ_TTS_PYTHON)")
+        _fail("missing python interpreter " + str(PY) + " (copy tools/site/speech.env.example to speech.env)")
     if not PIPER_MODEL.is_file():
-        _fail("missing lessac model " + str(PIPER_MODEL) + " (set HBMZZ_PIPER_MODEL)")
+        _fail("missing lessac model " + str(PIPER_MODEL) + " (copy tools/site/speech.env.example to speech.env)")
     if not FAAS_GEN.is_file():
-        _fail("missing faas_gen.py " + str(FAAS_GEN) + " (set HBMZZ_FAAS_GEN)")
+        _fail("missing faas_gen.py " + str(FAAS_GEN) + " (copy tools/site/speech.env.example to speech.env)")
     faas = _load_faas()
     ckpt = _ckpt_path(faas)
     index = _index_path(faas)

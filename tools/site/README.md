@@ -74,5 +74,19 @@ python tools/site/audit_html.py
 想更接近线上就起个静态服务：
 
 ```bash
-python -m http.server 8080 --directory docs
+python tools/site/serve.py
 ```
+
+## 语音合成
+
+`docs/speech.html` 要由本机 TTS 服务打开。配置在 `tools/site/speech.env.example`
+（路径相对仓库根目录）。复制成 `tools/site/speech.env` 后按本机改；不复制时
+服务器也会读这份 example。
+
+```bash
+# 只需在路径对不上时复制
+copy tools\site\speech.env.example tools\site\speech.env
+python tools/site/speech-server.py
+```
+
+然后打开 http://127.0.0.1:8766/speech.html 。`speech.env` 不进仓库。

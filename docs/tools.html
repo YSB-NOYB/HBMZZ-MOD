@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>reasim 工作台 — HBMZZ 离线音频效果工具</title>
-<meta name="description" content="HBMZZ 音频播放器 reasim 信号链的离线工作台：把干净的音频变成「装在铁皮箱里的破喇叭」放出来的声音。拖文件进来、调参数、试听、批量导出 16-bit WAV。纯本地处理，不上传。">
+<meta name="description" content="HBMZZ 音频播放器 reasim 信号链的离线工作台：拖两份音频或两枚参数合成一首，再变成「装在铁皮箱里的破喇叭」。试听、削频、导出 16-bit WAV。纯本地处理，不上传。">
 <meta name="theme-color" content="#0a0c0f">
 <link rel="icon" href="assets/brand/logo-mark.svg" type="image/svg+xml">
 <link rel="icon" href="assets/brand/favicon-32.png" sizes="32x32" type="image/png">
@@ -70,6 +70,7 @@ code{background:rgba(255,255,255,.05);border:1px solid var(--line-soft);border-r
 .page-head .kicker{font:600 11px/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--amber);margin-bottom:14px}
 .page-head h1 .hl{color:var(--amber)}
 .page-head p.lead{margin:18px 0 0;max-width:min(68ch,100%);color:var(--text-dim);font-size:16.5px}
+.page-head p.lead + p.lead{margin-top:10px}
 .section{padding:56px 0}
 .section + .section{border-top:1px solid var(--line-soft)}
 .section-head{margin-bottom:28px}
@@ -163,6 +164,48 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border:0;border-radiu
 .note h3{font:600 13px/1.5 var(--mono);letter-spacing:.06em;color:var(--amber);margin-bottom:10px}
 .note p{font-size:13.5px;color:var(--text-dim);margin:0}
 kbd{background:var(--panel-3);border:1px solid var(--line);border-radius:3px;padding:1px 6px;font-size:11.5px;color:var(--text)}
+.ctl.disabled{opacity:.4;pointer-events:none}
+
+/* ---- 削频（Notch）调音 ---- */
+.notchbox{border:1px solid var(--amber-dim);border-radius:var(--radius);background:rgba(245,165,36,.03);padding:14px 16px;margin-bottom:16px}
+.notchbox h4{font:600 13px/1.4 var(--mono);letter-spacing:.04em;color:var(--amber-hi);margin:0 0 4px}
+.notchbox .nsub{font:11.5px/1.5 var(--sans);color:var(--text-mute);margin-bottom:12px}
+.freq-quick{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 12px}
+.freq-quick button{flex:1;min-width:52px;padding:6px 4px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel-2);color:var(--text-dim);cursor:pointer;font:600 11px/1 var(--mono)}
+.freq-quick button:hover{border-color:var(--amber-dim);color:var(--amber-hi)}
+
+/* ---- 两页联动状态条 ---- */
+.linkbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:10px 16px;margin-bottom:20px;font:500 12px/1.5 var(--mono);color:var(--text-dim)}
+.linkbar .ldot{width:9px;height:9px;border-radius:50%;background:#6b7280;flex:0 0 auto;box-shadow:0 0 0 3px rgba(107,114,128,.12)}
+.linkbar.online .ldot{background:var(--green);box-shadow:0 0 0 3px rgba(70,194,106,.15)}
+.linkbar .lstate{color:var(--text);font-weight:600}
+.linkbar .lsep{color:var(--line)}
+.linkbar .ltrack{color:var(--amber);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46vw}
+.linkbar a{color:var(--text-dim);text-decoration:none;margin-left:auto;white-space:nowrap}
+.linkbar a:hover{color:var(--amber-hi)}
+
+/* ---- 两轨合成 / 参数片 ---- */
+.mixbox,.synthbox{border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.015);padding:12px 14px;margin-top:14px}
+.mixbox h4,.synthbox h4{font:600 12px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--amber);margin:0 0 8px}
+.mix-row{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-bottom:10px}
+.mix-row select{width:100%;background:var(--panel-3);color:var(--text);border:1px solid var(--line);border-radius:var(--radius);padding:6px 8px;font:500 12px/1.4 var(--mono)}
+.mix-plus{color:var(--amber);font:700 14px/1 var(--mono);text-align:center}
+.chip-row{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.chip{border:1px solid var(--line);background:var(--panel-2);color:var(--text-dim);border-radius:2px;padding:5px 9px;font:600 11.5px/1 var(--mono);cursor:grab;user-select:none}
+.chip:hover{border-color:var(--amber-dim);color:var(--amber-hi)}
+.chip.on{border-color:var(--amber);color:var(--amber-hi);background:rgba(245,165,36,.08)}
+.synth-pad{min-height:72px;border:1px dashed var(--line);border-radius:var(--radius);padding:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start}
+.synth-pad.over{border-color:var(--amber);background:rgba(245,165,36,.05)}
+.synth-pad .empty{color:var(--text-mute);font:12px/1.5 var(--sans)}
+.pad-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--amber-dim);background:rgba(245,165,36,.1);color:var(--amber-hi);border-radius:2px;padding:4px 8px;font:600 11.5px/1 var(--mono)}
+.pad-chip button{background:none;border:0;color:var(--text-mute);cursor:pointer;font:700 12px/1 var(--mono);padding:0}
+.transport{display:flex;align-items:center;gap:10px;margin-top:10px}
+.transport input[type=range]{flex:1}
+.t-time{font:600 11.5px/1 var(--mono);color:var(--text-mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.blend-slots{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.slot{border:1px dashed var(--line);border-radius:var(--radius);padding:10px;min-height:44px;font:500 12px/1.4 var(--mono);color:var(--text-mute)}
+.slot.over{border-color:var(--amber);color:var(--amber)}
+.slot.has{border-style:solid;border-color:var(--amber-dim);color:var(--amber-hi);background:rgba(245,165,36,.06)}
 </style>
 </head>
 <body>
@@ -194,10 +237,18 @@ kbd{background:var(--panel-3);border:1px solid var(--line);border-radius:3px;pad
     <div class="kicker">HBMZZ · 离线工具</div>
     <h1>reasim <span class="hl">工作台</span></h1>
     <p class="lead">模组里音频播放器那台「装在铁皮箱里的破喇叭」的信号链，搬到了网页上。拖文件进来、调参数、试听，然后批量导出 16-bit WAV；网页版还附加了一个可调混响声场。</p>
-    <p class="lead">算法逐行移植自 <code>com.rsaudio.audio.ReasimDsp</code>，系数与处理顺序和游戏内一致。所有处理都在你的浏览器里完成，<strong>文件不离开本机</strong>。</p>
+    <p class="lead">拖两份音频或两枚参数片，工作台会<strong>合成一首</strong>再过信号链——不会叠成两首同时响。算法逐行移植自 <code>com.rsaudio.audio.ReasimDsp</code>。所有处理都在你的浏览器里完成，<strong>文件不离开本机</strong>。</p>
   </div>
 
   <div class="wrap">
+    <div class="linkbar" id="linkbar">
+      <span class="ldot"></span>
+      <span>与内部工具「音乐」联动</span>
+      <span class="lstate" id="linkState">未连接</span>
+      <span class="lsep">·</span>
+      <span class="ltrack" id="linkTrack">音乐页未在播放</span>
+      <a href="internal-tools.html#music">打开音乐 ↗</a>
+    </div>
     <section class="section">
       <div class="studio">
         <!-- 左：文件 + 报告 -->
@@ -206,13 +257,32 @@ kbd{background:var(--panel-3);border:1px solid var(--line);border-radius:3px;pad
             <h3>音频文件（支持批量）</h3>
             <div class="dropzone" id="drop" role="button" tabindex="0" aria-label="选择或拖入音频文件">
               <div class="dz-main">拖文件到这里，或点击选择</div>
-              <div class="dz-sub">mp3 / ogg / wav / m4a / flac / aac … 浏览器能解码的就行</div>
+              <div class="dz-sub">mp3 / ogg / wav / m4a / flac / aac … 两份一起拖会合成一首，不会叠播</div>
             </div>
             <ul id="fileList"></ul>
             <div class="rowbtn">
               <button class="btn" id="btnClear" type="button">清空列表</button>
+              <button class="btn" id="btnTone" type="button">加入测试音</button>
               <button class="btn" id="btnExportOne" type="button">导出选中（WAV）</button>
               <button class="btn primary" id="btnExportAll" type="button">批量导出全部（WAV）</button>
+            </div>
+            <div class="mixbox" id="mixBox">
+              <h4>两轨合成一首</h4>
+              <p class="room-hint">两份音频合成<strong>一条</strong>立体声再进 reasim。对齐叠加或交叉淡化，峰值自动压到 0.89，不会两首叠着响。</p>
+              <label class="switch on" id="swMix"><span class="box"></span>启用两轨合成</label>
+              <div class="mix-row">
+                <select id="mixA" aria-label="合成轨 A"></select>
+                <span class="mix-plus">+</span>
+                <select id="mixB" aria-label="合成轨 B"></select>
+              </div>
+              <div class="ctl"><div class="lab"><span>A / B 比例</span><span class="val" id="vMixRatio">50 / 50</span></div>
+                <input type="range" id="sMixRatio" min="0" max="100" step="1" value="50" aria-label="合成比例"></div>
+              <div class="rowbtn" style="margin-top:0">
+                <button class="btn" id="btnMixOverlay" type="button">从头叠加</button>
+                <button class="btn" id="btnMixXfade" type="button">交叉淡化</button>
+                <button class="btn primary" id="btnExportMix" type="button">导出合成曲</button>
+              </div>
+              <div class="room-read" id="mixRead">需要两份已解码音频</div>
             </div>
             <div class="dl-links" id="dlLinks"></div>
             <div class="dl-hint" id="dlHint">若点导出后没有自动下载，直接点上面绿色链接保存文件。</div>
@@ -268,24 +338,74 @@ kbd{background:var(--panel-3);border:1px solid var(--line);border-radius:3px;pad
             <div class="ctl"><div class="lab"><span>沙沙声（带限白噪 + 爆裂）</span><span class="val" id="vStatic">0.10</span></div>
               <input type="range" id="sStatic" min="0" max="1" step="0.01" value="0.1" aria-label="沙沙声"></div>
 
+            <div class="notchbox">
+              <h4>削频调音台 · Notch / 陷波</h4>
+              <div class="nsub">真正削减某个频率：二阶陷波滤波器（RBJ biquad），只压低中心频率附近、其余不动。调完实时同步到内部工具「音乐」正在播放的声音。</div>
+              <label class="switch" id="swNotch"><span class="box"></span>启用削频</label>
+              <div class="freq-quick" id="notchQuick">
+                <button type="button" data-hz="50">50Hz 工频</button>
+                <button type="button" data-hz="100">100Hz 嗡</button>
+                <button type="button" data-hz="440">440Hz</button>
+                <button type="button" data-hz="1000">1kHz</button>
+                <button type="button" data-hz="3000">3kHz 刺耳</button>
+                <button type="button" data-hz="8000">8kHz</button>
+              </div>
+              <div class="ctl"><div class="lab"><span>中心频率</span><span class="val" id="vNotchFreq">1000 Hz</span></div>
+                <input type="range" id="sNotchFreq" min="0" max="1000" step="1" value="566" aria-label="削频中心频率"></div>
+              <div class="ctl"><div class="lab"><span>削减宽度（Q，越大越窄越精准）</span><span class="val" id="vNotchQ">8.0</span></div>
+                <input type="range" id="sNotchQ" min="0.5" max="40" step="0.1" value="8" aria-label="削频 Q"></div>
+              <div class="ctl"><div class="lab"><span>削减深度</span><span class="val" id="vNotchDepth">100%</span></div>
+                <input type="range" id="sNotchDepth" min="0" max="1" step="0.01" value="1" aria-label="削频深度"></div>
+              <div class="room-read" id="notchRead">关 · 20Hz–20kHz 对数刻度</div>
+            </div>
+
             <h3 style="margin-top:22px;">预设</h3>
+            <p class="room-hint">点击套用一组；拖到下面两个槽里会<strong>合成一组参数</strong>，不会把两套效果叠成两首。</p>
             <div class="preset-row">
-              <button class="preset on" data-preset="default" type="button">默认</button>
-              <button class="preset" data-preset="light" type="button">轻破音</button>
-              <button class="preset" data-preset="heavy" type="button">重破音</button>
-              <button class="preset" data-preset="radio" type="button">老收音机</button>
+              <button class="preset on" data-preset="default" type="button" draggable="true">默认</button>
+              <button class="preset" data-preset="light" type="button" draggable="true">轻破音</button>
+              <button class="preset" data-preset="heavy" type="button" draggable="true">重破音</button>
+              <button class="preset" data-preset="radio" type="button" draggable="true">老收音机</button>
+            </div>
+            <div class="blend-slots">
+              <div class="slot" id="slotA" data-slot="A">拖预设到槽 A</div>
+              <div class="slot" id="slotB" data-slot="B">拖预设到槽 B</div>
+            </div>
+            <div class="ctl"><div class="lab"><span>参数合成（A → B）</span><span class="val" id="vMorph">50%</span></div>
+              <input type="range" id="sMorph" min="0" max="100" step="1" value="50" aria-label="参数合成"></div>
+            <div class="rowbtn" style="margin-top:0">
+              <button class="btn" id="btnSaveParams" type="button">导出参数 JSON</button>
+              <button class="btn" id="btnLoadParams" type="button">导入参数</button>
+            </div>
+
+            <div class="synthbox">
+              <h4>参数片合成垫</h4>
+              <p class="room-hint">把音高 / 波形拖进垫子。两枚音高合成<strong>一首双声部</strong>，再过 reasim；不会开两条播放器叠在一起。</p>
+              <div class="chip-row" id="chipPalette"></div>
+              <div class="synth-pad" id="synthPad"><span class="empty" id="padEmpty">拖参数片到这里</span></div>
+              <div class="rowbtn">
+                <button class="btn" id="btnClearPad" type="button">清空垫子</button>
+                <button class="btn primary" id="btnPlaySynth" type="button">合成并播放</button>
+              </div>
             </div>
 
             <h3 style="margin-top:22px;">试听</h3>
             <div class="rowbtn" style="margin-top:0">
-              <button class="btn primary" id="btnPlay" type="button">▶ 播放选中（处理后）</button>
+              <button class="btn primary" id="btnPlay" type="button">▶ 播放（合成后）</button>
               <button class="btn" id="btnStop" type="button">■ 停止</button>
+              <button class="btn" id="btnAB" type="button">A/B 原声</button>
+              <button class="btn" id="btnLoop" type="button">循环</button>
+            </div>
+            <div class="transport">
+              <span class="t-time" id="tCur">0:00</span>
+              <input type="range" id="sSeek" min="0" max="1000" value="0" step="1" aria-label="进度">
+              <span class="t-time" id="tDur">0:00</span>
             </div>
             <div class="msg" id="msgPlay" style="color:var(--text-mute)"></div>
           </div>
 
           <div class="panel">
-            <h3>信号链（①–⑤、⑦ 与游戏内一致，⑥ 为网页版附加）</h3>
+            <h3>信号链（①–⑤、⑦ 与游戏内一致，⑥⑧ 为网页版附加）</h3>
             <ol class="chain">
               <li><b>①</b>增益（0–200%）</li>
               <li><b>②</b>失真：tanh 软削 + 位深 16→6 + 去直流</li>
@@ -294,6 +414,7 @@ kbd{background:var(--panel-3);border:1px solid var(--line);border-radius:3px;pad
               <li><b>⑤</b>回声：一阶低通反馈，延迟 90–280ms 随湿声</li>
               <li><b>⑥</b>混响：8 梳线并联 + 5 级全通声场（独立开关，默认关）</li>
               <li><b>⑦</b>软限幅 ±0.95</li>
+              <li><b>⑧</b>削频：RBJ 二阶陷波（网页版附加，可同步到音乐页）</li>
             </ol>
           </div>
         </div>
@@ -309,6 +430,10 @@ kbd{background:var(--panel-3);border:1px solid var(--line);border-radius:3px;pad
         <div class="note">
           <h3>关于回声（房间自动）</h3>
           <p>游戏里的「回声自动」是客户端实时探测房间大小。工作台没有真实世界，所以搬了一个<b>手动版</b>：六个方向各给一个 0–16 格距离滑条（0 = 贴墙、16 = 望不到头）+ 周围实心方块占比 + 「头顶看得到天」开关。算法与 <code>ReasimEnvironment.java</code> 同构——<code>0.85 × 密闭度 + 0.35 × (实心占比 − 0.40)</code>，露天再乘 0.35，结果钳在 0–0.95。关掉自动开关就退回纯手动回声滑条，数值含义与游戏内手动模式一致，延迟 90ms（0.00）到 280ms（1.00）。</p>
+        </div>
+        <div class="note">
+          <h3>两份素材合成一首</h3>
+          <p>拖进两份音频、或把两枚音高参数片放进合成垫，工作台先把它们混成<strong>一条</strong>立体声，再过一遍 reasim。以前的叠播（两条 BufferSource 同时响）已经拆掉：播放前会停掉所有声源，异步处理用代数标记，晚到的那次不会再开一条。</p>
         </div>
         <div class="note">
           <h3>关于输出格式</h3>
@@ -507,6 +632,50 @@ class ReasimDsp {
 }
 function clamp(v, a, b) { if (Number.isNaN(v)) return a; return v < a ? a : (v > b ? b : v); }
 
+/* ================= NotchFilter：RBJ biquad 陷波（削频调音，网页版附加） =================
+   H(s) = (s² + ω₀²) / (s² + (ω₀/Q)s + ω₀²)，只压中心频率附近，Q 越大越窄。
+   depth 用干湿混合实现：depth=1 全陷波，0 不削。逐通道独立状态。            */
+class NotchFilter {
+  constructor(sampleRate, channels) {
+    this.sr = sampleRate > 0 ? sampleRate : 44100;
+    this.ch = channels > 0 ? channels : 2;
+    this.x1 = new Float32Array(this.ch);
+    this.x2 = new Float32Array(this.ch);
+    this.y1 = new Float32Array(this.ch);
+    this.y2 = new Float32Array(this.ch);
+    this.enabled = false; this.depth = 1;
+    this.b0 = 1; this.b1 = 0; this.b2 = 1; this.a1 = 0; this.a2 = 0;
+  }
+  configure(p) {
+    this.enabled = !!p.enabled;
+    this.depth = clamp(p.depth, 0, 1);
+    var f0 = clamp(p.freq, 20, this.sr * 0.49);
+    var Q = clamp(p.q, 0.25, 60);
+    var w0 = 2 * Math.PI * f0 / this.sr;
+    var cw = Math.cos(w0), alpha = Math.sin(w0) / (2 * Q);
+    var a0 = 1 + alpha;
+    this.b0 = 1 / a0; this.b1 = (-2 * cw) / a0; this.b2 = 1 / a0;
+    this.a1 = (-2 * cw) / a0; this.a2 = (1 - alpha) / a0;
+  }
+  reset() { this.x1.fill(0); this.x2.fill(0); this.y1.fill(0); this.y2.fill(0); }
+  process(data) {
+    if (!this.enabled || this.depth <= 0.0001) return data;
+    var ch = data.length, n = data[0].length;
+    var depth = this.depth, b0 = this.b0, b1 = this.b1, b2 = this.b2, a1 = this.a1, a2 = this.a2;
+    for (var c = 0; c < ch; c++) {
+      var buf = data[c], x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+      for (var i = 0; i < n; i++) {
+        var x = buf[i];
+        var y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+        x2 = x1; x1 = x; y2 = y1; y1 = y;
+        buf[i] = x + (y - x) * depth;
+      }
+      this.x1[c] = x1; this.x2[c] = x2; this.y1[c] = y1; this.y2[c] = y2;
+    }
+    return data;
+  }
+}
+
 /* ================= SchroederReverb：多抽头声场混响（⑥ 网页版附加后级，非 Java 移植部分） ================= */
 class SchroederReverb {
   constructor(sampleRate, channels) {
@@ -637,9 +806,94 @@ function encodeWav(floatChannels, sampleRate) {
   var $ = function (id) { return document.getElementById(id); };
   var files = [];
   var selected = 0;
-  var playSrc = null;
+  var playNodes = [];
+  var playGen = 0;
+  var playStartedAt = 0;
+  var playOffset = 0;
+  var playDuration = 0;
+  var playLoop = false;
+  var playDry = false;
+  var seekTimer = 0;
+  var lastPlayBuf = null;
+  var lastDryBuf = null;
+  var lastPlayRate = 44100;
 
   var params = { enabled: true, volume: 1, echo: 0.30, distortion: 0, hiss: 0.18, staticNoise: 0.10 };
+
+  /* ---- 削频（Notch 陷波，网页版附加调音台；与音乐页实时同步） ---- */
+  var notch = { enabled: false, freq: 1000, q: 8, depth: 1 };
+  function sliderToHz(v) { return 20 * Math.pow(1000, v / 1000); }
+  function hzToSlider(hz) { return Math.round(1000 * Math.log(hz / 20) / Math.log(1000)); }
+  function notchReadout() {
+    if (!notch.enabled) { $("notchRead").textContent = "关 · 中心 " + Math.round(notch.freq) + "Hz（未生效）"; return; }
+    $("notchRead").textContent = "开 · 削 " + Math.round(notch.freq) + "Hz · Q " + notch.q.toFixed(1) + " · 深度 " + Math.round(notch.depth * 100) + "%";
+  }
+  function bindNotch() {
+    var sf = $("sNotchFreq"), sq = $("sNotchQ"), sd = $("sNotchDepth");
+    sf.addEventListener("input", function () {
+      notch.freq = clamp(sliderToHz(parseFloat(sf.value)), 20, 20000);
+      $("vNotchFreq").textContent = (notch.freq >= 1000 ? (notch.freq / 1000).toFixed(2) + " kHz" : Math.round(notch.freq) + " Hz");
+      notchReadout(); linkSendNotch();
+    });
+    sq.addEventListener("input", function () {
+      notch.q = parseFloat(sq.value); $("vNotchQ").textContent = notch.q.toFixed(1);
+      notchReadout(); linkSendNotch();
+    });
+    sd.addEventListener("input", function () {
+      notch.depth = parseFloat(sd.value); $("vNotchDepth").textContent = Math.round(notch.depth * 100) + "%";
+      notchReadout(); linkSendNotch();
+    });
+    $("swNotch").addEventListener("click", function () {
+      notch.enabled = !notch.enabled; $("swNotch").classList.toggle("on", notch.enabled);
+      notchReadout(); linkSendNotch();
+    });
+    $("notchQuick").addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      var hz = parseFloat(b.getAttribute("data-hz")); if (!hz) return;
+      notch.freq = hz; sf.value = hzToSlider(hz);
+      $("vNotchFreq").textContent = hz >= 1000 ? (hz / 1000).toFixed(2) + " kHz" : hz + " Hz";
+      if (!notch.enabled) { notch.enabled = true; $("swNotch").classList.add("on"); }
+      notchReadout(); linkSendNotch();
+    });
+    notch.freq = clamp(sliderToHz(parseFloat(sf.value)), 20, 20000);
+    $("vNotchFreq").textContent = (notch.freq / 1000).toFixed(2) + " kHz";
+    notch.q = parseFloat(sq.value); $("vNotchQ").textContent = notch.q.toFixed(1);
+    notch.depth = parseFloat(sd.value); $("vNotchDepth").textContent = Math.round(notch.depth * 100) + "%";
+    notchReadout();
+  }
+
+  /* ---- 音乐页联动：BroadcastChannel 优先，localStorage 回退同源不同标签页 ---- */
+  var LINK_KEY = "hbmzz-audio-link";
+  var LINK_CH = null;
+  try { if (window.BroadcastChannel) LINK_CH = new BroadcastChannel("hbmzz-music-link"); } catch (e) {}
+  var linkPeerAt = 0;
+  function linkPost(msg) {
+    msg.from = "tools"; msg.ts = Date.now();
+    if (LINK_CH) { try { LINK_CH.postMessage(msg); } catch (e) {} }
+    try { localStorage.setItem(LINK_KEY, JSON.stringify(msg)); } catch (e) {}
+  }
+  function linkSendNotch() { linkPost({ type: "notch", notch: { enabled: notch.enabled, freq: notch.freq, q: notch.q, depth: notch.depth } }); }
+  function linkAnnounce() { linkPost({ type: "hello" }); }
+  function linkUI() {
+    var on = (Date.now() - linkPeerAt) < 8000;
+    $("linkbar").classList.toggle("online", on);
+    $("linkState").textContent = on ? "已连接" : "未连接";
+  }
+  function linkOnMessage(m) {
+    if (!m || m.from !== "music") return;
+    linkPeerAt = Date.now(); linkUI();
+    if (m.type === "hello") { linkSendNotch(); }
+    else if (m.type === "track" && m.track) {
+      var t = m.track;
+      $("linkTrack").textContent = (t.playing ? "♪ " : "⏸ ") + (t.title || "未在播放") + (t.artist ? " — " + t.artist : "");
+    }
+  }
+  if (LINK_CH) LINK_CH.onmessage = function (e) { linkOnMessage(e.data); };
+  window.addEventListener("storage", function (e) {
+    if (e.key === LINK_KEY && e.newValue) { try { linkOnMessage(JSON.parse(e.newValue)); } catch (er) {} }
+  });
+  setInterval(function () { linkAnnounce(); linkUI(); }, 3500);
+  linkAnnounce(); linkUI();
 
   /* ---- 混响（⑥ 网页版附加后级，独立开关，不写进 params/预设） ---- */
   var reverb = { enabled: false, mix: 0, decay: 1.5, tone: 0.7, preDelayMs: 10 };
@@ -743,6 +997,7 @@ function encodeWav(floatChannels, sampleRate) {
     var update = function () {
       params[key] = parseFloat(el.value);
       $(valId).textContent = fmt(params[key]);
+      if (key === "echo") updateRoomUI();
     };
     el.addEventListener("input", update);
     update();
@@ -756,13 +1011,22 @@ function encodeWav(floatChannels, sampleRate) {
   function setEnabled(on) {
     params.enabled = on;
     $("swEnabled").classList.toggle("on", on);
-    // 混响有独立开关，不随主开关一起禁用（.rctl 除外）
     document.querySelectorAll(".ctl:not(.rctl)").forEach(function (c) { c.classList.toggle("disabled", !on); });
   }
   $("swEnabled").addEventListener("click", function () { setEnabled(!params.enabled); });
   initRoomUI();
+  bindNotch();
 
   var SLIDERS = { volume: "sVolume", echo: "sEcho", distortion: "sDist", hiss: "sHiss", staticNoise: "sStatic" };
+  function applyParamSet(p) {
+    Object.assign(params, p);
+    for (var k in SLIDERS) {
+      if (p[k] == null) continue;
+      $(SLIDERS[k]).value = p[k];
+      $(SLIDERS[k]).dispatchEvent(new Event("input"));
+    }
+    setEnabled(p.enabled !== false);
+  }
   function markPreset() {
     document.querySelectorAll(".preset").forEach(function (b) { b.classList.remove("on"); });
   }
@@ -770,13 +1034,318 @@ function encodeWav(floatChannels, sampleRate) {
     b.addEventListener("click", function () {
       var p = PRESETS[b.getAttribute("data-preset")];
       if (!p) return;
-      Object.assign(params, p);
-      for (var k in SLIDERS) { $(SLIDERS[k]).value = p[k]; $(SLIDERS[k]).dispatchEvent(new Event("input")); }
-      setEnabled(p.enabled);
+      applyParamSet(p);
       markPreset();
       b.classList.add("on");
     });
+    b.addEventListener("dragstart", function (e) {
+      e.dataTransfer.setData("application/x-hbmzz-preset", b.getAttribute("data-preset"));
+      e.dataTransfer.effectAllowed = "copy";
+    });
   });
+
+  /* ---- 两套预设合成一组参数 ---- */
+  var blend = { A: null, B: null, t: 0.5 };
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function morphParams() {
+    if (!blend.A || !blend.B) return;
+    var a = PRESETS[blend.A], b = PRESETS[blend.B], t = blend.t;
+    applyParamSet({
+      enabled: true,
+      volume: lerp(a.volume, b.volume, t),
+      echo: lerp(a.echo, b.echo, t),
+      distortion: lerp(a.distortion, b.distortion, t),
+      hiss: lerp(a.hiss, b.hiss, t),
+      staticNoise: lerp(a.staticNoise, b.staticNoise, t)
+    });
+    markPreset();
+  }
+  function slotLabel(key) {
+    var names = { default: "默认", light: "轻破音", heavy: "重破音", radio: "老收音机" };
+    return names[key] || key;
+  }
+  function bindSlot(el) {
+    el.addEventListener("dragover", function (e) { e.preventDefault(); el.classList.add("over"); });
+    el.addEventListener("dragleave", function () { el.classList.remove("over"); });
+    el.addEventListener("drop", function (e) {
+      e.preventDefault(); el.classList.remove("over");
+      var key = e.dataTransfer.getData("application/x-hbmzz-preset");
+      if (!key || !PRESETS[key]) return;
+      blend[el.dataset.slot] = key;
+      el.classList.add("has");
+      el.textContent = "槽 " + el.dataset.slot + " · " + slotLabel(key);
+      morphParams();
+    });
+  }
+  bindSlot($("slotA")); bindSlot($("slotB"));
+  $("sMorph").addEventListener("input", function () {
+    blend.t = parseFloat($("sMorph").value) / 100;
+    $("vMorph").textContent = Math.round(blend.t * 100) + "%";
+    morphParams();
+  });
+
+  $("btnSaveParams").addEventListener("click", function () {
+    var blob = new Blob([JSON.stringify({ params: params, reverb: reverb, notch: notch, room: room }, null, 2)], { type: "application/json" });
+    download(blob, "reasim-params.json");
+  });
+  $("btnLoadParams").addEventListener("click", function () {
+    var inp = document.createElement("input");
+    inp.type = "file"; inp.accept = "application/json,.json";
+    inp.addEventListener("change", function () {
+      var f = inp.files[0]; if (!f) return;
+      f.text().then(function (t) {
+        var d = JSON.parse(t);
+        if (d.params) applyParamSet(d.params);
+        if (d.reverb) {
+          Object.assign(reverb, d.reverb);
+          $("sRmix").value = reverb.mix; $("sRdecay").value = reverb.decay;
+          $("sRtone").value = reverb.tone; $("sRpre").value = reverb.preDelayMs;
+          $("sRmix").dispatchEvent(new Event("input"));
+          $("sRdecay").dispatchEvent(new Event("input"));
+          $("sRtone").dispatchEvent(new Event("input"));
+          $("sRpre").dispatchEvent(new Event("input"));
+          toggleReverbUI();
+        }
+        if (d.notch) {
+          Object.assign(notch, d.notch);
+          $("sNotchFreq").value = hzToSlider(notch.freq);
+          $("sNotchQ").value = notch.q; $("sNotchDepth").value = notch.depth;
+          $("swNotch").classList.toggle("on", notch.enabled);
+          $("sNotchFreq").dispatchEvent(new Event("input"));
+          $("sNotchQ").dispatchEvent(new Event("input"));
+          $("sNotchDepth").dispatchEvent(new Event("input"));
+        }
+        msg("已导入参数");
+      }).catch(function (e) { msg("导入失败：" + e.message, true); });
+    });
+    inp.click();
+  });
+
+  /* ---- 参数片合成垫：多枚参数合成一首，不开多条播放器 ---- */
+  var CHIPS = [
+    { id: "c3", kind: "pitch", label: "C3", freq: 130.81 },
+    { id: "g3", kind: "pitch", label: "G3", freq: 196.00 },
+    { id: "c4", kind: "pitch", label: "C4", freq: 261.63 },
+    { id: "e4", kind: "pitch", label: "E4", freq: 329.63 },
+    { id: "g4", kind: "pitch", label: "G4", freq: 392.00 },
+    { id: "a4", kind: "pitch", label: "A4", freq: 440.00 },
+    { id: "sine", kind: "wave", label: "正弦", wave: "sine" },
+    { id: "square", kind: "wave", label: "方波", wave: "square" },
+    { id: "saw", kind: "wave", label: "锯齿", wave: "saw" },
+    { id: "noise", kind: "wave", label: "噪声", wave: "noise" },
+    { id: "bpm80", kind: "tempo", label: "80 BPM", bpm: 80 },
+    { id: "bpm110", kind: "tempo", label: "110 BPM", bpm: 110 },
+    { id: "bpm140", kind: "tempo", label: "140 BPM", bpm: 140 }
+  ];
+  var padChips = [];
+  function chipById(id) {
+    for (var i = 0; i < CHIPS.length; i++) if (CHIPS[i].id === id) return CHIPS[i];
+    return null;
+  }
+  function osc(type, phase) {
+    var t = phase - Math.floor(phase);
+    if (type === "square") return t < 0.5 ? 1 : -1;
+    if (type === "saw") return t * 2 - 1;
+    if (type === "noise") return Math.sin(phase * 12.9898) * 43758.5453 % 1 * 2 - 1;
+    return Math.sin(2 * Math.PI * t);
+  }
+  function peakLimit(L, R, cap) {
+    var peak = 0, i, a;
+    for (i = 0; i < L.length; i++) {
+      a = Math.abs(L[i]); if (a > peak) peak = a;
+      a = Math.abs(R[i]); if (a > peak) peak = a;
+    }
+    if (peak > cap) {
+      var k = cap / peak;
+      for (i = 0; i < L.length; i++) { L[i] *= k; R[i] *= k; }
+    }
+    return peak;
+  }
+  function generateFromChips(chips) {
+    var pitches = chips.filter(function (c) { return c.kind === "pitch"; });
+    var waves = chips.filter(function (c) { return c.kind === "wave"; });
+    var tempos = chips.filter(function (c) { return c.kind === "tempo"; });
+    var bpm = tempos.length ? tempos[tempos.length - 1].bpm : 110;
+    var sr = 44100, bars = 4, beats = 4;
+    var sec = bars * beats * 60 / bpm;
+    var n = Math.round(sr * sec);
+    var L = new Float32Array(n), R = new Float32Array(n);
+    if (!pitches.length) pitches = [{ freq: 261.63, label: "C4", kind: "pitch" }];
+    var waveLead = (waves[0] && waves[0].wave) || "sine";
+    var waveBass = (waves[1] && waves[1].wave) || waveLead;
+    var pattern = [0, 0, 2, 4, 4, 2, 0, 0, 4, 5, 7, 7, 5, 4, 2, 0];
+    pitches.forEach(function (p, vi) {
+      var wave = vi === 0 ? waveLead : waveBass;
+      var isBass = vi > 0 && pitches.length > 1;
+      var pan = pitches.length === 1 ? 0 : (vi / (pitches.length - 1)) * 1.2 - 0.6;
+      var gL = Math.min(1, 1 - pan) * 0.22;
+      var gR = Math.min(1, 1 + pan) * 0.22;
+      var stepDur = 60 / bpm / (isBass ? 1 : 1);
+      var steps = Math.ceil(sec / stepDur);
+      var phase = 0;
+      for (var s = 0; s < steps; s++) {
+        var deg = pattern[s % pattern.length];
+        var f = p.freq * Math.pow(2, deg / 12);
+        if (isBass) f *= 0.5;
+        var start = Math.round(s * stepDur * sr);
+        var len = Math.round(stepDur * sr * 0.88);
+        for (var i = 0; i < len; i++) {
+          var idx = start + i; if (idx >= n) break;
+          var env = Math.min(1, i / (0.012 * sr), (len - i) / (0.05 * sr));
+          phase += f / sr;
+          var v = osc(wave, phase) * env;
+          L[idx] += v * gL;
+          R[idx] += v * gR;
+        }
+      }
+    });
+    peakLimit(L, R, 0.89);
+    return {
+      channels: [L, R],
+      sampleRate: sr,
+      name: chips.map(function (c) { return c.label; }).join("+") || "synth"
+    };
+  }
+  function renderPad() {
+    var pad = $("synthPad");
+    pad.innerHTML = "";
+    if (!padChips.length) {
+      var empty = document.createElement("span");
+      empty.className = "empty"; empty.id = "padEmpty";
+      empty.textContent = "拖参数片到这里";
+      pad.appendChild(empty);
+      return;
+    }
+    padChips.forEach(function (c, i) {
+      var el = document.createElement("span");
+      el.className = "pad-chip";
+      el.textContent = c.label + " ";
+      var x = document.createElement("button");
+      x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "移除 " + c.label);
+      x.addEventListener("click", function () { padChips.splice(i, 1); renderPad(); });
+      el.appendChild(x);
+      pad.appendChild(el);
+    });
+  }
+  (function initChips() {
+    var pal = $("chipPalette");
+    CHIPS.forEach(function (c) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "chip"; b.draggable = true;
+      b.textContent = c.label; b.dataset.chip = c.id;
+      b.addEventListener("dragstart", function (e) {
+        e.dataTransfer.setData("application/x-hbmzz-chip", c.id);
+        e.dataTransfer.effectAllowed = "copy";
+      });
+      b.addEventListener("click", function () {
+        padChips.push(Object.assign({}, c));
+        renderPad();
+      });
+      pal.appendChild(b);
+    });
+    var pad = $("synthPad");
+    pad.addEventListener("dragover", function (e) { e.preventDefault(); pad.classList.add("over"); });
+    pad.addEventListener("dragleave", function () { pad.classList.remove("over"); });
+    pad.addEventListener("drop", function (e) {
+      e.preventDefault(); pad.classList.remove("over");
+      var id = e.dataTransfer.getData("application/x-hbmzz-chip");
+      var c = chipById(id);
+      if (!c) return;
+      padChips.push(Object.assign({}, c));
+      renderPad();
+    });
+  })();
+  $("btnClearPad").addEventListener("click", function () { padChips.length = 0; renderPad(); });
+  $("btnPlaySynth").addEventListener("click", function () { playSource("synth"); });
+
+  /* ---- 两轨合成一首 ---- */
+  var mixOn = true;
+  var mixMode = "overlay";
+  var mixRatio = 0.5;
+  function decodedCount() {
+    return files.filter(function (f) { return f.decoded; }).length;
+  }
+  function refreshMixUI() {
+    var a = $("mixA"), b = $("mixB");
+    var curA = a.value, curB = b.value;
+    a.innerHTML = ""; b.innerHTML = "";
+    files.forEach(function (it, i) {
+      if (!it.decoded) return;
+      var o1 = document.createElement("option"); o1.value = String(i); o1.textContent = it.name;
+      var o2 = document.createElement("option"); o2.value = String(i); o2.textContent = it.name;
+      a.appendChild(o1); b.appendChild(o2);
+    });
+    if (a.options.length) a.value = curA && a.querySelector('option[value="' + curA + '"]') ? curA : a.options[0].value;
+    if (b.options.length) {
+      var fallback = b.options.length > 1 ? b.options[1].value : b.options[0].value;
+      b.value = curB && b.querySelector('option[value="' + curB + '"]') && curB !== a.value ? curB : fallback;
+    }
+    $("swMix").classList.toggle("on", mixOn);
+    $("btnMixOverlay").classList.toggle("primary", mixMode === "overlay");
+    $("btnMixXfade").classList.toggle("primary", mixMode === "xfade");
+    var n = decodedCount();
+    if (n < 2) $("mixRead").textContent = "需要两份已解码音频才能合成一首";
+    else $("mixRead").textContent = (mixOn ? "开 · " : "关 · ") + (mixMode === "xfade" ? "交叉淡化" : "从头叠加") + " · 输出一条立体声";
+  }
+  function toStereo(src) {
+    if (src.channels.length === 1) return [src.channels[0], src.channels[0]];
+    return [src.channels[0], src.channels[1]];
+  }
+  function resampleTo(ch, fromRate, toRate) {
+    if (fromRate === toRate) return ch;
+    var n = Math.max(1, Math.round(ch.length * toRate / fromRate));
+    var out = new Float32Array(n);
+    var scale = (ch.length - 1) / Math.max(1, n - 1);
+    for (var i = 0; i < n; i++) {
+      var x = i * scale, i0 = x | 0, f = x - i0;
+      var i1 = i0 + 1 < ch.length ? i0 + 1 : i0;
+      out[i] = ch[i0] + (ch[i1] - ch[i0]) * f;
+    }
+    return out;
+  }
+  function mixDecoded(srcA, srcB, ratio, mode) {
+    var sr = Math.max(srcA.sampleRate, srcB.sampleRate);
+    var A = toStereo(srcA).map(function (c) { return resampleTo(c, srcA.sampleRate, sr); });
+    var B = toStereo(srcB).map(function (c) { return resampleTo(c, srcB.sampleRate, sr); });
+    var gA = Math.cos(ratio * Math.PI * 0.5), gB = Math.sin(ratio * Math.PI * 0.5);
+    var n, L, R, i;
+    if (mode === "xfade") {
+      var fade = Math.min(A[0].length, B[0].length, Math.round(sr * 4));
+      n = A[0].length + B[0].length - fade;
+      L = new Float32Array(n); R = new Float32Array(n);
+      for (i = 0; i < A[0].length; i++) {
+        var fa = i > A[0].length - fade ? (A[0].length - i) / fade : 1;
+        L[i] += A[0][i] * gA * fa;
+        R[i] += A[1][i] * gA * fa;
+      }
+      var off = A[0].length - fade;
+      for (i = 0; i < B[0].length; i++) {
+        var fb = i < fade ? i / fade : 1;
+        L[off + i] += B[0][i] * gB * fb;
+        R[off + i] += B[1][i] * gB * fb;
+      }
+    } else {
+      n = Math.max(A[0].length, B[0].length);
+      L = new Float32Array(n); R = new Float32Array(n);
+      for (i = 0; i < A[0].length; i++) { L[i] += A[0][i] * gA; R[i] += A[1][i] * gA; }
+      for (i = 0; i < B[0].length; i++) { L[i] += B[0][i] * gB; R[i] += B[1][i] * gB; }
+    }
+    peakLimit(L, R, 0.89);
+    return {
+      channels: [L, R],
+      sampleRate: sr,
+      name: (srcA.name || "A") + "+" + (srcB.name || "B")
+    };
+  }
+  $("swMix").addEventListener("click", function () { mixOn = !mixOn; refreshMixUI(); });
+  $("sMixRatio").addEventListener("input", function () {
+    mixRatio = parseFloat($("sMixRatio").value) / 100;
+    $("vMixRatio").textContent = Math.round((1 - mixRatio) * 100) + " / " + Math.round(mixRatio * 100);
+  });
+  $("btnMixOverlay").addEventListener("click", function () { mixMode = "overlay"; refreshMixUI(); });
+  $("btnMixXfade").addEventListener("click", function () { mixMode = "xfade"; refreshMixUI(); });
+  $("mixA").addEventListener("change", refreshMixUI);
+  $("mixB").addEventListener("change", refreshMixUI);
 
   /* ---- 文件拖入 / 选择 ---- */
   var drop = $("drop");
@@ -804,10 +1373,31 @@ function encodeWav(floatChannels, sampleRate) {
   function decodeBuffer(buf) {
     return ctx().decodeAudioData(buf).then(function (audio) {
       return {
-        channels: Array.from({ length: audio.numberOfChannels }, function (_, c) { return audio.getChannelData(c); }),
+        channels: Array.from({ length: audio.numberOfChannels }, function (_, c) {
+          var src = audio.getChannelData(c);
+          var copy = new Float32Array(src.length);
+          copy.set(src);
+          return copy;
+        }),
         sampleRate: audio.sampleRate
       };
     });
+  }
+
+  function pushItem(name, decoded) {
+    var li = document.createElement("li");
+    li.innerHTML = '<span class="fname"></span><span class="fmeta"></span>';
+    li.querySelector(".fname").textContent = name;
+    $("fileList").appendChild(li);
+    var item = { name: name, li: li, decoded: decoded, stats: null };
+    files.push(item);
+    li.addEventListener("click", function () { selected = files.indexOf(item); refreshSelection(); });
+    if (decoded) {
+      li.querySelector(".fmeta").textContent =
+        (decoded.channels.length === 1 ? "单声道" : "立体声") + " · " +
+        decoded.sampleRate + "Hz · " + (decoded.channels[0].length / decoded.sampleRate).toFixed(1) + "s";
+    }
+    return item;
   }
 
   async function addFiles(list) {
@@ -815,58 +1405,81 @@ function encodeWav(floatChannels, sampleRate) {
       return f.type.indexOf("audio/") === 0 || /\.(mp3|ogg|oga|opus|flac|aac|m4a|wav|webm)$/i.test(f.name);
     });
     if (!audio.length) { msg("没有可识别的音频文件", true); return; }
+    stop();
     for (var i = 0; i < audio.length; i++) {
       var f = audio[i];
-      var li = document.createElement("li");
-      li.innerHTML = '<span class="fname"></span><span class="fmeta"></span>';
-      li.querySelector(".fname").textContent = f.name;
-      $("fileList").appendChild(li);
-      var item = { name: f.name, li: li, decoded: null, stats: null };
-      files.push(item);
-      (function (it) {
-        it.li.addEventListener("click", function () { selected = files.indexOf(it); refreshSelection(); });
-      })(item);
+      var item = pushItem(f.name, null);
       try {
         var buf = await f.arrayBuffer();
         item.decoded = await decodeBuffer(buf);
-        li.querySelector(".fmeta").textContent =
+        item.decoded.name = f.name;
+        item.li.querySelector(".fmeta").textContent =
           (item.decoded.channels.length === 1 ? "单声道" : "立体声") + " · " +
           item.decoded.sampleRate + "Hz · " + (item.decoded.channels[0].length / item.decoded.sampleRate).toFixed(1) + "s";
       } catch (err) {
-        li.querySelector(".fmeta").textContent = "解码失败";
-        li.classList.add("busy");
+        item.li.querySelector(".fmeta").textContent = "解码失败";
+        item.li.classList.add("busy");
       }
     }
     selected = files.length - 1;
+    if (decodedCount() >= 2) mixOn = true;
     refreshSelection();
+    refreshMixUI();
   }
 
+  function makeTestTone(freq, sec) {
+    var sr = 44100, n = Math.round(sr * sec);
+    var L = new Float32Array(n), R = new Float32Array(n);
+    for (var i = 0; i < n; i++) {
+      var env = Math.min(1, i / (sr * 0.02), (n - i) / (sr * 0.08));
+      var v = Math.sin(2 * Math.PI * freq * i / sr) * 0.28 * env;
+      L[i] = v; R[i] = v;
+    }
+    return { channels: [L, R], sampleRate: sr, name: freq + "Hz 测试音" };
+  }
+  $("btnTone").addEventListener("click", function () {
+    stop();
+    var a = makeTestTone(220, 2.4);
+    var b = makeTestTone(330, 2.4);
+    pushItem(a.name, a);
+    pushItem(b.name, b);
+    selected = files.length - 1;
+    mixOn = true;
+    refreshSelection();
+    refreshMixUI();
+    msg("已加入 220Hz + 330Hz 测试音，合成开关已开");
+  });
+
   /* ---- 处理 ---- */
-  function processItem(item, forStats) {
-    var src = item.decoded;
-    if (!src) throw new Error("文件未解码");
-    var ch = src.channels.length;
-    var chans = ch === 1 ? [src.channels[0], src.channels[0]] : src.channels.slice(0, 2);
-    var p = {
+  function snapshotParams() {
+    return {
       enabled: params.enabled,
       volume: clamp(params.volume, 0, 2),
-      echo: clamp(params.echo, 0, 1),
+      echo: clamp(room.auto ? autoEcho() : params.echo, 0, 1),
       distortion: clamp(params.distortion, 0, 1),
       hiss: clamp(params.hiss, 0, 1),
       staticNoise: clamp(params.staticNoise, 0, 1)
     };
+  }
+  function processDecoded(src, statsItem) {
+    if (!src) throw new Error("没有可处理的音频");
+    var chans = toStereo(src).map(function (c) { return c; });
+    var p = snapshotParams();
     var dsp = new ReasimDsp(src.sampleRate, 2);
-    p.echo = clamp(room.auto ? autoEcho() : p.echo, 0, 1);
     dsp.configure(p, p.echo);
     var t0 = performance.now();
     var out = dsp.process(chans);
-    // ⑥ 混响后级（网页版附加）：独立开关，湿声叠加后再过一次软限幅防爆音
     if (reverb.enabled && reverb.mix > 0.001) {
       var rv = new SchroederReverb(src.sampleRate, 2);
       rv.configure(reverb);
       out = rv.process(out);
       for (var cR = 0; cR < 2; cR++)
         for (var iR = 0; iR < out[cR].length; iR++) out[cR][iR] = ReasimDsp.limit(out[cR][iR]);
+    }
+    if (notch.enabled && notch.depth > 0.0001) {
+      var nf = new NotchFilter(src.sampleRate, 2);
+      nf.configure(notch);
+      out = nf.process(out);
     }
     var ms = performance.now() - t0;
     var prePeak = 0, postPeak = 0;
@@ -876,17 +1489,43 @@ function encodeWav(floatChannels, sampleRate) {
         var b = Math.abs(out[c][i]); if (b > postPeak) postPeak = b;
       }
     }
-    if (forStats) {
-      item.stats = { ms: ms, prePeak: prePeak, postPeak: postPeak, outBytes: out[0].length * 2 * 2, echo: p.echo };
-      renderStats(item);
+    if (statsItem) {
+      statsItem.stats = { ms: ms, prePeak: prePeak, postPeak: postPeak, outBytes: out[0].length * 2 * 2, echo: p.echo, name: src.name || statsItem.name };
+      renderStats(statsItem);
     }
-    return { channels: out, sampleRate: src.sampleRate };
+    return { channels: out, sampleRate: src.sampleRate, name: src.name || (statsItem && statsItem.name) || "reasim" };
   }
-  function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function processItem(item, forStats) {
+    return processDecoded(item.decoded, forStats ? item : null);
+  }
+  function currentSource() {
+    if (padChips.length) {
+      var gen = generateFromChips(padChips);
+      gen.name = gen.name + "_pad";
+      return gen;
+    }
+    if (mixOn && decodedCount() >= 2) {
+      var ia = parseInt($("mixA").value, 10);
+      var ib = parseInt($("mixB").value, 10);
+      var fa = files[ia], fb = files[ib];
+      if (fa && fb && fa.decoded && fb.decoded && fa !== fb) {
+        var mixed = mixDecoded(fa.decoded, fb.decoded, mixRatio, mixMode);
+        mixed.name = (fa.name.replace(/\.[^.]+$/, "") + "+" + fb.name.replace(/\.[^.]+$/, ""));
+        return mixed;
+      }
+    }
+    var it = files[selected];
+    if (it && it.decoded) {
+      var src = { channels: it.decoded.channels, sampleRate: it.decoded.sampleRate, name: it.name };
+      return src;
+    }
+    return null;
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function renderStats(item) {
     var s = item.stats;
     $("stats").innerHTML =
-      '<div>文件<b>' + esc(item.name) + "</b></div>" +
+      '<div>文件<b>' + esc(s.name || item.name) + "</b></div>" +
       '<div>处理耗时<b>' + s.ms.toFixed(0) + " ms</b></div>" +
       '<div>原峰值<b>' + (s.prePeak * 100).toFixed(1) + "%</b></div>" +
       '<div>结果峰值<b>' + (s.postPeak * 100).toFixed(1) + "%</b></div>" +
@@ -898,6 +1537,7 @@ function encodeWav(floatChannels, sampleRate) {
   function refreshSelection() {
     files.forEach(function (it, i) { it.li.classList.toggle("sel", i === selected); });
     if (files[selected] && files[selected].stats) renderStats(files[selected]);
+    refreshMixUI();
   }
 
   $("btnClear").addEventListener("click", function () {
@@ -906,9 +1546,10 @@ function encodeWav(floatChannels, sampleRate) {
     $("fileList").innerHTML = "";
     $("stats").innerHTML = '<div class="dim">—</div>'; msg("");
     $("dlLinks").innerHTML = ""; $("dlHint").style.display = "none";
+    refreshMixUI();
   });
 
-  function outName(name) { var base = name.replace(/\.[^.]+$/, ""); return base + "_reasim.wav"; }
+  function outName(name) { var base = String(name).replace(/\.[^.]+$/, ""); return base + "_reasim.wav"; }
   function download(blob, name) {
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -928,14 +1569,19 @@ function encodeWav(floatChannels, sampleRate) {
   }
 
   $("btnExportOne").addEventListener("click", function () {
-    var it = files[selected];
-    if (!it || !it.decoded) { msg("请先加载一个音频文件", true); return; }
+    var src = currentSource();
+    if (!src) { msg("请先加载音频、合成两轨，或放参数片", true); return; }
     msg("处理中…");
     try {
-      var res = processItem(it, true);
-      download(encodeWav(res.channels, res.sampleRate), outName(it.name));
-      msg("已导出 " + outName(it.name));
+      var stub = { name: src.name, stats: null };
+      var res = processDecoded(src, stub);
+      download(encodeWav(res.channels, res.sampleRate), outName(src.name));
+      msg("已导出 " + outName(src.name) + "（一首）");
     } catch (e) { msg("导出失败：" + e.message, true); }
+  });
+  $("btnExportMix").addEventListener("click", function () {
+    mixOn = true; refreshMixUI();
+    $("btnExportOne").click();
   });
   $("btnExportAll").addEventListener("click", async function () {
     var valid = files.filter(function (f) { return f.decoded; });
@@ -958,43 +1604,178 @@ function encodeWav(floatChannels, sampleRate) {
     msg("批量完成，共 " + valid.length + " 个文件");
   });
 
-  /* ---- 试听（Web Audio 直接回放，不走 <audio> 媒体元素） ---- */
-  function stop() {
-    if (playSrc) { try { playSrc.stop(); } catch (e) {} playSrc.disconnect(); playSrc = null; }
+  /* ---- 试听：永远只开一条 BufferSource，晚到的异步结果作废 ---- */
+  function fmtTime(s) {
+    if (!isFinite(s) || s < 0) s = 0;
+    s = Math.floor(s);
+    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
   }
-  $("btnPlay").addEventListener("click", async function () {
-    var it = files[selected];
-    if (!it || !it.decoded) { $("msgPlay").textContent = "请先加载一个音频文件"; return; }
+  function stop() {
+    playGen += 1;
+    playNodes.forEach(function (n) {
+      try { n.stop(); } catch (e) {}
+      try { n.disconnect(); } catch (e) {}
+    });
+    playNodes = [];
+    if (seekTimer) { cancelAnimationFrame(seekTimer); seekTimer = 0; }
+  }
+  function tickSeek() {
+    if (!playNodes.length) return;
+    var t = (ctx().currentTime - playStartedAt) + playOffset;
+    if (playLoop && playDuration > 0) t = t % playDuration;
+    if (t > playDuration) t = playDuration;
+    $("sSeek").value = playDuration > 0 ? Math.round(t / playDuration * 1000) : 0;
+    $("tCur").textContent = fmtTime(t);
+    seekTimer = requestAnimationFrame(tickSeek);
+  }
+  async function playSource(why) {
+    var src = currentSource();
+    if (!src) { $("msgPlay").textContent = "请先加载音频、合成两轨，或把参数片放进垫子"; return; }
     stop();
-    $("msgPlay").textContent = "处理中…";
+    var gen = playGen;
+    $("msgPlay").textContent = "处理中…（合成一首）";
     try {
       var c = ctx();
       await c.resume();
+      if (gen !== playGen) return;
       var t0 = performance.now();
-      var res = processItem(it, false);
-      var outCh = res.channels;
-      if (res.sampleRate !== c.sampleRate) {
-        var oc = new OfflineAudioContext(2, res.channels[0].length, res.sampleRate);
-        var ob = oc.createBuffer(2, res.channels[0].length, res.sampleRate);
-        for (var c0 = 0; c0 < 2; c0++) ob.getChannelData(c0).set(res.channels[c0]);
-        var nb = await oc.startRendering();
-        outCh = [nb.getChannelData(0), nb.getChannelData(1)];
+      var wet;
+      if (playDry) {
+        var dryOff = { enabled: false, volume: 1, echo: 0, distortion: 0, hiss: 0, staticNoise: 0 };
+        var dryDsp = new ReasimDsp(src.sampleRate, 2);
+        dryDsp.configure(dryOff, 0);
+        wet = { channels: dryDsp.process(toStereo(src)), sampleRate: src.sampleRate, name: src.name };
+      } else {
+        wet = processDecoded(src, { name: src.name, stats: null });
       }
+      if (gen !== playGen) return;
+      var outCh = wet.channels;
+      var rate = wet.sampleRate;
+      if (rate !== c.sampleRate) {
+        var oc = new OfflineAudioContext(2, outCh[0].length, rate);
+        var ob = oc.createBuffer(2, outCh[0].length, rate);
+        ob.getChannelData(0).set(outCh[0]); ob.getChannelData(1).set(outCh[1]);
+        var nb = await oc.startRendering();
+        if (gen !== playGen) return;
+        outCh = [nb.getChannelData(0), nb.getChannelData(1)];
+        rate = c.sampleRate;
+      }
+      lastPlayBuf = outCh;
+      lastDryBuf = playDry ? outCh : lastDryBuf;
+      lastPlayRate = c.sampleRate;
       var buf = c.createBuffer(2, outCh[0].length, c.sampleRate);
-      for (var c1 = 0; c1 < 2; c1++) buf.getChannelData(c1).set(outCh[c1]);
-      var src = c.createBufferSource();
-      src.buffer = buf;
-      src.connect(c.destination);
-      src.onended = function () { if (playSrc === src) { playSrc = null; $("msgPlay").textContent = ""; } };
-      src.start();
-      playSrc = src;
-      $("msgPlay").textContent = "播放中（处理后） · 耗时 " + (performance.now() - t0).toFixed(0) + " ms";
+      buf.getChannelData(0).set(outCh[0]);
+      buf.getChannelData(1).set(outCh[1]);
+      var node = c.createBufferSource();
+      node.buffer = buf;
+      node.loop = playLoop;
+      node.connect(c.destination);
+      node.onended = function () {
+        if (playNodes.indexOf(node) >= 0) {
+          playNodes = playNodes.filter(function (n) { return n !== node; });
+          if (!playNodes.length) $("msgPlay").textContent = "";
+        }
+      };
+      node.start();
+      playNodes = [node];
+      playStartedAt = c.currentTime;
+      playOffset = 0;
+      playDuration = buf.duration;
+      $("tDur").textContent = fmtTime(playDuration);
+      tickSeek();
+      var kind = padChips.length ? "参数片合成一首" : (mixOn && decodedCount() >= 2 ? "两轨合成一首" : "单轨");
+      $("msgPlay").textContent = "播放中 · " + kind + " · 声源 " + playNodes.length + " 条 · " + (performance.now() - t0).toFixed(0) + " ms" + (why === "synth" ? " · 垫子" : "");
     } catch (e) {
-      $("msgPlay").textContent = "播放失败：" + e.message;
+      if (gen === playGen) $("msgPlay").textContent = "播放失败：" + e.message;
+    }
+  }
+  $("btnPlay").addEventListener("click", function () { playSource("play"); });
+  $("btnStop").addEventListener("click", stop);
+  $("btnLoop").addEventListener("click", function () {
+    playLoop = !playLoop;
+    $("btnLoop").classList.toggle("primary", playLoop);
+    playNodes.forEach(function (n) { n.loop = playLoop; });
+  });
+  $("btnAB").addEventListener("click", function () {
+    playDry = !playDry;
+    $("btnAB").classList.toggle("primary", playDry);
+    $("btnAB").textContent = playDry ? "A/B 处理后" : "A/B 原声";
+    if (playNodes.length) playSource("ab");
+  });
+  $("sSeek").addEventListener("input", function () {
+    if (!lastPlayBuf || !playDuration) return;
+    var t = (parseFloat($("sSeek").value) / 1000) * playDuration;
+    var c = ctx();
+    var ch = playDry && lastDryBuf ? lastDryBuf : lastPlayBuf;
+    var buf = c.createBuffer(2, ch[0].length, lastPlayRate === c.sampleRate ? c.sampleRate : lastPlayRate);
+    try {
+      buf.getChannelData(0).set(ch[0]);
+      buf.getChannelData(1).set(ch[1]);
+    } catch (e) { return; }
+    var gen = playGen;
+    stop();
+    playGen = gen;
+    var node = c.createBufferSource();
+    node.buffer = buf;
+    node.loop = playLoop;
+    node.connect(c.destination);
+    node.start(0, t);
+    playNodes = [node];
+    playStartedAt = c.currentTime;
+    playOffset = t;
+    tickSeek();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+    if (e.code === "Space") {
+      e.preventDefault();
+      if (playNodes.length) stop(); else playSource("key");
     }
   });
-  $("btnStop").addEventListener("click", stop);
   window.addEventListener("beforeunload", stop);
+  refreshMixUI();
+
+  if (/\bselftest=1\b/.test(location.search)) {
+    try {
+      $("btnTone").click();
+      var src = currentSource();
+      var lines = [];
+      function assert(c, n) { lines.push((c ? "ok " : "FAIL ") + n); }
+      assert(!!src, "tone mix source");
+      assert(src && src.name && src.name.indexOf("+") >= 0, "two tones named as one mix");
+      assert(src && src.channels.length === 2, "one stereo buffer");
+      assert(src && src.channels[0].length === src.channels[1].length, "L/R same length");
+      padChips.push(Object.assign({}, chipById("c4")));
+      padChips.push(Object.assign({}, chipById("e4")));
+      renderPad();
+      var g = generateFromChips(padChips);
+      assert(g.channels.length === 2, "two pitch chips → one stereo piece");
+      assert(playNodes.length === 0, "no stacked sources");
+      var a = PRESETS.light, b = PRESETS.heavy, t = 0.5;
+      assert(Math.abs(lerp(a.volume, b.volume, t) - (a.volume + b.volume) / 2) < 1e-9, "param morph is one set");
+      var failed = lines.some(function (l) { return l.indexOf("FAIL") === 0; });
+      document.title = (failed ? "SELFTEST_FAIL" : "SELFTEST_OK") + " · " + lines.length;
+      $("msg").textContent = lines.join(" · ");
+      document.documentElement.setAttribute("data-selftest", failed ? "fail" : "ok");
+      playSource("selftest").then(function () {
+        var n = playNodes.length;
+        document.documentElement.setAttribute("data-play-nodes", String(n));
+        if (n !== 1) {
+          document.title = "SELFTEST_FAIL play nodes " + n;
+          document.documentElement.setAttribute("data-selftest", "fail");
+        } else {
+          document.title = "SELFTEST_OK · play1 · " + lines.length;
+        }
+        stop();
+      }).catch(function (e) {
+        document.title = "SELFTEST_FAIL play " + e.message;
+        document.documentElement.setAttribute("data-selftest", "fail");
+      });
+    } catch (err) {
+      document.title = "SELFTEST_FAIL " + err.message;
+      document.documentElement.setAttribute("data-selftest", "fail");
+    }
+  }
 })();
 
 /* 导航版本号：读 data.js 的 auto.version；拿不到就保持 "v—"，不猜版本。 */

@@ -17,10 +17,14 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="HBMZZ 语音合成">
 <meta property="og:description" content="lessac 与法斯两套音色，文本进，WAV 出。">
-<link rel="stylesheet" href="assets/site.css?v=b0fa54da46">
+<link rel="stylesheet" href="assets/site.css?v=speechplay1">
 <link rel="stylesheet" href="assets/reveal.css?v=2">
+<style>
+#speech-audio { display: block; width: 100%; margin-top: 14px; }
+#speech-audio[hidden] { display: none; }
+</style>
 </head>
-<body>
+<body data-no-dock>
 
 <header class="nav">
   <div class="nav-in">
@@ -82,7 +86,7 @@
           </div>
         </form>
         <p class="speech-status" id="speech-status" role="status"></p>
-        <audio id="speech-audio" controls hidden></audio>
+        <audio id="speech-audio" controls playsinline preload="auto" hidden></audio>
       </div>
     </div>
   </section>
@@ -124,7 +128,7 @@
 </footer>
 
 <script src="assets/data.js?v=f37c36fa33"></script>
-<script src="assets/site.js?v=792c6c8990"></script>
+<script src="assets/site.js?v=speechplay1"></script>
 <script src="assets/reveal.js?v=2"></script>
 <script>
 (function () {
@@ -144,6 +148,95 @@
   var objectUrl = "";
   var localApi = false;
   var apiUrl = "";
+  var actx = null;
+  var bufferSource = null;
+
+  function audioCtx() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!actx) actx = new AC();
+    if (actx.state === "suspended" && actx.resume) actx.resume();
+    return actx;
+  }
+
+  function stopBuffer() {
+    if (bufferSource) {
+      try { bufferSource.stop(0); } catch (err) {}
+      bufferSource = null;
+    }
+  }
+
+  function pauseDock() {
+    var dockAudio = document.querySelector("[data-dock-audio]");
+    if (dockAudio && !dockAudio.paused) dockAudio.pause();
+  }
+
+  function wavInfo(buf) {
+    var bytes = new Uint8Array(buf);
+    if (bytes.length < 44) return { ok: false, reason: "太短" };
+    if (!(bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46)) {
+      return { ok: false, reason: "不是 WAV" };
+    }
+    var view = new DataView(buf);
+    var sr = view.getUint32(24, true);
+    var off = 12;
+    var dataStart = 44;
+    var dataSize = 0;
+    while (off + 8 <= bytes.length) {
+      var id = String.fromCharCode(bytes[off], bytes[off + 1], bytes[off + 2], bytes[off + 3]);
+      var sz = view.getUint32(off + 4, true);
+      if (id === "data") {
+        dataStart = off + 8;
+        dataSize = sz;
+        break;
+      }
+      off += 8 + sz + (sz % 2);
+    }
+    if (!dataSize) dataSize = bytes.length - dataStart;
+    if (dataSize > bytes.length - dataStart) dataSize = bytes.length - dataStart;
+    var n = Math.floor(dataSize / 2);
+    var peak = 0;
+    var i;
+    for (i = 0; i < n; i++) {
+      var s = view.getInt16(dataStart + i * 2, true);
+      var a = s < 0 ? -s : s;
+      if (a > peak) peak = a;
+    }
+    return { ok: peak >= 80, sr: sr, samples: n, peak: peak, bytes: bytes.length };
+  }
+
+  function decodePlay(ctx, buf) {
+    return new Promise(function (resolve, reject) {
+      var settled = false;
+      function ok(decoded) {
+        if (settled) return;
+        settled = true;
+        resolve(decoded);
+      }
+      function bad(err) {
+        if (settled) return;
+        settled = true;
+        reject(err || new Error("解码失败"));
+      }
+      try {
+        var p = ctx.decodeAudioData(buf.slice(0), ok, bad);
+        if (p && typeof p.then === "function") p.then(ok, bad);
+      } catch (err) {
+        bad(err);
+      }
+    }).then(function (decoded) {
+      stopBuffer();
+      var src = ctx.createBufferSource();
+      var gain = ctx.createGain();
+      gain.gain.value = 1;
+      src.buffer = decoded;
+      src.connect(gain);
+      gain.connect(ctx.destination);
+      src.start(0);
+      bufferSource = src;
+      return decoded;
+    });
+  }
 
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -256,6 +349,8 @@
   }
 
   function clearAudio() {
+    stopBuffer();
+    audio.pause();
     if (objectUrl) URL.revokeObjectURL(objectUrl);
     objectUrl = "";
     audio.removeAttribute("src");
@@ -285,6 +380,9 @@
   form.addEventListener("submit", function (event) {
     event.preventDefault();
     if (!meta) return;
+    audioCtx();
+    pauseDock();
+    stopBuffer();
     go.disabled = true;
     setStatus("正在合成…");
     var payload;
@@ -322,25 +420,56 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     }).then(function (res) {
-      var kind = res.headers.get("Content-Type") || "";
-      if (!res.ok || kind.indexOf("audio/") !== 0) {
-        return res.json().then(function (body) {
-          throw new Error((body && body.error) || ("合成失败 " + res.status));
-        }, function () {
-          throw new Error("合成失败 " + res.status);
-        });
-      }
-      return res.blob();
+      return res.arrayBuffer().then(function (buf) {
+        var bytes = new Uint8Array(buf);
+        var riff = bytes.length >= 12 &&
+          bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46;
+        if (!res.ok || !riff) {
+          var message = "合成失败 " + res.status;
+          try {
+            var body = JSON.parse(new TextDecoder("utf-8").decode(bytes));
+            if (body && body.error) message = body.error;
+          } catch (err) {}
+          throw new Error(message);
+        }
+        return buf;
+      });
     });
-    job.then(function (blob) {
+    job.then(function (buf) {
+      var info = wavInfo(buf);
+      if (!info.ok) {
+        throw new Error(info.reason ? ("合成结果损坏：" + info.reason) : "合成是空的，没有可听样本");
+      }
       if (objectUrl) URL.revokeObjectURL(objectUrl);
-      objectUrl = URL.createObjectURL(blob);
+      var wav = new Blob([buf], { type: "audio/wav" });
+      objectUrl = URL.createObjectURL(wav);
+      audio.muted = false;
+      audio.volume = 1;
       audio.src = objectUrl;
       audio.hidden = false;
+      try { audio.load(); } catch (err) {}
       dl.href = objectUrl;
       dl.hidden = false;
-      setStatus("WAV · " + blob.size + " 字节");
-      audio.play().catch(function () {});
+      var line = "WAV · " + info.bytes + " 字节 · " + info.sr + " Hz · 峰值 " + info.peak;
+      var ctx = audioCtx();
+      function playNative() {
+        var p = audio.play();
+        if (p && p.catch) {
+          return p.catch(function () {
+            setStatus(line + " · 点播放器出声");
+          });
+        }
+      }
+      if (ctx) {
+        return decodePlay(ctx, buf).then(function () {
+          setStatus(line + " · 已播放");
+        }, function () {
+          setStatus(line);
+          return playNative();
+        });
+      }
+      setStatus(line);
+      return playNative();
     }).catch(function (err) {
       setStatus(err.message || String(err));
     }).then(function () {

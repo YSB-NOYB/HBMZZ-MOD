@@ -67,7 +67,7 @@ const META = {
       voice: "lessac",
       label: "lessac · 女声",
       model: "云端女声 · Aura asteria",
-      sample_rate: 24000,
+      sample_rate: 44100,
       output: "wav",
       max_chars: MAX_CHARS,
       bounds: {
@@ -527,10 +527,13 @@ async function synthesize(env, body) {
   const parsed = parseAudio(bytes, TTS_SR);
   if (voice === "faas") {
     const out = shapeFaas(parsed.pcm, parsed.sampleRate, body);
-    return { buf: pcm2wav(out.pcm, out.sampleRate), type: "audio/wav" };
+    if (peakOf(out.pcm) < 0.02) throw new Error("empty audio");
+    return { buf: pcm2wav(out.pcm, out.sampleRate), type: "audio/wav", filename: "hbmzz-faas.wav" };
   }
   const pcm = shapeLessac(parsed.pcm, parsed.sampleRate, body);
-  return { buf: pcm2wav(pcm, parsed.sampleRate), type: "audio/wav" };
+  const out = resampleLinear(pcm, parsed.sampleRate, OUT_SR);
+  if (peakOf(out) < 0.02) throw new Error("empty audio");
+  return { buf: pcm2wav(out, OUT_SR), type: "audio/wav", filename: "hbmzz-lessac.wav" };
 }
 
 function apiPath(pathname) {
@@ -567,8 +570,10 @@ export default {
         status: 200,
         headers: Object.assign(
           {
-            "Content-Type": audio.type,
+            "Content-Type": "audio/wav",
+            "Content-Disposition": 'inline; filename="' + (audio.filename || "hbmzz-speech.wav") + '"',
             "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
           },
           corsHeaders(request)
         ),

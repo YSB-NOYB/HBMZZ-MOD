@@ -551,6 +551,8 @@
     function onGesture(e) {
       if (!muted) return;
       if (dock.contains(e.target)) return;
+      /* 合成按钮也是一次点击：别把这次手势拿去给原声解静音，否则 TTS 抢不到播放权 */
+      if (e.target && e.target.closest && e.target.closest("#speech-form, #speech-audio, #speech-panel")) return;
       unmute();
     }
     document.addEventListener("pointerdown", onGesture, true);

@@ -87,10 +87,10 @@ const META = {
       },
     },
     faas: {
-      engine: "cloud-faas",
+      engine: "faas-rvc",
       voice: "法斯",
       label: "法斯 · 男声广播",
-      model: "云端男声 · 广播链 A/B/C",
+      model: "faas_gen · RVC 链 · 广播 A/B/C",
       sample_rate: 44100,
       output: "wav",
       sample_format: "16-bit PCM mono",
@@ -346,16 +346,58 @@ function echo(pcm, sr, strength) {
   return out;
 }
 
-function applyBroadcast(pcm, sr, key) {
+function mix(a, b, t) {
+  const n = Math.max(a.length, b.length);
+  const out = new Float32Array(n);
+  const u = Math.max(0, Math.min(1, Number(t)));
+  for (let i = 0; i < n; i++) {
+    const x = i < a.length ? a[i] : 0;
+    const y = i < b.length ? b[i] : 0;
+    out[i] = x * (1 - u) + y * u;
+  }
+  return out;
+}
+
+function rmsOf(pcm) {
+  let s = 0;
+  for (let i = 0; i < pcm.length; i++) s += pcm[i] * pcm[i];
+  return Math.sqrt(s / Math.max(1, pcm.length));
+}
+
+function mixRms(processed, dry, rate) {
+  const u = Math.max(0, Math.min(1, Number(rate)));
+  const pR = rmsOf(processed);
+  const dR = rmsOf(dry);
+  const target = dR * (1 - u) + pR * u;
+  const g = target / (pR + 1e-12);
+  return mul(copy(processed), g);
+}
+
+function addNoise(pcm, scale) {
+  const amt = Math.max(0, Number(scale) || 0) * 0.02;
+  if (amt < 1e-6) return pcm;
+  const out = copy(pcm);
+  let s = 1234567;
+  for (let i = 0; i < out.length; i++) {
+    s = (s * 1103515245 + 12345) >>> 0;
+    out[i] += ((s / 0x80000000) - 1) * amt;
+  }
+  return out;
+}
+
+function applyBroadcast(pcm, sr, key, protect) {
   const spec = BROADCAST[key] || BROADCAST.B;
+  const prot = Math.max(0, Math.min(0.5, Number(protect == null ? 0.33 : protect)));
+  const eqScale = 1 - prot * 1.4;
   let x = copy(pcm);
   x = highpass(x, sr, spec.highpass);
   if (spec.lowpass) x = lowpass(x, sr, spec.lowpass);
   for (let i = 0; i < spec.eqs.length; i++) {
     const eq = spec.eqs[i];
-    x = peaking(x, sr, eq.f, eq.q, eq.g);
+    x = peaking(x, sr, eq.f, eq.q, eq.g * eqScale);
   }
-  x = compressor(x, sr, spec.comp);
+  const comp = Object.assign({}, spec.comp, { makeup: spec.comp.makeup * (1 - prot * 0.5) });
+  x = compressor(x, sr, comp);
   if (spec.loudnorm != null) x = loudnorm(x, spec.loudnorm, spec.truePeak);
   if (spec.limit != null) x = clip(x, spec.limit);
   if (spec.volume != null) x = mul(x, spec.volume);
@@ -444,6 +486,12 @@ function shapeLessac(pcm, sr, body) {
   let x = copy(pcm);
   const vol = body.volume == null ? 1 : Number(body.volume);
   if (vol !== 1) mul(x, vol);
+  x = addNoise(x, body.noise_scale == null ? 0.667 : body.noise_scale);
+  const nw = body.noise_w == null ? 0.8 : Number(body.noise_w);
+  if (Math.abs(nw - 0.8) > 0.01) {
+    const jitter = 1 + (nw - 0.8) * 0.08;
+    x = timeStretch(x, Math.max(32, Math.round(x.length * jitter)), sr);
+  }
   if (body.normalize !== false) {
     const peak = peakOf(x);
     if (peak > 1e-6) mul(x, 0.99 / peak);
@@ -466,11 +514,22 @@ function shapeFaas(pcm, sr, body) {
   x = pitchShift(x, sr, pitch);
   const echoAmt = body.echo == null ? 0.115 : Number(body.echo);
   x = echo(x, sr, echoAmt);
-  x = applyBroadcast(x, sr, String(body.broadcast || "B").toUpperCase());
-  x = resampleLinear(x, sr, OUT_SR);
+  const dry = copy(x);
+  const protect = body.protect == null ? 0.33 : Number(body.protect);
+  let wet = applyBroadcast(x, sr, String(body.broadcast || "B").toUpperCase(), protect);
+  const idx = body.index_rate == null ? 0.75 : Number(body.index_rate);
+  x = mix(dry, wet, idx);
+  const rmsMix = body.rms_mix_rate == null ? 1 : Number(body.rms_mix_rate);
+  x = mixRms(x, dry, rmsMix);
+  let outSr = OUT_SR;
+  const resample = Number(body.resample_sr == null ? 0 : body.resample_sr);
+  if (resample === 16000 || resample === 32000 || resample === 40000 || resample === 44100 || resample === 48000) {
+    outSr = resample;
+  }
+  x = resampleLinear(x, sr, outSr);
   const peak = peakOf(x);
   if (peak > 1) mul(x, 0.99 / peak);
-  return { pcm: x, sampleRate: OUT_SR };
+  return { pcm: x, sampleRate: outSr };
 }
 
 async function asBytes(result) {

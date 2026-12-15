@@ -17,7 +17,7 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="HBMZZ 语音合成">
 <meta property="og:description" content="lessac 与法斯两套音色，文本进，WAV 出。">
-<link rel="stylesheet" href="assets/site.css?v=speechplay3">
+<link rel="stylesheet" href="assets/site.css?v=speechplay4">
 <link rel="stylesheet" href="assets/reveal.css?v=2">
 <style>
 #speech-audio { display: block; width: 100%; margin-top: 14px; }
@@ -59,7 +59,7 @@
         音色开关会换掉下面整块控制。打开这个网页就能合成，不用下仓库、不用走路、不用下载模型。
         lessac 是女声，法斯是男声广播：语速、A/B/C、变调、回声都在这一页调。点合成，云端出 WAV。
       </p>
-      <p class="lead" id="speech-engine">法斯 · 云端男声 · 广播链 A/B/C</p>
+      <p class="lead" id="speech-engine">法斯 · faas_gen · RVC 链 · 广播 A/B/C</p>
     </div>
   </div>
 
@@ -88,7 +88,7 @@
                   <input type="range" id="r-faas-speed" min="0.62" max="2" step="0.01" value="0.78">
                   <input type="number" id="n-faas-speed" min="0.62" max="2" step="0.01" value="0.78">
                 </div>
-                <span class="hint">越小越快。默认 0.78。</span>
+                <span class="hint">传给 Piper 的真实语速。越小越快。原先最慢是 1.00，现在可以到 2.00，大约再慢一倍。</span>
               </div>
               <div class="speech-grid">
                 <div class="speech-field">
@@ -98,7 +98,27 @@
                     <option value="B" selected>B · 平衡</option>
                     <option value="C">C · 闷喇叭</option>
                   </select>
-                  <span class="hint">对应 --broadcast。</span>
+                  <span class="hint">对应 faas_gen --broadcast。A 强压缩，B 平衡，C 闷喇叭。</span>
+                </div>
+                <div class="speech-field">
+                  <label for="speech-f0">音高算法</label>
+                  <select id="speech-f0">
+                    <option value="rmvpe" selected>rmvpe</option>
+                    <option value="pm">pm</option>
+                  </select>
+                  <span class="hint">对应 RVC --f0-method。</span>
+                </div>
+                <div class="speech-field">
+                  <label for="speech-resample">重采样</label>
+                  <select id="speech-resample">
+                    <option value="0" selected>0 · 不重采样</option>
+                    <option value="16000">16000</option>
+                    <option value="32000">32000</option>
+                    <option value="40000">40000</option>
+                    <option value="44100">44100</option>
+                    <option value="48000">48000</option>
+                  </select>
+                  <span class="hint">对应 --resample-sr。0 表示不额外重采样。</span>
                 </div>
               </div>
               <div class="speech-grid">
@@ -108,7 +128,15 @@
                     <input type="range" id="r-faas-pitch" min="-12" max="12" step="1" value="0">
                     <input type="number" id="n-faas-pitch" min="-12" max="12" step="1" value="0">
                   </div>
-                  <span class="hint">半音。对应 --pitch。</span>
+                  <span class="hint">半音。对应 RVC --pitch。</span>
+                </div>
+                <div class="speech-field">
+                  <label for="n-faas-index">索引率 · index-rate</label>
+                  <div class="speech-range">
+                    <input type="range" id="r-faas-index" min="0" max="1" step="0.01" value="0.75">
+                    <input type="number" id="n-faas-index" min="0" max="1" step="0.01" value="0.75">
+                  </div>
+                  <span class="hint">0 到 1。对应 RVC --index-rate。</span>
                 </div>
                 <div class="speech-field">
                   <label for="n-faas-echo">回声</label>
@@ -116,7 +144,23 @@
                     <input type="range" id="r-faas-echo" min="0" max="1" step="0.005" value="0.115">
                     <input type="number" id="n-faas-echo" min="0" max="1" step="0.005" value="0.115">
                   </div>
-                  <span class="hint">0 关闭。默认 0.115。</span>
+                  <span class="hint">0 关闭。默认 0.115，对应 faas_gen --echo（118 / 237 ms）。</span>
+                </div>
+                <div class="speech-field">
+                  <label for="n-faas-protect">清辅音保护 · protect</label>
+                  <div class="speech-range">
+                    <input type="range" id="r-faas-protect" min="0" max="0.5" step="0.01" value="0.33">
+                    <input type="number" id="n-faas-protect" min="0" max="0.5" step="0.01" value="0.33">
+                  </div>
+                  <span class="hint">对应 RVC --protect。</span>
+                </div>
+                <div class="speech-field">
+                  <label for="n-faas-rms">响度混合 · rms-mix-rate</label>
+                  <div class="speech-range">
+                    <input type="range" id="r-faas-rms" min="0" max="1" step="0.01" value="1">
+                    <input type="number" id="n-faas-rms" min="0" max="1" step="0.01" value="1">
+                  </div>
+                  <span class="hint">对应 RVC --rms-mix-rate。</span>
                 </div>
               </div>
             </div>
@@ -216,8 +260,8 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=speechplay3"></script>
-<script src="assets/site.js?v=speechplay3"></script>
+<script src="assets/data.js?v=speechplay4"></script>
+<script src="assets/site.js?v=speechplay4"></script>
 <script src="assets/reveal.js?v=2"></script>
 <script>
 (function () {
@@ -258,7 +302,10 @@
   [
     ["r-faas-speed", "n-faas-speed"],
     ["r-faas-pitch", "n-faas-pitch"],
+    ["r-faas-index", "n-faas-index"],
     ["r-faas-echo", "n-faas-echo"],
+    ["r-faas-protect", "n-faas-protect"],
+    ["r-faas-rms", "n-faas-rms"],
     ["r-lessac-speed", "n-lessac-speed"],
     ["r-lessac-noise", "n-lessac-noise"],
     ["r-lessac-noisew", "n-lessac-noisew"],
@@ -278,7 +325,7 @@
       engine.textContent = "lessac · 云端女声";
       hint.textContent = "最长 200 字。lessac 是英文女声，句子用英文。";
     } else {
-      engine.textContent = "法斯 · 云端男声 · 广播链 A/B/C";
+      engine.textContent = "法斯 · faas_gen · RVC 链 · 广播 A/B/C";
       hint.textContent = "最长 200 字。法斯按英文广播训练，句子用英文。";
     }
   }
@@ -470,8 +517,13 @@
         text: text.value,
         length_scale: val("n-faas-speed"),
         broadcast: document.getElementById("speech-broadcast").value,
+        f0_method: document.getElementById("speech-f0").value,
+        resample_sr: Number(document.getElementById("speech-resample").value),
         pitch: val("n-faas-pitch"),
-        echo: val("n-faas-echo")
+        index_rate: val("n-faas-index"),
+        echo: val("n-faas-echo"),
+        protect: val("n-faas-protect"),
+        rms_mix_rate: val("n-faas-rms")
       };
     }
     fetch(apiUrl, {

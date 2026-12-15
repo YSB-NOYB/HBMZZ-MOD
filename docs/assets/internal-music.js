@@ -1,13 +1,10 @@
 /* HBMZZ 内部工具 · 网易云播放器（从原 music.html 并入，无口令逻辑） */
 (function () {
   'use strict';
+  // Full catalog search + play both go through hbmzz-nmc (CORS *).
+  // Zone /music-api play still 404s from Cloudflare IPs.
   var NMC_DEV = 'https://hbmzz-nmc.3759424411.workers.dev';
-  // Live search can stay same-origin /music-api. Play still uses workers.dev
-  // because the zone route's outer/url 404s from Cloudflare IPs.
-  // Localhost / other hosts: both search and play go to workers.dev (CORS *).
-  var API = (location.hostname === 'hbm-zz.ysbdwz.dpdns.org')
-    ? '/music-api'
-    : NMC_DEV;
+  var API = NMC_DEV;
   var PLAY_API = NMC_DEV;
 
   var $ = function (id) { return document.getElementById(id); };
@@ -146,6 +143,24 @@
     hp.connect(lp); lp.connect(sh); sh.connect(g);
     fxChain = { in: hp, out: g };
     srcNode.connect(audioIn);
+    delayNode = actx.createDelay(0.4);
+    delayNode.delayTime.value = 0.15;
+    delayGain = actx.createGain(); delayGain.gain.value = 0;
+    delayFb = actx.createGain(); delayFb.gain.value = 0.3;
+    audioIn.connect(delayNode);
+    delayNode.connect(delayFb); delayFb.connect(delayNode);
+    delayNode.connect(delayGain); delayGain.connect(mixOut);
+    distGain = actx.createGain(); distGain.gain.value = 0;
+    fxChain.out.connect(distGain); distGain.connect(mixOut);
+    var nlen = Math.max(1, Math.round(actx.sampleRate * 2));
+    var nbuf = actx.createBuffer(1, nlen, actx.sampleRate);
+    var nd = nbuf.getChannelData(0);
+    for (var ni = 0; ni < nlen; ni++) nd[ni] = Math.random() * 2 - 1;
+    var noise = actx.createBufferSource();
+    noise.buffer = nbuf; noise.loop = true;
+    noiseGain = actx.createGain(); noiseGain.gain.value = 0;
+    noise.connect(noiseGain); noiseGain.connect(mixOut);
+    try { noise.start(); } catch (_) {}
   }
   function reroute() {
     if (!actx || !audioIn) return;
@@ -155,24 +170,33 @@
     else { audioIn.connect(dryGain); audioIn.connect(notchNode); }
     try { actx.resume(); } catch (_) {}
   }
+  var delayNode = null, delayGain = null, delayFb = null, noiseGain = null, distGain = null;
   $('fx').addEventListener('change', function () { buildFX(); reroute(); });
 
   var LINK_KEY = 'hbmzz-audio-link';
   var LINK_CH = null;
   try { if (window.BroadcastChannel) LINK_CH = new BroadcastChannel('hbmzz-music-link'); } catch (e) {}
   var linkPeerAt = 0;
+  var linked = false;
   var curNotch = { enabled: false, freq: 1000, q: 8, depth: 1 };
   function linkPost(msg) {
-    msg.from = 'music'; msg.ts = Date.now();
+    msg.from = 'music';
+    msg.role = 'netease';
+    msg.name = '网易云音乐';
+    msg.ts = Date.now();
     if (LINK_CH) { try { LINK_CH.postMessage(msg); } catch (e) {} }
     try { localStorage.setItem(LINK_KEY, JSON.stringify(msg)); } catch (e) {}
   }
+  function setLinked(on) {
+    linked = !!on;
+    var bar = $('mlink');
+    if (bar) bar.classList.toggle('online', linked);
+    if ($('mLinkState')) $('mLinkState').textContent = linked ? '已连接' : '未连接';
+    document.body.setAttribute('data-linked', linked ? '1' : '0');
+  }
   function linkUI() {
     var on = (Date.now() - linkPeerAt) < 8000;
-    var bar = $('mlink');
-    if (!bar) return;
-    bar.classList.toggle('online', on);
-    $('mLinkState').textContent = on ? '已连接' : '未连接';
+    setLinked(on);
   }
   function sendTrack() {
     var t = tracks[current];
@@ -200,23 +224,50 @@
       var hz = curNotch.freq >= 1000 ? (curNotch.freq / 1000).toFixed(2) + ' kHz' : Math.round(curNotch.freq) + ' Hz';
       b.textContent = '削频：' + hz + ' · Q ' + curNotch.q.toFixed(1) + ' · ' + Math.round(curNotch.depth * 100) + '%';
       b.classList.add('on');
-    } else { b.textContent = '削频：未启用（到「工具」页调）'; b.classList.remove('on'); }
+    } else { b.textContent = '削频：未启用（到工作台调）'; b.classList.remove('on'); }
     var nl = $('mNotch');
     if (nl) {
       nl.textContent = curNotch.enabled ? ('削频 ' + Math.round(curNotch.freq) + 'Hz') : '削频未启用';
       nl.classList.toggle('on', curNotch.enabled);
     }
   }
+  function applyMix(m) {
+    if (!m) return;
+    if (m.notch) applyNotch(m.notch);
+    var p = m.params || {};
+    var on = p.enabled !== false;
+    buildFX();
+    if ($('fx')) $('fx').checked = on;
+    reroute();
+    if (!actx) return;
+    var t = actx.currentTime;
+    if (mixOut) mixOut.gain.setTargetAtTime(on ? (p.volume == null ? 1 : p.volume) : 1, t, 0.03);
+    if (delayGain) delayGain.gain.setTargetAtTime(on ? (p.echo || 0) : 0, t, 0.03);
+    if (delayNode) delayNode.delayTime.setTargetAtTime(0.09 + 0.19 * (p.echo || 0), t, 0.03);
+    if (delayFb) delayFb.gain.setTargetAtTime(on ? (0.2 + 0.45 * (p.echo || 0)) : 0, t, 0.03);
+    if (distGain) distGain.gain.setTargetAtTime(on ? (p.distortion || 0) : 0, t, 0.03);
+    if (noiseGain) noiseGain.gain.setTargetAtTime(on ? ((p.hiss || 0) * 0.04 + (p.staticNoise || 0) * 0.03) : 0, t, 0.03);
+  }
   function linkOnMessage(m) {
     if (!m || m.from !== 'tools') return;
-    linkPeerAt = Date.now(); linkUI();
-    if (m.type === 'notch') applyNotch(m.notch);
-    else if (m.type === 'hello') linkPost({ type: 'hello' });
+    if (m.type === 'bye') {
+      linkPeerAt = 0;
+      setLinked(false);
+      return;
+    }
+    linkPeerAt = Date.now();
+    setLinked(true);
+    if (m.type === 'mix') applyMix(m);
+    else if (m.type === 'notch') applyNotch(m.notch);
+    else if (m.type === 'hello') { linkPost({ type: 'hello' }); sendTrack(); }
   }
   if (LINK_CH) LINK_CH.onmessage = function (e) { linkOnMessage(e.data); };
   window.addEventListener('storage', function (e) {
     if (e.key === LINK_KEY && e.newValue) { try { linkOnMessage(JSON.parse(e.newValue)); } catch (_) {} }
   });
+  function linkBye() { try { linkPost({ type: 'bye' }); } catch (_) {} }
+  window.addEventListener('pagehide', linkBye);
+  window.addEventListener('beforeunload', linkBye);
   setInterval(function () { linkPost({ type: 'hello' }); sendTrack(); linkUI(); }, 3500);
   linkPost({ type: 'hello' }); linkUI();
 
@@ -226,7 +277,7 @@
     if (!kw) return;
     setStatus('搜索中…');
     try {
-      var r = await fetch(API + '/search?s=' + encodeURIComponent(kw) + '&limit=20', { cache: 'no-store' });
+      var r = await fetch(API + '/search?s=' + encodeURIComponent(kw) + '&limit=40', { cache: 'no-store' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       var d = await r.json();
       tracks = d.songs || [];

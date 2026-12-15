@@ -184,6 +184,16 @@ kbd{background:var(--panel-3);border:1px solid var(--line);border-radius:3px;pad
 .linkbar a{color:var(--text-dim);text-decoration:none;margin-left:auto;white-space:nowrap}
 .linkbar a:hover{color:var(--amber-hi)}
 
+body.live-linked .offline-only{display:none!important}
+.live-only{display:none}
+body.live-linked .live-only{display:block}
+.tunekeys{border:1px solid var(--amber-dim);border-radius:var(--radius);background:rgba(245,165,36,.06);padding:10px 12px;margin:12px 0 14px}
+.tunekeys h4{font:600 12px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--amber);margin:0 0 6px}
+.tk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+.tk{border:1px solid var(--line);background:var(--panel-2);color:var(--text);border-radius:2px;padding:7px 8px;font:600 11.5px/1.2 var(--mono);cursor:pointer;text-align:left}
+.tk:hover{border-color:var(--amber);color:var(--amber-hi)}
+.tk kbd{display:inline-block;min-width:1.1em;margin-right:6px;color:var(--amber);font:700 11px/1 var(--mono)}
+
 /* ---- N 轨合成 / 参数片 / 网易云 ---- */
 .mixbox,.synthbox,.nmcbox{border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.015);padding:12px 14px;margin-top:14px}
 .mixbox h4,.synthbox h4,.nmcbox h4{font:600 12px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--amber);margin:0 0 8px}
@@ -250,7 +260,7 @@ kbd{background:var(--panel-3);border:1px solid var(--line);border-radius:3px;pad
   <div class="wrap">
     <div class="linkbar" id="linkbar">
       <span class="ldot"></span>
-      <span>与内部工具「音乐」联动</span>
+      <span>与内部工具「音乐」双向联动</span>
       <span class="lstate" id="linkState">未连接</span>
       <span class="lsep">·</span>
       <span class="ltrack" id="linkTrack">音乐页未在播放</span>
@@ -270,8 +280,8 @@ kbd{background:var(--panel-3);border:1px solid var(--line);border-radius:3px;pad
             <div class="rowbtn">
               <button class="btn" id="btnClear" type="button">清空列表</button>
               <button class="btn" id="btnTone" type="button">加入测试音</button>
-              <button class="btn" id="btnExportOne" type="button">导出选中（WAV）</button>
-              <button class="btn primary" id="btnExportAll" type="button">批量导出全部（WAV）</button>
+              <button class="btn offline-only" id="btnExportOne" type="button">导出选中（WAV）</button>
+              <button class="btn primary offline-only" id="btnExportAll" type="button">批量导出全部（WAV）</button>
             </div>
             <div class="mixbox" id="mixBox">
               <h4>N 轨合成一首</h4>
@@ -282,7 +292,7 @@ kbd{background:var(--panel-3);border:1px solid var(--line);border-radius:3px;pad
                 <button class="btn" id="btnMixOverlay" type="button">从头叠加</button>
                 <button class="btn" id="btnMixXfade" type="button">交叉淡化</button>
                 <button class="btn" id="btnMixAll" type="button">全选进混音</button>
-                <button class="btn primary" id="btnExportMix" type="button">导出合成曲</button>
+                <button class="btn primary offline-only" id="btnExportMix" type="button">导出合成曲</button>
               </div>
               <div class="room-read" id="mixRead">需要至少一份已解码音频</div>
             </div>
@@ -299,8 +309,8 @@ kbd{background:var(--panel-3);border:1px solid var(--line);border-radius:3px;pad
               </div>
               <div class="room-read" id="nmcRead">未搜索</div>
             </div>
-            <div class="dl-links" id="dlLinks"></div>
-            <div class="dl-hint" id="dlHint">若点导出后没有自动下载，直接点上面绿色链接保存文件。</div>
+            <div class="dl-links offline-only" id="dlLinks"></div>
+            <div class="dl-hint offline-only" id="dlHint">若点导出后没有自动下载，直接点上面绿色链接保存文件。</div>
           </div>
           <div class="panel">
             <h3>处理报告（选中文件）</h3>
@@ -314,6 +324,21 @@ kbd{background:var(--panel-3);border:1px solid var(--line);border-radius:3px;pad
           <div class="panel">
             <h3>reasim 参数</h3>
             <label class="switch on" id="swEnabled"><span class="box"></span>启用 reasim 效果</label>
+
+            <div class="tunekeys live-only" id="tuneKeys">
+              <h4>联动调音键</h4>
+              <p class="room-hint">网易云已连接：WAV 导出关掉。改这些立刻送到音乐页，关任一端两边都变「未连接」。</p>
+              <div class="tk-grid" id="tkGrid">
+                <button type="button" class="tk" data-tk="vol-"><kbd>Q</kbd>音量 −</button>
+                <button type="button" class="tk" data-tk="vol+"><kbd>A</kbd>音量 +</button>
+                <button type="button" class="tk" data-tk="echo-"><kbd>W</kbd>回声 −</button>
+                <button type="button" class="tk" data-tk="echo+"><kbd>S</kbd>回声 +</button>
+                <button type="button" class="tk" data-tk="dist-"><kbd>E</kbd>失真 −</button>
+                <button type="button" class="tk" data-tk="dist+"><kbd>D</kbd>失真 +</button>
+                <button type="button" class="tk" data-tk="hiss-"><kbd>R</kbd>电流 −</button>
+                <button type="button" class="tk" data-tk="hiss+"><kbd>F</kbd>电流 +</button>
+              </div>
+            </div>
 
             <div class="ctl"><div class="lab"><span>音量（功放增益）</span><span class="val" id="vVolume">100%</span></div>
               <input type="range" id="sVolume" min="0" max="2" step="0.01" value="1" aria-label="音量"></div>
@@ -885,21 +910,47 @@ function encodeWav(floatChannels, sampleRate) {
   var lastNmcTrack = null;
   var NMC = "https://hbmzz-nmc.3759424411.workers.dev";
   function linkPost(msg) {
-    msg.from = "tools"; msg.ts = Date.now();
+    msg.from = "tools";
+    msg.role = "reasim";
+    msg.name = "reasim 工作台";
+    msg.ts = Date.now();
     if (LINK_CH) { try { LINK_CH.postMessage(msg); } catch (e) {} }
     try { localStorage.setItem(LINK_KEY, JSON.stringify(msg)); } catch (e) {}
   }
-  function linkSendNotch() { linkPost({ type: "notch", notch: { enabled: notch.enabled, freq: notch.freq, q: notch.q, depth: notch.depth } }); }
+  function sendLiveMix() {
+    linkPost({
+      type: "mix",
+      notch: { enabled: notch.enabled, freq: notch.freq, q: notch.q, depth: notch.depth },
+      params: {
+        enabled: params.enabled,
+        volume: params.volume,
+        echo: (typeof room !== "undefined" && room.auto && typeof autoEcho === "function") ? autoEcho() : params.echo,
+        distortion: params.distortion,
+        hiss: params.hiss,
+        staticNoise: params.staticNoise
+      }
+    });
+  }
+  function linkSendNotch() { sendLiveMix(); }
   function linkAnnounce() { linkPost({ type: "hello" }); }
+  function linkBye() { try { linkPost({ type: "bye" }); } catch (e) {} }
   function linkUI() {
     var on = (Date.now() - linkPeerAt) < 8000;
     $("linkbar").classList.toggle("online", on);
     $("linkState").textContent = on ? "已连接" : "未连接";
+    document.body.classList.toggle("live-linked", on);
+    if (!on) $("linkTrack").textContent = "音乐页未在播放";
   }
   function linkOnMessage(m) {
     if (!m || m.from !== "music") return;
-    linkPeerAt = Date.now(); linkUI();
-    if (m.type === "hello") { linkSendNotch(); }
+    if (m.type === "bye") {
+      linkPeerAt = 0;
+      linkUI();
+      return;
+    }
+    linkPeerAt = Date.now();
+    linkUI();
+    if (m.type === "hello") { sendLiveMix(); }
     else if (m.type === "track" && m.track) {
       var t = m.track;
       lastNmcTrack = t;
@@ -910,7 +961,9 @@ function encodeWav(floatChannels, sampleRate) {
   window.addEventListener("storage", function (e) {
     if (e.key === LINK_KEY && e.newValue) { try { linkOnMessage(JSON.parse(e.newValue)); } catch (er) {} }
   });
-  setInterval(function () { linkAnnounce(); linkUI(); }, 3500);
+  window.addEventListener("pagehide", linkBye);
+  window.addEventListener("beforeunload", linkBye);
+  setInterval(function () { linkAnnounce(); if ((Date.now() - linkPeerAt) < 8000) sendLiveMix(); linkUI(); }, 3500);
   linkAnnounce(); linkUI();
 
   /* ---- 混响（⑥ 网页版附加后级，独立开关，不写进 params/预设） ---- */
@@ -974,6 +1027,7 @@ function encodeWav(floatChannels, sampleRate) {
     $("swOpenSky").classList.toggle("on", room.openSky);
     $("roomBox").style.opacity = room.auto ? "" : ".45";
     if (room.auto) { $("sEcho").value = e; $("vEcho").textContent = e.toFixed(2); }
+    if (typeof sendLiveMix === "function") sendLiveMix();
   }
   function initRoomUI() {
     var box = $("roomSliders");
@@ -1016,6 +1070,7 @@ function encodeWav(floatChannels, sampleRate) {
       params[key] = parseFloat(el.value);
       $(valId).textContent = fmt(params[key]);
       if (key === "echo") updateRoomUI();
+      sendLiveMix();
     };
     el.addEventListener("input", update);
     update();
@@ -1030,12 +1085,44 @@ function encodeWav(floatChannels, sampleRate) {
     params.enabled = on;
     $("swEnabled").classList.toggle("on", on);
     document.querySelectorAll(".ctl:not(.rctl)").forEach(function (c) { c.classList.toggle("disabled", !on); });
+    sendLiveMix();
   }
   $("swEnabled").addEventListener("click", function () { setEnabled(!params.enabled); });
+  var SLIDERS = { volume: "sVolume", echo: "sEcho", distortion: "sDist", hiss: "sHiss", staticNoise: "sStatic" };
+  function nudgeParam(key, delta, lo, hi) {
+    var el = $(SLIDERS[key]);
+    if (!el) return;
+    el.value = String(clamp(parseFloat(el.value) + delta, lo, hi));
+    el.dispatchEvent(new Event("input"));
+  }
+  function applyTuneKey(tk) {
+    if (tk === "vol-") nudgeParam("volume", -0.05, 0, 2);
+    else if (tk === "vol+") nudgeParam("volume", 0.05, 0, 2);
+    else if (tk === "echo-") nudgeParam("echo", -0.05, 0, 1);
+    else if (tk === "echo+") nudgeParam("echo", 0.05, 0, 1);
+    else if (tk === "dist-") nudgeParam("distortion", -0.05, 0, 1);
+    else if (tk === "dist+") nudgeParam("distortion", 0.05, 0, 1);
+    else if (tk === "hiss-") nudgeParam("hiss", -0.05, 0, 1);
+    else if (tk === "hiss+") nudgeParam("hiss", 0.05, 0, 1);
+  }
+  $("tkGrid").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-tk]");
+    if (!b) return;
+    applyTuneKey(b.getAttribute("data-tk"));
+  });
+  var TK_KEYS = { q: "vol-", a: "vol+", w: "echo-", s: "echo+", e: "dist-", d: "dist+", r: "hiss-", f: "hiss+" };
+  window.addEventListener("keydown", function (e) {
+    if (!document.body.classList.contains("live-linked")) return;
+    var tgt = e.target;
+    if (tgt && (tgt.tagName === "INPUT" || tgt.tagName === "TEXTAREA" || tgt.tagName === "SELECT" || tgt.isContentEditable)) return;
+    var tk = TK_KEYS[String(e.key || "").toLowerCase()];
+    if (!tk) return;
+    e.preventDefault();
+    applyTuneKey(tk);
+  });
   initRoomUI();
   bindNotch();
 
-  var SLIDERS = { volume: "sVolume", echo: "sEcho", distortion: "sDist", hiss: "sHiss", staticNoise: "sStatic" };
   function applyParamSet(p) {
     Object.assign(params, p);
     for (var k in SLIDERS) {
@@ -1905,7 +1992,7 @@ function encodeWav(floatChannels, sampleRate) {
     if (!kw) return;
     nmcStatus("搜索中…");
     try {
-      var r = await fetch(NMC + "/search?s=" + encodeURIComponent(kw) + "&limit=20", { cache: "no-store", mode: "cors" });
+      var r = await fetch(NMC + "/search?s=" + encodeURIComponent(kw) + "&limit=40", { cache: "no-store", mode: "cors" });
       if (!r.ok) throw new Error("HTTP " + r.status);
       var d = await r.json();
       var songs = d.songs || [];

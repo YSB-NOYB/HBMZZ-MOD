@@ -24,6 +24,9 @@ TYPES = {
     ".svg": "image/svg+xml",
     ".ico": "image/x-icon",
     ".txt": "text/plain; charset=utf-8",
+    ".wasm": "application/wasm",
+    ".data": "application/octet-stream",
+    ".onnx": "application/octet-stream",
 }
 RANGE = re.compile(r"bytes=(\d*)-(\d*)")
 

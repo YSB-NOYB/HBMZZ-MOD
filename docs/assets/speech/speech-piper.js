@@ -165,7 +165,7 @@
     }
   }
 
-  function synthesize(text, opts) {
+  function synthesizePcm(text, opts) {
     opts = opts || {};
     var cleaned = String(text || "").replace(/\s+/g, " ").trim();
     if (!cleaned) return Promise.reject(new Error("empty text"));
@@ -194,9 +194,15 @@
         sentence_silence: opts.sentence_silence,
         sampleRate: sr
       });
-      return new Blob([pcm2wav(pcm, sr)], { type: "audio/wav" });
+      return { pcm: pcm, sampleRate: sr };
     });
   }
 
-  root.SpeechPiper = { init: init, synthesize: synthesize };
+  function synthesize(text, opts) {
+    return synthesizePcm(text, opts).then(function (res) {
+      return new Blob([pcm2wav(res.pcm, res.sampleRate)], { type: "audio/wav" });
+    });
+  }
+
+  root.SpeechPiper = { init: init, synthesize: synthesize, synthesizePcm: synthesizePcm };
 })(window);

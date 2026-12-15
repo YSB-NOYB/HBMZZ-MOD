@@ -79,8 +79,9 @@ python tools/site/serve.py
 
 ## 语音合成
 
-`docs/speech.html` 打开就能合成 **lessac 女声**（Piper 在浏览器里跑，模型在
-`docs/assets/speech/voices/`）。不用下仓库、不用起 Python。
+`docs/speech.html` 打开就能合成 **lessac 女声** 和 **法斯男声广播**。
+Piper 模型在 `docs/assets/speech/voices/`。不用下仓库、不用起 Python。
+法斯在网页里走 Piper 底模 + 广播档 A/B/C + 变调 + 回声。
 
-**法斯男声**仍要本机 RVC。需要法斯时再打开 `tools/site`，双击 `run-speech.bat`。
-配置是同目录 `speech.env.example`，复制成 `speech.env` 再改。不要进仓库根目录。
+本机 `run-speech.bat` 仍可选：那是完整 RVC 换音色。配置是同目录
+`speech.env.example`，复制成 `speech.env` 再改。不要进仓库根目录。

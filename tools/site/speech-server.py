@@ -418,6 +418,14 @@ def synthesize(body: dict) -> bytes:
 
 
 class Handler(SimpleHTTPRequestHandler):
+    extensions_map = {
+        **SimpleHTTPRequestHandler.extensions_map,
+        ".wasm": "application/wasm",
+        ".data": "application/octet-stream",
+        ".onnx": "application/octet-stream",
+        ".js": "text/javascript",
+    }
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(DOCS), **kwargs)
 

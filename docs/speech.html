@@ -51,8 +51,9 @@
       <div class="kicker">// 语音合成</div>
       <h1>把一段字说成语音</h1>
       <p class="lead">
-        音色开关会换掉下面整块控制。lessac 是 Piper 女声 <code>en_US-lessac-medium</code>，打开这个网页就能合成，不用下仓库。
-        法斯是男声广播，要本机 RVC 链路；网页上没有那条链路时请用 lessac。
+        音色开关会换掉下面整块控制。打开这个网页就能合成，不用下仓库、不用走路。
+        lessac 是 Piper 女声 <code>en_US-lessac-medium</code>。
+        法斯是男声广播：语速、A/B/C、变调、回声都在这一页调。
       </p>
       <p class="lead" id="speech-engine">正在准备音色…</p>
     </div>
@@ -126,7 +127,8 @@
 <script src="assets/data.js?v=f37c36fa33"></script>
 <script src="assets/site.js?v=792c6c8990"></script>
 <script src="assets/reveal.js?v=2"></script>
-<script src="assets/speech/speech-piper.js"></script>
+<script src="assets/speech/speech-piper.js?v=faas-web"></script>
+<script src="assets/speech/speech-faas.js?v=faas-web"></script>
 <script>
 (function () {
   var form = document.getElementById("speech-form");
@@ -173,10 +175,10 @@
         }
       },
       faas: {
-        engine: "faas-rvc",
+        engine: "faas-web",
         voice: "法斯",
         label: "法斯 · 男声广播",
-        model: "需要本机 speech-server.py",
+        model: "网页广播链 · Piper + A/B/C",
         sample_rate: 48000,
         output: "wav",
         sample_format: "16-bit PCM mono",
@@ -295,24 +297,31 @@
       rates.push({ id: String(rate), label: rate === 0 ? "0 · 不重采样" : String(rate) });
     }
     var slow = v.bounds.length_scale;
-    controls.innerHTML =
+    var html =
       rangeField("length_scale", "语速 · length_scale",
         "传给 Piper 的真实语速。越小越快。原先最慢是 " + v.previous_slowest_length_scale.toFixed(2) +
         "，现在可以到 " + Number(slow.max).toFixed(2) + "，大约再慢一倍。",
         d.length_scale) +
       '<div class="speech-grid">' +
-        selectField("speech-broadcast", "广播档", "对应 --broadcast。", broadcasts, d.broadcast) +
+        selectField("speech-broadcast", "广播档", "对应 --broadcast。", broadcasts, d.broadcast);
+    if (localApi) {
+      html +=
         selectField("speech-f0", "音高算法", "对应 RVC --f0-method。", f0s, d.f0_method) +
-        selectField("speech-resample", "重采样", "对应 --resample-sr。0 表示不额外重采样。", rates, String(d.resample_sr)) +
+        selectField("speech-resample", "重采样", "对应 --resample-sr。0 表示不额外重采样。", rates, String(d.resample_sr));
+    }
+    html +=
       "</div>" +
       '<div class="speech-grid">' +
         rangeField("pitch", "变调 · pitch", "半音。对应 --pitch。", d.pitch) +
-        rangeField("index_rate", "索引率 · index-rate", "0 到 1。对应 --index-rate。", d.index_rate) +
+        (localApi ? rangeField("index_rate", "索引率 · index-rate", "0 到 1。对应 --index-rate。", d.index_rate) : "") +
         rangeField("echo", "回声", "0 关闭。默认 0.115，对应 --echo。", d.echo) +
-        rangeField("protect", "清辅音保护 · protect", "对应 --protect。", d.protect) +
-        rangeField("rms_mix_rate", "响度混合 · rms-mix-rate", "对应 --rms-mix-rate。", d.rms_mix_rate) +
+        (localApi ? rangeField("protect", "清辅音保护 · protect", "对应 --protect。", d.protect) : "") +
+        (localApi ? rangeField("rms_mix_rate", "响度混合 · rms-mix-rate", "对应 --rms-mix-rate。", d.rms_mix_rate) : "") +
       "</div>";
-    ["length_scale", "pitch", "index_rate", "echo", "protect", "rms_mix_rate"].forEach(bindRange);
+    controls.innerHTML = html;
+    var keys = ["length_scale", "pitch", "echo"];
+    if (localApi) keys = keys.concat(["index_rate", "protect", "rms_mix_rate"]);
+    keys.forEach(bindRange);
   }
 
   function clearAudio() {
@@ -365,14 +374,16 @@
         text: text.value,
         length_scale: num("length_scale"),
         broadcast: document.getElementById("speech-broadcast").value,
-        f0_method: document.getElementById("speech-f0").value,
-        resample_sr: Number(document.getElementById("speech-resample").value),
         pitch: num("pitch"),
-        index_rate: num("index_rate"),
-        echo: num("echo"),
-        protect: num("protect"),
-        rms_mix_rate: num("rms_mix_rate")
+        echo: num("echo")
       };
+      if (localApi) {
+        payload.f0_method = document.getElementById("speech-f0").value;
+        payload.resample_sr = Number(document.getElementById("speech-resample").value);
+        payload.index_rate = num("index_rate");
+        payload.protect = num("protect");
+        payload.rms_mix_rate = num("rms_mix_rate");
+      }
     }
     dl.download = current === "lessac" ? "hbmzz-lessac.wav" : "hbmzz-faas.wav";
     var job;
@@ -406,8 +417,23 @@
         setStatus("正在合成…");
         return blob;
       });
+    } else if (!window.SpeechPiper || !window.SpeechPiper.synthesizePcm || !window.SpeechFaas) {
+      job = Promise.reject(new Error("语音脚本没加载完，刷新这一页再试。"));
     } else {
-      job = Promise.reject(new Error("法斯要本机 RVC 链路。这个网页上请用 lessac 女声。"));
+      job = window.SpeechPiper.synthesizePcm(payload.text, {
+        length_scale: payload.length_scale,
+        onProgress: function (loaded, total) {
+          if (!total) return;
+          setStatus("正在载入底模… " + Math.round(100 * loaded / total) + "%");
+        }
+      }).then(function (res) {
+        setStatus("正在套法斯广播链…");
+        return window.SpeechFaas.toWavBlob(res.pcm, res.sampleRate, {
+          broadcast: payload.broadcast,
+          pitch: payload.pitch,
+          echo: payload.echo
+        });
+      });
     }
     job.then(function (blob) {
       if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -439,7 +465,7 @@
     current = "lessac";
     voicePick.value = current;
     render();
-    setStatus("网页内合成 lessac。第一次要点合成，会载入约 63MB 模型。");
+    setStatus("打开就能用。第一次合成会载入约 63MB 底模，法斯会再套广播链。");
     go.disabled = false;
   }
 

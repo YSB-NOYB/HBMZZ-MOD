@@ -17,7 +17,7 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="HBMZZ 语音合成">
 <meta property="og:description" content="lessac 与法斯两套音色，文本进，WAV 出。">
-<link rel="stylesheet" href="assets/site.css?v=speechplay4">
+<link rel="stylesheet" href="assets/site.css?v=speechplay5">
 <link rel="stylesheet" href="assets/reveal.css?v=2">
 <style>
 #speech-audio { display: block; width: 100%; margin-top: 14px; }
@@ -90,6 +90,9 @@
                 </div>
                 <span class="hint">传给 Piper 的真实语速。越小越快。原先最慢是 1.00，现在可以到 2.00，大约再慢一倍。</span>
               </div>
+              <div class="speech-checks">
+                <label class="speech-check"><input type="checkbox" id="speech-broadcast-on">广播效果<span>关掉就不套 A/B/C。默认关，不强迫。</span></label>
+              </div>
               <div class="speech-grid">
                 <div class="speech-field">
                   <label for="speech-broadcast">广播档</label>
@@ -98,7 +101,7 @@
                     <option value="B" selected>B · 平衡</option>
                     <option value="C">C · 闷喇叭</option>
                   </select>
-                  <span class="hint">对应 faas_gen --broadcast。A 强压缩，B 平衡，C 闷喇叭。</span>
+                  <span class="hint">勾上「广播效果」才用。A 强压缩，B 平衡，C 闷喇叭。</span>
                 </div>
                 <div class="speech-field">
                   <label for="speech-f0">音高算法</label>
@@ -133,10 +136,10 @@
                 <div class="speech-field">
                   <label for="n-faas-index">索引率 · index-rate</label>
                   <div class="speech-range">
-                    <input type="range" id="r-faas-index" min="0" max="1" step="0.01" value="0.75">
-                    <input type="number" id="n-faas-index" min="0" max="1" step="0.01" value="0.75">
+                    <input type="range" id="r-faas-index" min="0" max="1" step="0.01" value="0">
+                    <input type="number" id="n-faas-index" min="0" max="1" step="0.01" value="0">
                   </div>
-                  <span class="hint">0 到 1。对应 RVC --index-rate。</span>
+                  <span class="hint">0 关闭 RVC 混合（默认）。大于 0 才走 index-rate。</span>
                 </div>
                 <div class="speech-field">
                   <label for="n-faas-echo">回声</label>
@@ -218,7 +221,7 @@
             <a class="btn btn--ghost" id="speech-dl" hidden download="hbmzz-faas.wav">下载 WAV</a>
           </div>
         </form>
-        <p class="speech-status" id="speech-status" role="status">云端合成，点一下就出 WAV。合成后若没出声，再点播放。</p>
+        <p class="speech-status" id="speech-status" role="status">云端 Worker 合成。广播效果默认关，RVC 混合默认关。合成后若没出声，再点播放。</p>
         <audio id="speech-audio" controls playsinline preload="auto"></audio>
       </div>
     </div>
@@ -260,8 +263,8 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=speechplay4"></script>
-<script src="assets/site.js?v=speechplay4"></script>
+<script src="assets/data.js?v=speechplay5"></script>
+<script src="assets/site.js?v=speechplay5"></script>
 <script src="assets/reveal.js?v=2"></script>
 <script>
 (function () {
@@ -466,6 +469,14 @@
   document.addEventListener("keydown", function () { unlockAudio(); }, true);
   document.addEventListener("touchstart", function () { unlockAudio(); }, true);
 
+  var broadcastOn = document.getElementById("speech-broadcast-on");
+  var broadcastSel = document.getElementById("speech-broadcast");
+  function syncBroadcast() {
+    broadcastSel.disabled = !broadcastOn.checked;
+  }
+  broadcastOn.addEventListener("change", syncBroadcast);
+  syncBroadcast();
+
   showVoice("faas");
 
   voicePick.addEventListener("change", function () {
@@ -516,7 +527,9 @@
         voice: "faas",
         text: text.value,
         length_scale: val("n-faas-speed"),
-        broadcast: document.getElementById("speech-broadcast").value,
+        broadcast: document.getElementById("speech-broadcast-on").checked
+          ? document.getElementById("speech-broadcast").value
+          : "off",
         f0_method: document.getElementById("speech-f0").value,
         resample_sr: Number(document.getElementById("speech-resample").value),
         pitch: val("n-faas-pitch"),
@@ -564,12 +577,7 @@
     });
   });
 
-  fetch("/speech-api").then(function (res) {
-    if (!res.ok) return null;
-    return res.json();
-  }).then(function (body) {
-    if (body && body.voices && body.voices.faas && body.voices.lessac) apiUrl = "/speech-api";
-  }).catch(function () {});
+  apiUrl = CLOUD_API;
 })();
 
 </script>

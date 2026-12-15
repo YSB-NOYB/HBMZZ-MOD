@@ -105,9 +105,9 @@ const META = {
       },
       defaults: {
         length_scale: 0.78,
-        broadcast: "B",
+        broadcast: "off",
         pitch: 0,
-        index_rate: 0.75,
+        index_rate: 0,
         echo: 0.115,
         f0_method: "rmvpe",
         protect: 0.33,
@@ -515,12 +515,17 @@ function shapeFaas(pcm, sr, body) {
   const echoAmt = body.echo == null ? 0.115 : Number(body.echo);
   x = echo(x, sr, echoAmt);
   const dry = copy(x);
-  const protect = body.protect == null ? 0.33 : Number(body.protect);
-  let wet = applyBroadcast(x, sr, String(body.broadcast || "B").toUpperCase(), protect);
-  const idx = body.index_rate == null ? 0.75 : Number(body.index_rate);
-  x = mix(dry, wet, idx);
-  const rmsMix = body.rms_mix_rate == null ? 1 : Number(body.rms_mix_rate);
-  x = mixRms(x, dry, rmsMix);
+  const bc = String(body.broadcast == null ? "off" : body.broadcast).toUpperCase();
+  if (bc === "A" || bc === "B" || bc === "C") {
+    const protect = body.protect == null ? 0.33 : Number(body.protect);
+    x = applyBroadcast(x, sr, bc, protect);
+  }
+  const idx = body.index_rate == null ? 0 : Number(body.index_rate);
+  if (idx > 0.001) {
+    x = mix(dry, x, idx);
+    const rmsMix = body.rms_mix_rate == null ? 1 : Number(body.rms_mix_rate);
+    x = mixRms(x, dry, rmsMix);
+  }
   let outSr = OUT_SR;
   const resample = Number(body.resample_sr == null ? 0 : body.resample_sr);
   if (resample === 16000 || resample === 32000 || resample === 40000 || resample === 44100 || resample === 48000) {

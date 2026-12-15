@@ -17,11 +17,12 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="HBMZZ 语音合成">
 <meta property="og:description" content="lessac 与法斯两套音色，文本进，WAV 出。">
-<link rel="stylesheet" href="assets/site.css?v=speechplay1">
+<link rel="stylesheet" href="assets/site.css?v=speechplay2">
 <link rel="stylesheet" href="assets/reveal.css?v=2">
 <style>
 #speech-audio { display: block; width: 100%; margin-top: 14px; }
-#speech-audio[hidden] { display: none; }
+[data-voice-panel][hidden] { display: none !important; }
+#speech-play:disabled { opacity: .45; }
 </style>
 </head>
 <body data-no-dock>
@@ -58,7 +59,7 @@
         音色开关会换掉下面整块控制。打开这个网页就能合成，不用下仓库、不用走路、不用下载模型。
         lessac 是女声，法斯是男声广播：语速、A/B/C、变调、回声都在这一页调。点合成，云端出 WAV。
       </p>
-      <p class="lead" id="speech-engine">正在准备音色…</p>
+      <p class="lead" id="speech-engine">法斯 · 云端男声 · 广播链 A/B/C</p>
     </div>
   </div>
 
@@ -69,24 +70,112 @@
           <div class="speech-field">
             <label for="speech-text">文本</label>
             <textarea id="speech-text" rows="4" maxlength="200" placeholder="Attention all personnel.">Attention all personnel.</textarea>
-            <span class="hint" id="speech-text-hint">最长 200 字。两套音色都吃英文。</span>
+            <span class="hint" id="speech-text-hint">最长 200 字。法斯按英文广播训练，句子用英文。</span>
           </div>
           <div class="speech-field">
             <label for="speech-voice">音色</label>
             <select id="speech-voice">
+              <option value="faas" selected>法斯 · 男声广播</option>
               <option value="lessac">lessac · 女声</option>
-              <option value="faas">法斯 · 男声广播</option>
             </select>
             <span class="hint">切换后，下面的控制整块换成这一音色自己的参数。</span>
           </div>
-          <div id="speech-controls"></div>
+          <div id="speech-controls">
+            <div data-voice-panel="faas">
+              <div class="speech-field">
+                <label for="n-faas-speed">语速 · length_scale</label>
+                <div class="speech-range">
+                  <input type="range" id="r-faas-speed" min="0.62" max="2" step="0.01" value="0.78">
+                  <input type="number" id="n-faas-speed" min="0.62" max="2" step="0.01" value="0.78">
+                </div>
+                <span class="hint">越小越快。默认 0.78。</span>
+              </div>
+              <div class="speech-grid">
+                <div class="speech-field">
+                  <label for="speech-broadcast">广播档</label>
+                  <select id="speech-broadcast">
+                    <option value="A">A · 强压缩</option>
+                    <option value="B" selected>B · 平衡</option>
+                    <option value="C">C · 闷喇叭</option>
+                  </select>
+                  <span class="hint">对应 --broadcast。</span>
+                </div>
+              </div>
+              <div class="speech-grid">
+                <div class="speech-field">
+                  <label for="n-faas-pitch">变调 · pitch</label>
+                  <div class="speech-range">
+                    <input type="range" id="r-faas-pitch" min="-12" max="12" step="1" value="0">
+                    <input type="number" id="n-faas-pitch" min="-12" max="12" step="1" value="0">
+                  </div>
+                  <span class="hint">半音。对应 --pitch。</span>
+                </div>
+                <div class="speech-field">
+                  <label for="n-faas-echo">回声</label>
+                  <div class="speech-range">
+                    <input type="range" id="r-faas-echo" min="0" max="1" step="0.005" value="0.115">
+                    <input type="number" id="n-faas-echo" min="0" max="1" step="0.005" value="0.115">
+                  </div>
+                  <span class="hint">0 关闭。默认 0.115。</span>
+                </div>
+              </div>
+            </div>
+            <div data-voice-panel="lessac" hidden>
+              <div class="speech-grid">
+                <div class="speech-field">
+                  <label for="n-lessac-speed">音素长度 · length_scale</label>
+                  <div class="speech-range">
+                    <input type="range" id="r-lessac-speed" min="0.5" max="2" step="0.01" value="1">
+                    <input type="number" id="n-lessac-speed" min="0.5" max="2" step="0.01" value="1">
+                  </div>
+                  <span class="hint">小于 1 更快，大于 1 更慢。默认 1。</span>
+                </div>
+                <div class="speech-field">
+                  <label for="n-lessac-noise">生成噪声 · noise_scale</label>
+                  <div class="speech-range">
+                    <input type="range" id="r-lessac-noise" min="0" max="1.5" step="0.001" value="0.667">
+                    <input type="number" id="n-lessac-noise" min="0" max="1.5" step="0.001" value="0.667">
+                  </div>
+                  <span class="hint">对应 --noise-scale。默认 0.667。</span>
+                </div>
+                <div class="speech-field">
+                  <label for="n-lessac-noisew">音素宽度噪声 · noise_w</label>
+                  <div class="speech-range">
+                    <input type="range" id="r-lessac-noisew" min="0" max="1.5" step="0.01" value="0.8">
+                    <input type="number" id="n-lessac-noisew" min="0" max="1.5" step="0.01" value="0.8">
+                  </div>
+                  <span class="hint">对应 --noise-w。默认 0.8。</span>
+                </div>
+                <div class="speech-field">
+                  <label for="n-lessac-silence">句间静音 · sentence_silence</label>
+                  <div class="speech-range">
+                    <input type="range" id="r-lessac-silence" min="0" max="2" step="0.05" value="0">
+                    <input type="number" id="n-lessac-silence" min="0" max="2" step="0.05" value="0">
+                  </div>
+                  <span class="hint">每句后面的静音，单位秒。</span>
+                </div>
+                <div class="speech-field">
+                  <label for="n-lessac-volume">音量 · volume</label>
+                  <div class="speech-range">
+                    <input type="range" id="r-lessac-volume" min="0" max="2" step="0.05" value="1">
+                    <input type="number" id="n-lessac-volume" min="0" max="2" step="0.05" value="1">
+                  </div>
+                  <span class="hint">倍数。1 为原样。</span>
+                </div>
+              </div>
+              <div class="speech-checks">
+                <label class="speech-check"><input type="checkbox" id="speech-normalize" checked>归一化<span>缩放样本到满幅度。</span></label>
+              </div>
+            </div>
+          </div>
           <div class="btn-row">
             <button class="btn btn--primary" id="speech-go" type="submit">合成</button>
-            <a class="btn btn--ghost" id="speech-dl" hidden download="hbmzz-speech.wav">下载 WAV</a>
+            <button class="btn" id="speech-play" type="button" disabled>播放</button>
+            <a class="btn btn--ghost" id="speech-dl" hidden download="hbmzz-faas.wav">下载 WAV</a>
           </div>
         </form>
-        <p class="speech-status" id="speech-status" role="status"></p>
-        <audio id="speech-audio" controls playsinline preload="auto" hidden></audio>
+        <p class="speech-status" id="speech-status" role="status">云端合成，点一下就出 WAV。合成后若没出声，再点播放。</p>
+        <audio id="speech-audio" controls playsinline preload="auto"></audio>
       </div>
     </div>
   </section>
@@ -127,36 +216,94 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=f37c36fa33"></script>
-<script src="assets/site.js?v=speechplay1"></script>
+<script src="assets/data.js?v=speechplay2"></script>
+<script src="assets/site.js?v=speechplay2"></script>
 <script src="assets/reveal.js?v=2"></script>
 <script>
 (function () {
   var CLOUD_API = "https://hbmzz-speech.3759424411.workers.dev/speech-api";
   var form = document.getElementById("speech-form");
-  var controls = document.getElementById("speech-controls");
   var engine = document.getElementById("speech-engine");
   var status = document.getElementById("speech-status");
   var audio = document.getElementById("speech-audio");
   var dl = document.getElementById("speech-dl");
   var go = document.getElementById("speech-go");
+  var playBtn = document.getElementById("speech-play");
   var text = document.getElementById("speech-text");
   var voicePick = document.getElementById("speech-voice");
   var hint = document.getElementById("speech-text-hint");
-  var meta = null;
-  var current = "lessac";
+  var current = "faas";
   var objectUrl = "";
-  var localApi = false;
-  var apiUrl = "";
+  var lastBuf = null;
+  var apiUrl = CLOUD_API;
   var actx = null;
   var bufferSource = null;
+
+  function val(id) {
+    return Number(document.getElementById(id).value);
+  }
+
+  function setStatus(message) {
+    status.textContent = message || "";
+  }
+
+  function bindRange(rangeId, numId) {
+    var range = document.getElementById(rangeId);
+    var num = document.getElementById(numId);
+    if (!range || !num) return;
+    range.addEventListener("input", function () { num.value = range.value; });
+    num.addEventListener("input", function () { range.value = num.value; });
+  }
+
+  [
+    ["r-faas-speed", "n-faas-speed"],
+    ["r-faas-pitch", "n-faas-pitch"],
+    ["r-faas-echo", "n-faas-echo"],
+    ["r-lessac-speed", "n-lessac-speed"],
+    ["r-lessac-noise", "n-lessac-noise"],
+    ["r-lessac-noisew", "n-lessac-noisew"],
+    ["r-lessac-silence", "n-lessac-silence"],
+    ["r-lessac-volume", "n-lessac-volume"]
+  ].forEach(function (pair) { bindRange(pair[0], pair[1]); });
+
+  function showVoice(name) {
+    current = name === "lessac" ? "lessac" : "faas";
+    voicePick.value = current;
+    var panels = document.querySelectorAll("[data-voice-panel]");
+    var i;
+    for (i = 0; i < panels.length; i++) {
+      panels[i].hidden = panels[i].getAttribute("data-voice-panel") !== current;
+    }
+    if (current === "lessac") {
+      engine.textContent = "lessac · 云端女声";
+      hint.textContent = "最长 200 字。lessac 是英文女声，句子用英文。";
+    } else {
+      engine.textContent = "法斯 · 云端男声 · 广播链 A/B/C";
+      hint.textContent = "最长 200 字。法斯按英文广播训练，句子用英文。";
+    }
+  }
 
   function audioCtx() {
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     if (!actx) actx = new AC();
-    if (actx.state === "suspended" && actx.resume) actx.resume();
     return actx;
+  }
+
+  function unlockAudio() {
+    var ctx = audioCtx();
+    if (!ctx) return Promise.resolve(null);
+    var p = ctx.state === "suspended" && ctx.resume ? ctx.resume() : Promise.resolve();
+    return Promise.resolve(p).then(function () {
+      try {
+        var buf = ctx.createBuffer(1, 1, ctx.sampleRate || 44100);
+        var src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        src.start(0);
+      } catch (err) {}
+      return ctx;
+    }, function () { return ctx; });
   }
 
   function stopBuffer() {
@@ -238,184 +385,96 @@
     });
   }
 
-  function esc(s) {
-    return String(s).replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  function wirePlayer(buf) {
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    lastBuf = buf;
+    objectUrl = URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+    audio.muted = false;
+    audio.volume = 1;
+    audio.src = objectUrl;
+    try { audio.load(); } catch (err) {}
+    dl.href = objectUrl;
+    dl.hidden = false;
+    dl.download = current === "lessac" ? "hbmzz-lessac.wav" : "hbmzz-faas.wav";
+    playBtn.disabled = false;
+  }
+
+  function playNow(buf) {
+    pauseDock();
+    audio.muted = false;
+    audio.volume = 1;
+    return unlockAudio().then(function (ctx) {
+      var native = audio.play();
+      if (native && native.catch) native.catch(function () {});
+      if (ctx && buf) {
+        return decodePlay(ctx, buf).then(function () { return true; }, function () {
+          return native || audio.play();
+        });
+      }
+      return native || audio.play();
     });
   }
 
-  function setStatus(message) {
-    status.textContent = message || "";
-  }
+  document.addEventListener("pointerdown", function () { unlockAudio(); }, true);
+  document.addEventListener("keydown", function () { unlockAudio(); }, true);
+  document.addEventListener("touchstart", function () { unlockAudio(); }, true);
 
-  function field(label, hint, inner, forId) {
-    return '<div class="speech-field">' +
-      (forId ? '<label for="' + forId + '">' + label + '</label>' : '<span class="speech-label">' + label + '</span>') +
-      inner +
-      (hint ? '<span class="hint">' + hint + '</span>' : '') +
-      '</div>';
-  }
+  showVoice("faas");
 
-  function bindRange(key) {
-    var range = document.getElementById("r-" + key);
-    var num = document.getElementById("n-" + key);
-    if (!range || !num) return;
-    function pull(from, to) { to.value = from.value; }
-    range.addEventListener("input", function () { pull(range, num); });
-    num.addEventListener("input", function () { pull(num, range); });
-  }
-
-  function voice() {
-    return meta.voices[current];
-  }
-
-  function rangeField(key, label, hintText, value) {
-    var b = voice().bounds[key];
-    return field(label, hintText,
-      '<div class="speech-range">' +
-        '<input type="range" id="r-' + key + '" min="' + b.min + '" max="' + b.max + '" step="' + b.step + '" value="' + value + '">' +
-        '<input type="number" id="n-' + key + '" min="' + b.min + '" max="' + b.max + '" step="' + b.step + '" value="' + value + '">' +
-      '</div>',
-      "n-" + key);
-  }
-
-  function selectField(id, label, hint, options, selected) {
-    var html = "";
-    for (var i = 0; i < options.length; i++) {
-      var o = options[i];
-      html += '<option value="' + esc(o.id) + '"' + (String(o.id) === String(selected) ? " selected" : "") + ">" + esc(o.label) + "</option>";
-    }
-    return field(label, hint, '<select id="' + id + '">' + html + "</select>", id);
-  }
-
-  function renderLessac() {
-    var d = voice().defaults;
-    controls.innerHTML =
-      '<div class="speech-grid">' +
-        rangeField("length_scale", "音素长度 · length_scale", "对应 --length-scale。小于 1 更快，大于 1 更慢。模型默认 1。", d.length_scale) +
-        rangeField("noise_scale", "生成噪声 · noise_scale", "对应 --noise-scale。模型默认 0.667。", d.noise_scale) +
-        rangeField("noise_w", "音素宽度噪声 · noise_w", "对应 --noise-w。模型默认 0.8。", d.noise_w) +
-        rangeField("sentence_silence", "句间静音 · sentence_silence", "每句后面的静音，单位秒。对应 --sentence-silence。", d.sentence_silence) +
-        rangeField("volume", "音量 · volume", "倍数。对应 --volume。1 为原样。", d.volume) +
-      "</div>" +
-      '<div class="speech-checks">' +
-        '<label class="speech-check"><input type="checkbox" id="speech-normalize"' + (d.normalize ? " checked" : "") + '>归一化<span>缩放样本到满幅度。关掉就会加上 --no-normalize。</span></label>' +
-      "</div>";
-    ["length_scale", "noise_scale", "noise_w", "sentence_silence", "volume"].forEach(bindRange);
-  }
-
-  function renderFaas() {
-    var d = voice().defaults;
-    var v = voice();
-    var broadcasts = [];
-    for (var j = 0; j < v.broadcasts.length; j++) {
-      broadcasts.push({ id: v.broadcasts[j].id, label: v.broadcasts[j].id + " · " + v.broadcasts[j].name });
-    }
-    var f0s = [];
-    for (var k = 0; k < v.f0_methods.length; k++) {
-      f0s.push({ id: v.f0_methods[k], label: v.f0_methods[k] });
-    }
-    var rates = [];
-    for (var n = 0; n < v.resample_rates.length; n++) {
-      var rate = v.resample_rates[n];
-      rates.push({ id: String(rate), label: rate === 0 ? "0 · 不重采样" : String(rate) });
-    }
-    var slow = v.bounds.length_scale;
-    var html =
-      rangeField("length_scale", "语速 · length_scale",
-        "传给 Piper 的真实语速。越小越快。原先最慢是 " + v.previous_slowest_length_scale.toFixed(2) +
-        "，现在可以到 " + Number(slow.max).toFixed(2) + "，大约再慢一倍。",
-        d.length_scale) +
-      '<div class="speech-grid">' +
-        selectField("speech-broadcast", "广播档", "对应 --broadcast。", broadcasts, d.broadcast);
-    if (localApi) {
-      html +=
-        selectField("speech-f0", "音高算法", "对应 RVC --f0-method。", f0s, d.f0_method) +
-        selectField("speech-resample", "重采样", "对应 --resample-sr。0 表示不额外重采样。", rates, String(d.resample_sr));
-    }
-    html +=
-      "</div>" +
-      '<div class="speech-grid">' +
-        rangeField("pitch", "变调 · pitch", "半音。对应 --pitch。", d.pitch) +
-        (localApi ? rangeField("index_rate", "索引率 · index-rate", "0 到 1。对应 --index-rate。", d.index_rate) : "") +
-        rangeField("echo", "回声", "0 关闭。默认 0.115，对应 --echo。", d.echo) +
-        (localApi ? rangeField("protect", "清辅音保护 · protect", "对应 --protect。", d.protect) : "") +
-        (localApi ? rangeField("rms_mix_rate", "响度混合 · rms-mix-rate", "对应 --rms-mix-rate。", d.rms_mix_rate) : "") +
-      "</div>";
-    controls.innerHTML = html;
-    var keys = ["length_scale", "pitch", "echo"];
-    if (localApi) keys = keys.concat(["index_rate", "protect", "rms_mix_rate"]);
-    keys.forEach(bindRange);
-  }
-
-  function clearAudio() {
+  voicePick.addEventListener("change", function () {
+    showVoice(voicePick.value);
     stopBuffer();
     audio.pause();
+    playBtn.disabled = true;
     if (objectUrl) URL.revokeObjectURL(objectUrl);
     objectUrl = "";
+    lastBuf = null;
     audio.removeAttribute("src");
-    audio.hidden = true;
     dl.hidden = true;
     dl.removeAttribute("href");
-  }
+    setStatus("云端合成，点一下就出 WAV。合成后若没出声，再点播放。");
+  });
 
-  function render() {
-    var v = voice();
-    if (current === "lessac") {
-      renderLessac();
-      engine.textContent = "Piper · lessac · " + v.model;
-      hint.textContent = "最长 " + v.max_chars + " 字。lessac 是英文女声，句子用英文。";
-    } else {
-      renderFaas();
-      engine.textContent = "法斯 · " + v.model;
-      hint.textContent = "最长 " + v.max_chars + " 字。法斯按英文广播训练，句子用英文。";
-    }
-    text.maxLength = v.max_chars;
-  }
-
-  function num(key) {
-    return Number(document.getElementById("n-" + key).value);
-  }
+  playBtn.addEventListener("click", function () {
+    if (!lastBuf && !audio.src) return;
+    playNow(lastBuf).then(function () {
+      setStatus("正在播放");
+    }, function (err) {
+      setStatus((err && err.message) || "点播放器出声");
+    });
+  });
 
   form.addEventListener("submit", function (event) {
     event.preventDefault();
-    if (!meta) return;
-    audioCtx();
+    unlockAudio();
     pauseDock();
     stopBuffer();
     go.disabled = true;
+    playBtn.disabled = true;
     setStatus("正在合成…");
     var payload;
     if (current === "lessac") {
       payload = {
         voice: "lessac",
         text: text.value,
-        length_scale: num("length_scale"),
-        noise_scale: num("noise_scale"),
-        noise_w: num("noise_w"),
-        sentence_silence: num("sentence_silence"),
-        volume: num("volume"),
+        length_scale: val("n-lessac-speed"),
+        noise_scale: val("n-lessac-noise"),
+        noise_w: val("n-lessac-noisew"),
+        sentence_silence: val("n-lessac-silence"),
+        volume: val("n-lessac-volume"),
         normalize: document.getElementById("speech-normalize").checked
       };
     } else {
       payload = {
         voice: "faas",
         text: text.value,
-        length_scale: num("length_scale"),
+        length_scale: val("n-faas-speed"),
         broadcast: document.getElementById("speech-broadcast").value,
-        pitch: num("pitch"),
-        echo: num("echo")
+        pitch: val("n-faas-pitch"),
+        echo: val("n-faas-echo")
       };
-      if (localApi) {
-        payload.f0_method = document.getElementById("speech-f0").value;
-        payload.resample_sr = Number(document.getElementById("speech-resample").value);
-        payload.index_rate = num("index_rate");
-        payload.protect = num("protect");
-        payload.rms_mix_rate = num("rms_mix_rate");
-      }
     }
-    dl.download = current === "lessac" ? "hbmzz-lessac.wav" : "hbmzz-faas.wav";
-    var job = fetch(apiUrl, {
+    fetch(apiUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
@@ -434,42 +493,18 @@
         }
         return buf;
       });
-    });
-    job.then(function (buf) {
+    }).then(function (buf) {
       var info = wavInfo(buf);
       if (!info.ok) {
         throw new Error(info.reason ? ("合成结果损坏：" + info.reason) : "合成是空的，没有可听样本");
       }
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-      var wav = new Blob([buf], { type: "audio/wav" });
-      objectUrl = URL.createObjectURL(wav);
-      audio.muted = false;
-      audio.volume = 1;
-      audio.src = objectUrl;
-      audio.hidden = false;
-      try { audio.load(); } catch (err) {}
-      dl.href = objectUrl;
-      dl.hidden = false;
+      wirePlayer(buf);
       var line = "WAV · " + info.bytes + " 字节 · " + info.sr + " Hz · 峰值 " + info.peak;
-      var ctx = audioCtx();
-      function playNative() {
-        var p = audio.play();
-        if (p && p.catch) {
-          return p.catch(function () {
-            setStatus(line + " · 点播放器出声");
-          });
-        }
-      }
-      if (ctx) {
-        return decodePlay(ctx, buf).then(function () {
-          setStatus(line + " · 已播放");
-        }, function () {
-          setStatus(line);
-          return playNative();
-        });
-      }
-      setStatus(line);
-      return playNative();
+      return playNow(buf).then(function () {
+        setStatus(line + " · 已播放");
+      }, function () {
+        setStatus(line + " · 点播放出声");
+      });
     }).catch(function (err) {
       setStatus(err.message || String(err));
     }).then(function () {
@@ -477,39 +512,11 @@
     });
   });
 
-  voicePick.addEventListener("change", function () {
-    if (!meta || !meta.voices[voicePick.value]) return;
-    current = voicePick.value;
-    clearAudio();
-    setStatus("");
-    render();
-  });
-
-  function attach(url, isLocal) {
-    return fetch(url).then(function (res) {
-      if (!res.ok) throw new Error("读取音色失败");
-      return res.json();
-    }).then(function (body) {
-      if (!body.voices || !body.voices.faas || !body.voices.lessac) throw new Error("没有音色");
-      apiUrl = url;
-      localApi = !!isLocal;
-      meta = body;
-      current = body.default === "faas" ? "faas" : "lessac";
-      voicePick.value = current;
-      render();
-      setStatus(isLocal ? "" : "云端合成，点一下就出 WAV，不用下载模型。");
-      go.disabled = false;
-    });
-  }
-
-  go.disabled = true;
-  attach("/speech-api", true).catch(function () {
-    return attach(CLOUD_API, false);
-  }).catch(function () {
-    setStatus("云端语音暂时不可用，刷新再试。");
-    go.disabled = true;
-  });
+  fetch("/speech-api").then(function (res) {
+    if (res.ok) apiUrl = "/speech-api";
+  }).catch(function () {});
 })();
+
 </script>
 </body>
 </html>

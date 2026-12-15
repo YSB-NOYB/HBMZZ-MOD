@@ -60,16 +60,24 @@ window.HBMZZ_DATA = {
       "href": "ost.html"
     },
     {
+      "label": "语音合成",
+      "href": "speech.html"
+    },
+    {
       "label": "工具",
       "href": "tools.html"
     },
     {
-      "label": "内部工具",
-      "href": "internal-tools.html"
+      "label": "音乐",
+      "href": "music.html"
     },
     {
-      "label": "贴图工坊",
+      "label": "建模",
       "href": "texmodel.html"
+    },
+    {
+      "label": "内部工具",
+      "href": "badge.html"
     },
     {
       "label": "致谢",
@@ -809,6 +817,22 @@ window.HBMZZ_DATA = {
       "text": "GPL-3.0 开源发布所需的许可链（含节枝书面授权）"
     }
   ],
+  "partners": [
+    {
+      "id": "aero",
+      "name": "AERO",
+      "full": "AEROSPACE SYSTEMS",
+      "logo": "",
+      "note": "航天方向技术伙伴，联合徽记与物料双方共用"
+    },
+    {
+      "id": "tnpp",
+      "name": "TNPP",
+      "full": "TATARUS NUCLEAR POWER PLANT",
+      "logo": "assets/brand/partners/tnpp.png",
+      "note": "核电公司，宗旨是为俄克拉荷马州提供优质电力；已与 HBMZZ 确认合作关系"
+    }
+  ],
   "auto": {
     "version": "6.1.6",
     "gradleVersion": "6.1.6",
@@ -821,6 +845,6 @@ window.HBMZZ_DATA = {
       "nodeTypes": 32,
       "controlTypes": 26
     },
-    "generatedAt": "2026-12-12"
+    "generatedAt": "2026-12-15"
   }
 };

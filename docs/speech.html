@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>语音合成 — HBMZZ</title>
+<meta name="description" content="lessac 女声走 Piper 自己的参数，法斯男声走广播链路。切换音色会换掉整块控制。">
+<meta name="theme-color" content="#0a0c0f">
+<link rel="icon" href="assets/brand/logo-mark.svg" type="image/svg+xml">
+<link rel="icon" href="assets/brand/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="assets/brand/favicon-16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="assets/brand/apple-touch-180.png">
+<meta property="og:image" content="https://hbm-zz.ysbdwz.dpdns.org/assets/brand/og-1200x630.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website">
+<meta property="og:title" content="HBMZZ 语音合成">
+<meta property="og:description" content="lessac 与法斯两套音色，文本进，WAV 出。">
+<link rel="stylesheet" href="assets/site.css?v=b0fa54da46">
+<link rel="stylesheet" href="assets/reveal.css?v=2">
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="index.html"><img class="brand-mark" src="assets/brand/logo-mark-compact.svg" alt="" width="22" height="22" decoding="async">HBMZZ</a>
+    <span class="ver" data-bind="auto.version|v">v—</span>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu">菜单</button>
+    <nav class="nav-links" id="nav-menu">
+      <a href="index.html">首页</a>
+      <a href="guide.html">使用指南</a>
+      <a href="reference.html">参考手册</a>
+      <a href="addon.html">附加包</a>
+      <a href="changelog.html">更新日志</a>
+      <a href="ost.html">原声</a>
+      <a href="speech.html">语音合成</a>
+      <a href="tools.html">工具</a>
+      <a href="texmodel.html">贴图工坊</a>
+      <a href="internal-tools.html">内部工具</a>
+      <a href="thanks.html">致谢</a>
+      <a href="license.html">许可</a>
+      <a class="nav-gh" href="https://github.com/YSB-NOYB/HBMZZ-MOD">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="page-head">
+    <div class="wrap">
+      <div class="kicker">// 语音合成</div>
+      <h1>把一段字说成语音</h1>
+      <p class="lead">
+        音色开关会换掉下面整块控制。lessac 是 Piper 女声 <code>en_US-lessac-medium</code>，只出现这条引擎自己的参数。
+        法斯是男声广播，只出现 <code>faas_gen.py</code> 和 RVC 的参数。两套控件不混在一起。
+      </p>
+      <p class="lead" id="speech-engine">正在读取本机音色…</p>
+    </div>
+  </div>
+
+  <section class="section" id="synth">
+    <div class="wrap">
+      <div class="panel panel--bolted" id="speech-panel">
+        <form id="speech-form">
+          <div class="speech-field">
+            <label for="speech-text">文本</label>
+            <textarea id="speech-text" rows="4" maxlength="200" placeholder="Attention all personnel.">Attention all personnel.</textarea>
+            <span class="hint" id="speech-text-hint">最长 200 字。两套音色都吃英文。</span>
+          </div>
+          <div class="speech-field">
+            <label for="speech-voice">音色</label>
+            <select id="speech-voice">
+              <option value="faas">法斯 · 男声广播</option>
+              <option value="lessac">lessac · 女声</option>
+            </select>
+            <span class="hint">切换后，下面的控制整块换成这一音色自己的参数。</span>
+          </div>
+          <div id="speech-controls"></div>
+          <div class="btn-row">
+            <button class="btn btn--primary" id="speech-go" type="submit">合成</button>
+            <a class="btn btn--ghost" id="speech-dl" hidden download="hbmzz-speech.wav">下载 WAV</a>
+          </div>
+        </form>
+        <p class="speech-status" id="speech-status" role="status"></p>
+        <audio id="speech-audio" controls hidden></audio>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href="index.html" style="margin-bottom:12px"><img class="brand-mark" src="assets/brand/logo-mark-compact.svg" alt="" width="22" height="22" decoding="async">HBMZZ</a>
+        <p>面向 HBM 的核科技社区版与 Leafia 诅咒版附属的 Minecraft 1.12.2 Forge 附属模组。与 NTM:CE、Leafia 官方无关，仅为社区附属。</p>
+      </div>
+      <div>
+        <h4>工具</h4>
+        <a href="speech.html">语音合成</a>
+        <a href="tools.html">reasim 工作台</a>
+      </div>
+      <div>
+        <h4>文档</h4>
+        <a href="guide.html">使用指南</a>
+        <a href="reference.html">参考手册</a>
+        <a href="changelog.html">更新日志</a>
+        <a href="ost.html">原声 · HBMZZ OST</a>
+      </div>
+      <div>
+        <h4>项目</h4>
+        <a href="https://github.com/YSB-NOYB/HBMZZ-MOD">GitHub 仓库</a>
+        <a href="license.html">GPL-3.0 全文</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>GPL-3.0-only</span>
+      <span>MC 1.12.2 / Forge</span>
+      <span>© 2026 Yang Sibo</span>
+      <span class="spacer"></span>
+      <span>法斯 / lessac · 输出 WAV</span>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/data.js?v=f37c36fa33"></script>
+<script src="assets/site.js?v=792c6c8990"></script>
+<script src="assets/reveal.js?v=2"></script>
+<script>
+(function () {
+  var form = document.getElementById("speech-form");
+  var controls = document.getElementById("speech-controls");
+  var engine = document.getElementById("speech-engine");
+  var status = document.getElementById("speech-status");
+  var audio = document.getElementById("speech-audio");
+  var dl = document.getElementById("speech-dl");
+  var go = document.getElementById("speech-go");
+  var text = document.getElementById("speech-text");
+  var voicePick = document.getElementById("speech-voice");
+  var hint = document.getElementById("speech-text-hint");
+  var meta = null;
+  var current = "faas";
+  var objectUrl = "";
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function setStatus(message) {
+    status.textContent = message || "";
+  }
+
+  function field(label, hint, inner, forId) {
+    return '<div class="speech-field">' +
+      (forId ? '<label for="' + forId + '">' + label + '</label>' : '<span class="speech-label">' + label + '</span>') +
+      inner +
+      (hint ? '<span class="hint">' + hint + '</span>' : '') +
+      '</div>';
+  }
+
+  function bindRange(key) {
+    var range = document.getElementById("r-" + key);
+    var num = document.getElementById("n-" + key);
+    if (!range || !num) return;
+    function pull(from, to) { to.value = from.value; }
+    range.addEventListener("input", function () { pull(range, num); });
+    num.addEventListener("input", function () { pull(num, range); });
+  }
+
+  function voice() {
+    return meta.voices[current];
+  }
+
+  function rangeField(key, label, hintText, value) {
+    var b = voice().bounds[key];
+    return field(label, hintText,
+      '<div class="speech-range">' +
+        '<input type="range" id="r-' + key + '" min="' + b.min + '" max="' + b.max + '" step="' + b.step + '" value="' + value + '">' +
+        '<input type="number" id="n-' + key + '" min="' + b.min + '" max="' + b.max + '" step="' + b.step + '" value="' + value + '">' +
+      '</div>',
+      "n-" + key);
+  }
+
+  function selectField(id, label, hint, options, selected) {
+    var html = "";
+    for (var i = 0; i < options.length; i++) {
+      var o = options[i];
+      html += '<option value="' + esc(o.id) + '"' + (String(o.id) === String(selected) ? " selected" : "") + ">" + esc(o.label) + "</option>";
+    }
+    return field(label, hint, '<select id="' + id + '">' + html + "</select>", id);
+  }
+
+  function renderLessac() {
+    var d = voice().defaults;
+    controls.innerHTML =
+      '<div class="speech-grid">' +
+        rangeField("length_scale", "音素长度 · length_scale", "对应 --length-scale。小于 1 更快，大于 1 更慢。模型默认 1。", d.length_scale) +
+        rangeField("noise_scale", "生成噪声 · noise_scale", "对应 --noise-scale。模型默认 0.667。", d.noise_scale) +
+        rangeField("noise_w", "音素宽度噪声 · noise_w", "对应 --noise-w。模型默认 0.8。", d.noise_w) +
+        rangeField("sentence_silence", "句间静音 · sentence_silence", "每句后面的静音，单位秒。对应 --sentence-silence。", d.sentence_silence) +
+        rangeField("volume", "音量 · volume", "倍数。对应 --volume。1 为原样。", d.volume) +
+      "</div>" +
+      '<div class="speech-checks">' +
+        '<label class="speech-check"><input type="checkbox" id="speech-normalize"' + (d.normalize ? " checked" : "") + '>归一化<span>缩放样本到满幅度。关掉就会加上 --no-normalize。</span></label>' +
+      "</div>";
+    ["length_scale", "noise_scale", "noise_w", "sentence_silence", "volume"].forEach(bindRange);
+  }
+
+  function renderFaas() {
+    var d = voice().defaults;
+    var v = voice();
+    var broadcasts = [];
+    for (var j = 0; j < v.broadcasts.length; j++) {
+      broadcasts.push({ id: v.broadcasts[j].id, label: v.broadcasts[j].id + " · " + v.broadcasts[j].name });
+    }
+    var f0s = [];
+    for (var k = 0; k < v.f0_methods.length; k++) {
+      f0s.push({ id: v.f0_methods[k], label: v.f0_methods[k] });
+    }
+    var rates = [];
+    for (var n = 0; n < v.resample_rates.length; n++) {
+      var rate = v.resample_rates[n];
+      rates.push({ id: String(rate), label: rate === 0 ? "0 · 不重采样" : String(rate) });
+    }
+    var slow = v.bounds.length_scale;
+    controls.innerHTML =
+      rangeField("length_scale", "语速 · length_scale",
+        "传给 Piper 的真实语速。越小越快。原先最慢是 " + v.previous_slowest_length_scale.toFixed(2) +
+        "，现在可以到 " + Number(slow.max).toFixed(2) + "，大约再慢一倍。",
+        d.length_scale) +
+      '<div class="speech-grid">' +
+        selectField("speech-broadcast", "广播档", "对应 --broadcast。", broadcasts, d.broadcast) +
+        selectField("speech-f0", "音高算法", "对应 RVC --f0-method。", f0s, d.f0_method) +
+        selectField("speech-resample", "重采样", "对应 --resample-sr。0 表示不额外重采样。", rates, String(d.resample_sr)) +
+      "</div>" +
+      '<div class="speech-grid">' +
+        rangeField("pitch", "变调 · pitch", "半音。对应 --pitch。", d.pitch) +
+        rangeField("index_rate", "索引率 · index-rate", "0 到 1。对应 --index-rate。", d.index_rate) +
+        rangeField("echo", "回声", "0 关闭。默认 0.115，对应 --echo。", d.echo) +
+        rangeField("protect", "清辅音保护 · protect", "对应 --protect。", d.protect) +
+        rangeField("rms_mix_rate", "响度混合 · rms-mix-rate", "对应 --rms-mix-rate。", d.rms_mix_rate) +
+      "</div>";
+    ["length_scale", "pitch", "index_rate", "echo", "protect", "rms_mix_rate"].forEach(bindRange);
+  }
+
+  function clearAudio() {
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = "";
+    audio.removeAttribute("src");
+    audio.hidden = true;
+    dl.hidden = true;
+    dl.removeAttribute("href");
+  }
+
+  function render() {
+    var v = voice();
+    if (current === "lessac") {
+      renderLessac();
+      engine.textContent = "Piper · lessac · " + v.model;
+      hint.textContent = "最长 " + v.max_chars + " 字。lessac 是英文女声，句子用英文。";
+    } else {
+      renderFaas();
+      engine.textContent = "法斯 · " + v.model;
+      hint.textContent = "最长 " + v.max_chars + " 字。法斯按英文广播训练，句子用英文。";
+    }
+    text.maxLength = v.max_chars;
+  }
+
+  function num(key) {
+    return Number(document.getElementById("n-" + key).value);
+  }
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    if (!meta) return;
+    go.disabled = true;
+    setStatus("正在合成…");
+    var payload;
+    if (current === "lessac") {
+      payload = {
+        voice: "lessac",
+        text: text.value,
+        length_scale: num("length_scale"),
+        noise_scale: num("noise_scale"),
+        noise_w: num("noise_w"),
+        sentence_silence: num("sentence_silence"),
+        volume: num("volume"),
+        normalize: document.getElementById("speech-normalize").checked
+      };
+    } else {
+      payload = {
+        voice: "faas",
+        text: text.value,
+        length_scale: num("length_scale"),
+        broadcast: document.getElementById("speech-broadcast").value,
+        f0_method: document.getElementById("speech-f0").value,
+        resample_sr: Number(document.getElementById("speech-resample").value),
+        pitch: num("pitch"),
+        index_rate: num("index_rate"),
+        echo: num("echo"),
+        protect: num("protect"),
+        rms_mix_rate: num("rms_mix_rate")
+      };
+    }
+    dl.download = current === "lessac" ? "hbmzz-lessac.wav" : "hbmzz-faas.wav";
+    fetch("/speech-api", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }).then(function (res) {
+      var kind = res.headers.get("Content-Type") || "";
+      if (!res.ok || kind.indexOf("audio/") !== 0) {
+        return res.json().then(function (body) {
+          throw new Error((body && body.error) || ("合成失败 " + res.status));
+        });
+      }
+      return res.blob();
+    }).then(function (blob) {
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrl = URL.createObjectURL(blob);
+      audio.src = objectUrl;
+      audio.hidden = false;
+      dl.href = objectUrl;
+      dl.hidden = false;
+      setStatus("WAV · " + blob.size + " 字节");
+      audio.play().catch(function () {});
+    }).catch(function (err) {
+      setStatus(err.message || String(err));
+    }).then(function () {
+      go.disabled = false;
+    });
+  });
+
+  voicePick.addEventListener("change", function () {
+    if (!meta || !meta.voices[voicePick.value]) return;
+    current = voicePick.value;
+    clearAudio();
+    setStatus("");
+    render();
+  });
+
+  fetch("/speech-api").then(function (res) {
+    if (!res.ok) throw new Error("读取音色失败");
+    return res.json();
+  }).then(function (body) {
+    if (!body.voices || !body.voices.faas || body.voices.faas.engine !== "faas-rvc") throw new Error("没有法斯音色");
+    if (!body.voices.lessac || body.voices.lessac.engine !== "piper") throw new Error("没有 lessac 音色");
+    meta = body;
+    current = body.default === "lessac" ? "lessac" : "faas";
+    voicePick.value = current;
+    render();
+    setStatus("");
+  }).catch(function () {
+    engine.textContent = "这一页要由仓库里的 tools/site/speech-server.py 打开，浏览器才能调用本机音色。";
+    setStatus("在仓库根目录运行：python tools/site/speech-server.py  然后打开 http://127.0.0.1:8766/speech.html。法斯链路需设置 HBMZZ_FAAS_GEN 指向 faas_gen.py；Piper 解释器可用 HBMZZ_TTS_PYTHON。");
+    go.disabled = true;
+  });
+})();
+</script>
+</body>
+</html>

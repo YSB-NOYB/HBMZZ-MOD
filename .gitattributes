@@ -20,3 +20,4 @@ gradlew text eol=lf
 
 # TTS 便携模型包分卷（Git LFS，单文件<2GB）
 tts_model_parts/*.part filter=lfs diff=lfs merge=lfs -text
+tts_model_parts/*.onnx filter=lfs diff=lfs merge=lfs -text

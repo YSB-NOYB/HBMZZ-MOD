@@ -1344,3 +1344,47 @@ td code { white-space: nowrap; }
   .quickbar-actions .btn { flex: 1 1 auto; justify-content: center; }
   .quickbar-code { font-size: 16px; }
 }
+
+/* --------------------------------------------------------------------------
+   语音合成（speech.html）：lessac 只放 Piper 参数，法斯只放 faas / RVC 参数
+   -------------------------------------------------------------------------- */
+.speech-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 22px;
+}
+.speech-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.speech-field label,
+.speech-label {
+  font: 600 12px/1.3 var(--mono);
+  letter-spacing: .06em;
+  color: var(--text-dim);
+}
+.speech-field .hint { color: var(--text-mute); font-size: 12.5px; line-height: 1.55; }
+.speech-field textarea,
+.speech-field select,
+.speech-field input[type="number"] {
+  width: 100%;
+  background: var(--bg-deep);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  padding: 10px 12px;
+  font: 14px/1.5 var(--mono);
+}
+.speech-field textarea { resize: vertical; min-height: 96px; }
+.speech-field select { appearance: none; }
+.speech-range { display: flex; align-items: center; gap: 12px; }
+.speech-range input[type="range"] { flex: 1; accent-color: var(--amber); min-width: 0; }
+.speech-range input[type="number"] { width: 96px; flex: 0 0 96px; }
+.speech-checks { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 18px; }
+.speech-check {
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  color: var(--text); font: 600 13px/1.4 var(--mono);
+}
+.speech-check span { color: var(--text-mute); font-weight: 500; font-size: 12.5px; }
+.speech-status { margin: 14px 0 0; min-height: 1.4em; color: var(--mint); font: 13px/1.5 var(--mono); }
+#speech-audio { width: 100%; margin-top: 14px; }
+@media (max-width: 760px) {
+  .speech-grid { grid-template-columns: 1fr; }
+}

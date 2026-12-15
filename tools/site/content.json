@@ -58,6 +58,10 @@
       "href": "ost.html"
     },
     {
+      "label": "语音合成",
+      "href": "speech.html"
+    },
+    {
       "label": "工具",
       "href": "tools.html"
     },

@@ -353,8 +353,8 @@
     render();
     setStatus("");
   }).catch(function () {
-    engine.textContent = "这一页要由仓库里的 tools/site/speech-server.py 打开，浏览器才能调用本机音色。";
-    setStatus("在仓库根目录运行：python tools/site/speech-server.py  然后打开 http://127.0.0.1:8766/speech.html。配置从 tools/site/speech.env.example 读取；路径不对就复制成 speech.env 再改。");
+    engine.textContent = "打开 tools/site，双击 run-speech.bat，本页才能调用本机音色。";
+    setStatus("配置就在 tools/site（speech.env.example）。不要进仓库根目录。启动后打开 http://127.0.0.1:8766/speech.html");
     go.disabled = true;
   });
 })();

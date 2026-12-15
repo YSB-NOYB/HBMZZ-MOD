@@ -79,14 +79,13 @@ python tools/site/serve.py
 
 ## 语音合成
 
-`docs/speech.html` 要由本机 TTS 服务打开。配置在 `tools/site/speech.env.example`
-（路径相对仓库根目录）。复制成 `tools/site/speech.env` 后按本机改；不复制时
-服务器也会读这份 example。
+不要进仓库根目录。打开 `tools/site`，配置就在这一层：`speech.env.example`。
+复制成同目录 `speech.env` 后按本机改；不复制也会读 example。双击 `run-speech.bat`。
 
-```bash
-# 只需在路径对不上时复制
-copy tools\site\speech.env.example tools\site\speech.env
-python tools/site/speech-server.py
+```bat
+cd tools\site
+copy speech.env.example speech.env
+run-speech.bat
 ```
 
 然后打开 http://127.0.0.1:8766/speech.html 。`speech.env` 不进仓库。

@@ -13,11 +13,11 @@ Config (first match wins: process env, then speech.env, then speech.env.example)
   HBMZZ_SPEECH_HOST  bind address (default: 127.0.0.1)
   HBMZZ_SPEECH_PORT  port (default: 8766)
 
-Copy tools/site/speech.env.example to tools/site/speech.env if the example
-paths do not match this machine. Paths in those files are relative to the
-repo root. Then:
+Stay in tools/site. Copy speech.env.example to speech.env if the example
+paths do not match. Paths are relative to this folder (tools/site), then
+the repo root as fallback. Double-click run-speech.bat, or:
 
-  python tools/site/speech-server.py
+  python speech-server.py
 
 and open http://127.0.0.1:8766/speech.html
 """
@@ -72,9 +72,13 @@ def _path_from_env(name: str, default: Path) -> Path:
     if not raw:
         return default
     path = Path(raw)
-    if not path.is_absolute():
-        path = (REPO / path).resolve()
-    return path
+    if path.is_absolute():
+        return path
+    for base in (SITE_DIR, REPO):
+        candidate = (base / path).resolve()
+        if candidate.exists():
+            return candidate
+    return (SITE_DIR / path).resolve()
 
 
 HOST = os.environ.get("HBMZZ_SPEECH_HOST", "127.0.0.1").strip() or "127.0.0.1"
@@ -469,11 +473,11 @@ def main() -> None:
     if not DOCS.is_dir():
         _fail("missing docs/ (run from the HBMZZ-MOD repo)")
     if not PY.is_file():
-        _fail("missing python interpreter " + str(PY) + " (copy tools/site/speech.env.example to speech.env)")
+        _fail("missing python interpreter " + str(PY) + " (edit speech.env in this folder)")
     if not PIPER_MODEL.is_file():
-        _fail("missing lessac model " + str(PIPER_MODEL) + " (copy tools/site/speech.env.example to speech.env)")
+        _fail("missing lessac model " + str(PIPER_MODEL) + " (edit speech.env in this folder)")
     if not FAAS_GEN.is_file():
-        _fail("missing faas_gen.py " + str(FAAS_GEN) + " (copy tools/site/speech.env.example to speech.env)")
+        _fail("missing faas_gen.py " + str(FAAS_GEN) + " (edit speech.env in this folder)")
     faas = _load_faas()
     ckpt = _ckpt_path(faas)
     index = _index_path(faas)

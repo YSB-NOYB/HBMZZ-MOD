@@ -24,6 +24,7 @@ and open http://127.0.0.1:8766/speech.html
 from __future__ import annotations
 
 import base64
+import hmac
 import importlib.util
 import json
 import os
@@ -84,6 +85,11 @@ def _path_from_env(name: str, default: Path) -> Path:
 
 HOST = os.environ.get("HBMZZ_SPEECH_HOST", "127.0.0.1").strip() or "127.0.0.1"
 PORT = int(os.environ.get("HBMZZ_SPEECH_PORT", "8766"))
+RVC_TOKEN = os.environ.get("HBMZZ_RVC_TOKEN", "").strip()
+ALLOWED_ORIGINS = {
+    "https://hbm-zz.ysbdwz.dpdns.org",
+    "https://ysb-noyb.github.io",
+}
 PY = _path_from_env("HBMZZ_TTS_PYTHON", Path(sys.executable))
 PIPER_MODEL = _path_from_env(
     "HBMZZ_PIPER_MODEL", TTS_DIR / "en_US-lessac-medium.onnx"
@@ -243,10 +249,16 @@ def convert_rvc(body: dict) -> bytes:
     broadcast = _broadcast_key(body, faas)
     tmp = Path(tempfile.mkdtemp(prefix="faas_rvc_"))
     in_wav = tmp / "in.wav"
+    ready = tmp / "ready.wav"
     out_wav = tmp / "out.wav"
     try:
         in_wav.write_bytes(wav_in)
-        groups = faas.prepare_and_split([in_wav], tmp)
+        faas.run([
+            faas.FF, "-hide_banner", "-loglevel", "error", "-y",
+            "-i", str(in_wav),
+            "-ar", "48000", "-ac", "1", "-c:a", "pcm_s16le", str(ready),
+        ])
+        groups = [[ready]]
         converted = _rvc(
             faas, groups, tmp / "rvc", pitch, index_rate,
             f0_method, protect, rms_mix, resample,
@@ -387,7 +399,7 @@ def _rvc(faas, groups, outdir, pitch, index_rate, f0_method, protect, rms_mix_ra
     if gidx == 0:
         return [[] for _ in groups]
     env = os.environ.copy()
-    env["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
+    env.pop("PYTORCH_CUDA_ALLOC_CONF", None)
     env["RVC_CUDA_GRAPH"] = "0"
     faas.run(
         [
@@ -533,15 +545,33 @@ class Handler(SimpleHTTPRequestHandler):
     def _path(self) -> str:
         return urlparse(self.path).path
 
+    def _host_name(self) -> str:
+        return (self.headers.get("Host") or "").split(":")[0].strip().lower()
+
+    def _local_page(self) -> bool:
+        return self._host_name() in ("127.0.0.1", "localhost", "::1")
+
+    def _authorized(self) -> bool:
+        got = (self.headers.get("X-HBMZZ-RVC-Token") or "").strip()
+        if RVC_TOKEN and got and hmac.compare_digest(got, RVC_TOKEN):
+            return True
+        return self._local_page()
+
     def _cors(self) -> None:
         origin = (self.headers.get("Origin") or "").strip()
-        self.send_header("Access-Control-Allow-Origin", origin or "*")
+        allow = "https://hbm-zz.ysbdwz.dpdns.org"
+        if origin in ALLOWED_ORIGINS:
+            allow = origin
+        elif origin and self._local_page() and (
+            origin.startswith("http://127.0.0.1") or origin.startswith("http://localhost")
+        ):
+            allow = origin
+        self.send_header("Access-Control-Allow-Origin", allow)
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-HBMZZ-RVC-Token")
         self.send_header("Access-Control-Expose-Headers", "Content-Type, Content-Length")
         self.send_header("Access-Control-Max-Age", "86400")
-        if origin:
-            self.send_header("Vary", "Origin")
+        self.send_header("Vary", "Origin")
 
     def _send_json(self, code: int, obj: dict) -> None:
         raw = json.dumps(obj, ensure_ascii=False).encode("utf-8")
@@ -572,6 +602,9 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self) -> None:
         if self._path() in ("/speech-api", "/speech-api/"):
+            if not self._authorized():
+                self._send_json(401, {"error": "unauthorized", "rvc": False})
+                return
             try:
                 payload = meta()
             except Exception as exc:
@@ -586,6 +619,9 @@ class Handler(SimpleHTTPRequestHandler):
         is_rvc = path in ("/speech-api/rvc", "/speech-api/rvc/")
         if path not in ("/speech-api", "/speech-api/") and not is_rvc:
             self._send_json(404, {"error": "unknown"})
+            return
+        if not self._authorized():
+            self._send_json(401, {"error": "unauthorized", "rvc": False})
             return
         try:
             length = int(self.headers.get("Content-Length") or "0")
@@ -609,6 +645,40 @@ class Handler(SimpleHTTPRequestHandler):
         self._send_wav(wav)
 
 
+def _find_cloudflared() -> str:
+    raw = os.environ.get("HBMZZ_CLOUDFLARED", "").strip()
+    if raw:
+        path = Path(raw)
+        if path.is_file():
+            return str(path)
+    for cand in (SITE_DIR / "bin" / "cloudflared.exe", SITE_DIR / "bin" / "cloudflared"):
+        if cand.is_file():
+            return str(cand)
+    found = shutil.which("cloudflared")
+    return found or ""
+
+
+def _start_tunnel():
+    token = os.environ.get("HBMZZ_CLOUDFLARED_TOKEN", "").strip()
+    if not token:
+        sys.stdout.write("tunnel off: set HBMZZ_CLOUDFLARED_TOKEN in speech.env\n")
+        sys.stdout.flush()
+        return None
+    exe = _find_cloudflared()
+    if not exe:
+        sys.stdout.write("tunnel skipped: cloudflared binary missing\n")
+        sys.stdout.flush()
+        return None
+    proc = subprocess.Popen(
+        [exe, "tunnel", "--no-autoupdate", "run", "--token", token],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.STDOUT,
+    )
+    sys.stdout.write("tunnel hbmzz-rvc pid %s\n" % proc.pid)
+    sys.stdout.flush()
+    return proc
+
+
 def main() -> None:
     if not DOCS.is_dir():
         _fail("missing docs/ (run from the HBMZZ-MOD repo)")
@@ -625,16 +695,30 @@ def main() -> None:
         _fail("missing " + str(ckpt))
     if not index.is_file():
         _fail("missing " + str(index))
+    tunnel = _start_tunnel()
     try:
         httpd = ThreadingHTTPServer((HOST, PORT), Handler)
     except OSError as exc:
+        if tunnel is not None:
+            tunnel.terminate()
         _fail("port " + str(PORT) + " " + str(exc))
     sys.stdout.write("speech http://%s:%d/speech.html\n" % (HOST, PORT))
     sys.stdout.write("voice lessac " + str(PIPER_MODEL) + "\n")
     sys.stdout.write("voice faas " + str(ckpt) + "\n")
     sys.stdout.write("faas length_scale %.2f..%.2f\n" % (FAAS_LENGTH_MIN, FAAS_LENGTH_MAX))
+    if tunnel is not None:
+        sys.stdout.write("share via Worker /speech-api/rvc while this process is up\n")
     sys.stdout.flush()
-    httpd.serve_forever()
+    try:
+        httpd.serve_forever()
+    finally:
+        httpd.server_close()
+        if tunnel is not None and tunnel.poll() is None:
+            tunnel.terminate()
+            try:
+                tunnel.wait(timeout=8)
+            except Exception:
+                tunnel.kill()
 
 
 if __name__ == "__main__":

@@ -57,7 +57,7 @@
       <h1>把一段字说成语音</h1>
       <p class="lead">
         音色开关会换掉下面整块控制。打开这个网页就能合成，不用下仓库、不用走路、不用下载模型。
-        TTS 走云端 Worker。本机若开着 RVC 会自动接上；广播效果自己勾，不强迫。
+        TTS 走云端 Worker。有人开着桌面 RVC 时，合成会转到那台 GPU；关掉就只走 TTS。广播效果自己勾，不强迫。
       </p>
       <p class="lead" id="speech-engine">法斯 · faas_gen · RVC 链 · 广播 A/B/C</p>
     </div>
@@ -139,7 +139,7 @@
                     <input type="range" id="r-faas-index" min="0" max="1" step="0.01" value="0">
                     <input type="number" id="n-faas-index" min="0" max="1" step="0.01" value="0">
                   </div>
-                  <span class="hint" id="speech-rvc-state">探测本机 RVC… 探测不到就关掉这条滑条。广播效果仍是你自己勾。</span>
+                  <span class="hint" id="speech-rvc-state">探测 RVC… 探测不到就关掉这条滑条。广播效果仍是你自己勾。</span>
                 </div>
                 <div class="speech-field">
                   <label for="n-faas-echo">回声</label>
@@ -221,7 +221,7 @@
             <a class="btn btn--ghost" id="speech-dl" hidden download="hbmzz-faas.wav">下载 WAV</a>
           </div>
         </form>
-        <p class="speech-status" id="speech-status" role="status">云端 TTS。广播效果自己勾。正在探测本机 RVC…</p>
+        <p class="speech-status" id="speech-status" role="status">云端 TTS。广播效果自己勾。正在探测 RVC…</p>
         <audio id="speech-audio" controls playsinline preload="auto"></audio>
       </div>
     </div>
@@ -263,8 +263,8 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=speechplay6"></script>
-<script src="assets/site.js?v=speechplay6"></script>
+<script src="assets/data.js?v=speechrvc1"></script>
+<script src="assets/site.js?v=speechrvc1"></script>
 <script src="assets/reveal.js?v=2"></script>
 <script>
 (function () {
@@ -331,7 +331,7 @@
       engine.textContent = "lessac · 云端女声";
       hint.textContent = "最长 200 字。lessac 是英文女声，句子用英文。";
     } else {
-      engine.textContent = rvcLive ? "法斯 · 云端 TTS · 本机 RVC" : "法斯 · 云端 TTS · 无本机 RVC";
+      engine.textContent = rvcLive ? "法斯 · 云端 TTS · RVC 在线" : "法斯 · 云端 TTS · 无 RVC";
       hint.textContent = "最长 200 字。法斯按英文广播训练，句子用英文。广播效果自己勾。";
     }
   }
@@ -499,9 +499,9 @@
       return;
     }
     if (rvcLive) {
-      setStatus("云端 TTS · 本机 RVC 在线。广播效果自己勾，不强迫。合成后若没出声，再点播放。");
+      setStatus("云端 TTS · RVC 在线。广播效果自己勾，不强迫。合成后若没出声，再点播放。");
     } else {
-      setStatus("云端 TTS · 本机没有 RVC。广播效果自己勾。合成后若没出声，再点播放。");
+      setStatus("云端 TTS · RVC 不在线。广播效果自己勾。合成后若没出声，再点播放。");
     }
   }
 
@@ -525,8 +525,8 @@
     var note = document.getElementById("speech-rvc-state");
     if (note) {
       note.textContent = rvcLive
-        ? "本机 RVC 在线，可调 index-rate。广播效果仍是你自己勾。"
-        : "本机没有 RVC，这条滑条关掉。广播效果仍是你自己勾。";
+        ? "RVC 在线，可调 index-rate。模型在开着语音服务的那台电脑上跑，浏览器不下载权重。广播效果仍是你自己勾。"
+        : "RVC 不在线，这条滑条关掉。广播效果仍是你自己勾。";
     }
     showVoice(current);
     refreshStatusHint();
@@ -547,6 +547,7 @@
       urls.push("http://127.0.0.1:8766/speech-api");
       urls.push("http://localhost:8766/speech-api");
     }
+    urls.push(CLOUD_API);
     var i = 0;
     function next() {
       if (i >= urls.length) {
@@ -554,17 +555,22 @@
         return;
       }
       var url = urls[i++];
-      fetch(url, { method: "GET", cache: "no-store" }).then(function (res) {
+      var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (err) {} }, 2500) : null;
+      fetch(url, { method: "GET", cache: "no-store", signal: ctrl ? ctrl.signal : undefined }).then(function (res) {
+        if (timer) clearTimeout(timer);
         if (!res.ok) throw new Error("no");
         return res.json();
       }).then(function (body) {
         if (!looksLikeRvc(body)) throw new Error("no");
         var root = url.replace(/\/?speech-api\/?$/, "");
         setRvcLive(true, root + (body.rvc_path || "/speech-api/rvc"));
-      }).catch(function () { next(); });
+      }).catch(function () {
+        if (timer) clearTimeout(timer);
+        next();
+      });
     }
-    if (!urls.length) setRvcLive(false, "");
-    else next();
+    next();
   }
 
   function bufToB64(buf) {
@@ -668,7 +674,9 @@
       body: JSON.stringify(payload)
     }).then(readWav).then(function (buf) {
       if (!useRvc) return buf;
-      setStatus("云端 WAV 已到，正在本机 RVC…");
+      setStatus("云端 WAV 已到，正在 RVC…");
+      var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (err) {} }, 110000) : null;
       return fetch(rvcUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -682,8 +690,17 @@
           echo: val("n-faas-echo"),
           protect: val("n-faas-protect"),
           rms_mix_rate: val("n-faas-rms")
-        })
-      }).then(readWav);
+        }),
+        signal: ctrl ? ctrl.signal : undefined
+      }).then(readWav).then(function (converted) {
+        if (timer) clearTimeout(timer);
+        return converted;
+      }, function (err) {
+        if (timer) clearTimeout(timer);
+        setRvcLive(false, "");
+        setStatus("RVC 没接上，已退回云端 TTS。");
+        return buf;
+      });
     }).then(function (buf) {
       var info = wavInfo(buf);
       if (!info.ok) {

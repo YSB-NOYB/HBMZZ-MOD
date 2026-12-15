@@ -86,4 +86,9 @@ python tools/site/serve.py
 本机若开着 `run-speech.bat`，页面仍优先走本机 `/speech-api`（完整 RVC）。
 配置是同目录 `speech.env.example`，复制成 `speech.env` 再改。不要进仓库根目录。
 
+线上访客不访问 `127.0.0.1:8766`。`speech-server.py` 在本机起来时会拉 Cloudflare Tunnel
+`hbmzz-rvc`；Worker `hbmzz-speech` 探测成功才把 `/speech-api/rvc` 转到这台 GPU。
+浏览器不下载 `faas.pth`。隧道直连要带 `X-HBMZZ-RVC-Token`（与 Worker 密钥相同）。
+RVC 挂了或超时，页面退回云端 TTS，不会一直转圈。
+
 Worker 脚本：`tools/site/speech-worker.js`（`hbmzz-speech`）。

@@ -604,17 +604,122 @@ function apiPath(pathname) {
   return pathname === "/speech-api" || pathname === "/speech-api/" || pathname === "/" || pathname === "";
 }
 
+function rvcPath(pathname) {
+  return pathname === "/speech-api/rvc" || pathname === "/speech-api/rvc/";
+}
+
+function rvcOrigin(env) {
+  return String((env && env.RVC_ORIGIN) || "").trim().replace(/\/+$/, "");
+}
+
+const RVC_PROBE_MS = 2500;
+const RVC_PROXY_MS = 100000;
+const RVC_MAX_BYTES = 12 * 1024 * 1024;
+
+async function probeRvc(env) {
+  const origin = rvcOrigin(env);
+  const token = String((env && env.RVC_TOKEN) || "");
+  if (!origin || !token) return { rvc: false };
+  try {
+    const res = await fetch(origin + "/speech-api", {
+      method: "GET",
+      headers: { "X-HBMZZ-RVC-Token": token },
+      signal: AbortSignal.timeout(RVC_PROBE_MS),
+    });
+    if (!res.ok) return { rvc: false };
+    const body = await res.json();
+    if (body && body.rvc === true) {
+      return { rvc: true, rvc_path: "/speech-api/rvc", tts: "cloudflare" };
+    }
+  } catch (err) {}
+  return { rvc: false };
+}
+
+async function proxyRvc(request, env) {
+  const origin = rvcOrigin(env);
+  const token = String((env && env.RVC_TOKEN) || "");
+  if (!origin || !token) {
+    return json(request, { error: "rvc offline", rvc: false }, 503);
+  }
+  const len = Number(request.headers.get("Content-Length") || "0");
+  if (len > RVC_MAX_BYTES) {
+    return json(request, { error: "too large" }, 413);
+  }
+  let raw;
+  try {
+    raw = await request.arrayBuffer();
+  } catch (err) {
+    return json(request, { error: "bad body" }, 400);
+  }
+  if (!raw || raw.byteLength < 8 || raw.byteLength > RVC_MAX_BYTES) {
+    return json(request, { error: "bad body" }, 400);
+  }
+  let res;
+  try {
+    res = await fetch(origin + "/speech-api/rvc", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-HBMZZ-RVC-Token": token,
+      },
+      body: raw,
+      signal: AbortSignal.timeout(RVC_PROXY_MS),
+    });
+  } catch (err) {
+    return json(request, { error: "rvc timeout", rvc: false }, 504);
+  }
+  const out = await res.arrayBuffer();
+  const bytes = new Uint8Array(out);
+  const riff =
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46;
+  if (!res.ok || !riff) {
+    let message = "rvc failed";
+    try {
+      const parsed = JSON.parse(new TextDecoder().decode(bytes));
+      if (parsed && parsed.error) message = String(parsed.error);
+    } catch (err) {}
+    const status = res.status >= 400 && res.status < 600 ? res.status : 502;
+    return json(request, { error: message, rvc: false }, status >= 500 ? 502 : status);
+  }
+  return new Response(out, {
+    status: 200,
+    headers: Object.assign(
+      {
+        "Content-Type": "audio/wav",
+        "Content-Disposition": 'inline; filename="hbmzz-faas.wav"',
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+      },
+      corsHeaders(request)
+    ),
+  });
+}
+
 export default {
   async fetch(request, env) {
+    const url = new URL(request.url);
     if (request.method === "OPTIONS") {
+      if (!apiPath(url.pathname) && !rvcPath(url.pathname)) {
+        return json(request, { error: "unknown" }, 404);
+      }
       return new Response(null, { status: 204, headers: corsHeaders(request) });
     }
-    const url = new URL(request.url);
+    if (rvcPath(url.pathname)) {
+      if (request.method !== "POST") {
+        return json(request, { error: "method" }, 405);
+      }
+      return proxyRvc(request, env);
+    }
     if (!apiPath(url.pathname)) {
       return json(request, { error: "unknown" }, 404);
     }
     if (request.method === "GET") {
-      return json(request, META, 200);
+      const extra = await probeRvc(env);
+      return json(request, Object.assign({}, META, extra), 200);
     }
     if (request.method !== "POST") {
       return json(request, { error: "method" }, 405);

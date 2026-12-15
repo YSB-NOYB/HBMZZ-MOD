@@ -79,13 +79,8 @@ python tools/site/serve.py
 
 ## 语音合成
 
-不要进仓库根目录。打开 `tools/site`，配置就在这一层：`speech.env.example`。
-复制成同目录 `speech.env` 后按本机改；不复制也会读 example。双击 `run-speech.bat`。
+`docs/speech.html` 打开就能合成 **lessac 女声**（Piper 在浏览器里跑，模型在
+`docs/assets/speech/voices/`）。不用下仓库、不用起 Python。
 
-```bat
-cd tools\site
-copy speech.env.example speech.env
-run-speech.bat
-```
-
-然后打开 http://127.0.0.1:8766/speech.html 。`speech.env` 不进仓库。
+**法斯男声**仍要本机 RVC。需要法斯时再打开 `tools/site`，双击 `run-speech.bat`。
+配置是同目录 `speech.env.example`，复制成 `speech.env` 再改。不要进仓库根目录。

@@ -6,6 +6,8 @@
 *.png   binary
 *.ogg   binary
 *.zip   binary
+*.wasm  binary
+docs/assets/speech/**/*.data binary
 
 # 模型与文本资源按文本处理
 *.obj   text eol=lf

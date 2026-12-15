@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+(function(){
+  'use strict';
+  if (window.__HBMZZ_BOOTSTRAP__) return;
+  window.__HBMZZ_BOOTSTRAP__ = true;
+  window.__HBMZZ_VERIFY__ = function(){ return false; };
+  var a = document.createElement('meta');
+  a.id = 'hbmzz-ga';
+  a.setAttribute('data-page', 'internal');
+  a.setAttribute('data-t', 'HBZ-IT-7C1');
+  (document.head || document.documentElement).appendChild(a);
+})();
+</script>
+<title>内部工具 — HBMZZ</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/brand/logo-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+#gate{position:fixed;inset:0;z-index:200;background:rgba(7,8,9,.94);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:24px}
+#gate.hidden{display:none}
+.gate-card{width:min(480px,100%);border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:26px 24px}
+.gate-card h3{margin:0 0 6px;font:700 17px/1.3 var(--mono)}
+.gate-card p{margin:0 0 18px;color:var(--text-dim);font:500 13px/1.5 var(--sans)}
+.gate-card input{width:100%;box-sizing:border-box;background:var(--panel-2);border:1px solid var(--line);border-radius:2px;color:var(--text);padding:11px 12px;font:500 13px/1.4 var(--mono);letter-spacing:.04em;outline:none}
+.gate-msg{min-height:18px;margin-top:10px;font:500 12px/1.4 var(--mono);color:#e04a4a}
+.gate-msg.ok{color:var(--mint)}
+.it-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.it-card{display:block;text-decoration:none;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:22px 20px}
+.it-card:hover{border-color:var(--amber-dim)}
+.it-card .num{font:700 12px var(--mono);color:var(--amber)}
+.it-card h2{margin:8px 0;font:700 18px/1.3 var(--mono);color:var(--text)}
+.it-card p{margin:0;color:var(--text-dim);font:500 13px/1.6 var(--sans)}
+.it-card .go{display:inline-block;margin-top:14px;font:600 12px var(--mono);color:var(--mint)}
+.it-note{margin-top:22px;font:500 12px/1.7 var(--mono);color:var(--text-mute)}
+</style>
+</head>
+<body>
+<div id="gate">
+  <form class="gate-card" id="gateForm" autocomplete="off">
+    <h3>内部工具 · 需要口令</h3>
+    <p>嵌套入口与主站内部工具共用同一把钥匙。输入口令后解锁，本次会话有效。</p>
+    <input id="gateInput" type="password" placeholder="口令 / 密钥" autocomplete="off" spellcheck="false">
+    <div class="gate-msg" id="gateMsg"></div>
+    <button class="btn primary" type="submit" style="margin-top:14px;width:100%">解锁</button>
+  </form>
+</div>
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="../index.html"><img class="brand-mark" src="../assets/brand/logo-mark-compact.svg" alt="" width="22" height="22" decoding="async">HBMZZ</a>
+    <span class="ver">内部</span>
+    <nav class="nav-links" id="nav-menu">
+      <a href="../index.html">首页</a>
+      <a href="../internal-tools.html">内部工具</a>
+      <a href="../tools.html">工具</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">// 内部工具</div>
+        <h1>内部工具</h1>
+        <p>此目录是内部工具的嵌套入口。口令与主站内部工具相同。</p>
+      </div>
+      <div class="it-grid">
+        <a class="it-card" href="badge-frame.html">
+          <div class="num">01 / BADGE STUDIO</div>
+          <h2>工牌生成器</h2>
+          <p>嵌套页工牌工具。</p>
+          <span class="go">进入 →</span>
+        </a>
+        <a class="it-card" href="notice-frame.html">
+          <div class="num">02 / NOTICE</div>
+          <h2>裁员通知生成器</h2>
+          <p>嵌套页裁员通知工具。</p>
+          <span class="go">进入 →</span>
+        </a>
+        <a class="it-card" href="../internal-aezz.html">
+          <div class="num">03 / AEZZ</div>
+          <h2>AEZZ 联合项目文件</h2>
+          <p>录取通知书与工卡。</p>
+          <span class="go">进入 →</span>
+        </a>
+        <a class="it-card" href="../internal-tools.html#music">
+          <div class="num">04 / MUSIC</div>
+          <h2>网易云音乐</h2>
+          <p>音乐已并入主站内部工具页。</p>
+          <span class="go">打开播放器 →</span>
+        </a>
+      </div>
+      <p class="it-note"><a href="../internal-tools.html">返回主站内部工具</a></p>
+    </div>
+  </section>
+</main>
+<script src="../assets/site-guard.js"></script>
+</body>
+</html>

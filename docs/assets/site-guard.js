@@ -57,9 +57,12 @@
     return H.map(function (x) { var s=(x>>>0).toString(16); while(s.length<8)s='0'+s; return s; }).join('');
   }
 
-  var KEY       = 'hbmzz-wzh-guard';
-  /* 口令只以加盐 SHA-256 哈希保存，明文不落盘、不写入公开仓库 */
-  var PASS_HASH = 'de4fce4f5d24a86825e0e34d92c06c5b8e754871b92bc8cb190236a03f06c325';
+  /* 口令只以加盐 SHA-256 哈希保存，明文不落盘、不写入公开仓库。
+     两套盐是历史页（工牌 / 内部工具）各自用过的；同一把钥匙对两套都过。 */
+  var PASS_TABLE = [
+    { salt: 'hbmzz-wzh-guard', hash: 'de4fce4f5d24a86825e0e34d92c06c5b8e754871b92bc8cb190236a03f06c325' },
+    { salt: 'hbmzz-badge',     hash: '9c396e61f433320f7b89966f608dc50550183b52657da7abf0db66d696c637cd' }
+  ];
   var ANCHOR_ID = 'hbmzz-ga';
   var EXPECT    = {
     badge:         'HBZ-BADGE-7C1',
@@ -69,13 +72,27 @@
     'internal-aezz':     'HBZ-ITA-7C1'
   };
 
-  function digest(s) { return sha256(s + '|' + KEY); }
+  function cleanKey(s) {
+    return String(s || '')
+      .replace(/[\u200B-\u200D\uFEFF]/g, '')
+      .replace(/^\s+|\s+$/g, '')
+      .replace(/\s+/g, '');
+  }
+  function keyOk(raw) {
+    var s = cleanKey(raw);
+    if (!s) return false;
+    var i;
+    for (i = 0; i < PASS_TABLE.length; i++) {
+      if (sha256(s + '|' + PASS_TABLE[i].salt) === PASS_TABLE[i].hash) return true;
+    }
+    return false;
+  }
   function anchor()  { return document.getElementById(ANCHOR_ID); }
-  window.__HBMZZ_VERIFY__ = function (raw) { return digest(raw) === PASS_HASH; };
+  window.__HBMZZ_VERIFY__ = function (raw) { return keyOk(raw); };
 
   var page = 'badge';
   try { var _a = anchor(); if (_a) page = _a.getAttribute('data-page') || 'badge'; } catch (e) {}
-  /* 内部工具三页共用同一会话：入口验一次，两个工具页直接放行 */
+  /* 内部工具各页共用同一会话：入口验一次，子页直接放行 */
   var INTERNAL_PAGES = { 'internal':1, 'internal-badge':1, 'internal-notice':1, 'internal-aezz':1 };
   var SKEY = INTERNAL_PAGES[page] ? 'hbz_internal_ok'
            : 'hbz_badge_ok';
@@ -95,8 +112,8 @@
   gateForm.addEventListener('submit', function (e) {
     e.preventDefault();
     var raw = gateInput.value;
-    if (!raw) { gateMsg.textContent = '请输入口令'; return; }
-    if (digest(raw) === PASS_HASH) {
+    if (!cleanKey(raw)) { gateMsg.textContent = '请输入口令'; return; }
+    if (keyOk(raw)) {
       try { sessionStorage.setItem(SKEY, '1'); } catch (err) {}
       gateMsg.classList.add('ok'); gateMsg.textContent = '校验通过';
       unlock();

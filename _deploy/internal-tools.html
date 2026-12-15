@@ -19,7 +19,7 @@
 })();
 </script>
 <title>内部工具 — HBMZZ</title>
-<meta name="description" content="HBMZZ 站内内部工具入口：工牌、裁员通知与 AEZZ 联合项目文件（录取通知书 / 工卡）。">
+<meta name="description" content="HBMZZ 站内内部工具：工牌、裁员通知、AEZZ 联合项目文件，以及网易云音乐播放器。">
 <meta name="theme-color" content="#0a0c0f">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="assets/brand/logo-mark.svg" type="image/svg+xml">
@@ -27,42 +27,85 @@
 <link rel="apple-touch-icon" href="assets/brand/apple-touch-180.png">
 <link rel="stylesheet" href="assets/site.css">
 <style>
-/* 密码门 */
 #gate{position:fixed;inset:0;z-index:200;background:rgba(7,8,9,.94);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:24px}
 #gate.hidden{display:none}
-.gate-card{width:min(400px,100%);border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:26px 24px}
+.gate-card{width:min(480px,100%);border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:26px 24px}
 .gate-card h3{margin:0 0 6px;font:700 17px/1.3 var(--mono);letter-spacing:.02em}
 .gate-card p{margin:0 0 18px;color:var(--text-dim);font:500 13px/1.5 var(--sans)}
-.gate-card input{width:100%;box-sizing:border-box;background:var(--panel-2);border:1px solid var(--line);border-radius:2px;color:var(--text);padding:11px 12px;font:500 15px/1.4 var(--mono);letter-spacing:.14em;outline:none}
+.gate-card input{width:100%;box-sizing:border-box;background:var(--panel-2);border:1px solid var(--line);border-radius:2px;color:var(--text);padding:11px 12px;font:500 13px/1.4 var(--mono);letter-spacing:.04em;outline:none}
 .gate-card input:focus{border-color:var(--amber-dim)}
 .gate-msg{min-height:18px;margin-top:10px;font:500 12px/1.4 var(--mono);color:#e04a4a}
 .gate-msg.ok{color:var(--mint)}
-
-
 .it-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
-.it-card{display:block;text-decoration:none;border:1px solid var(--line);border-radius:var(--radius);
-  background:var(--panel);padding:22px 20px;transition:border-color .15s,transform .15s}
+.it-card{display:block;text-decoration:none;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:22px 20px;transition:border-color .15s,transform .15s}
 .it-card:hover{border-color:var(--amber-dim);transform:translateY(-2px)}
 .it-card .num{font:700 12px var(--mono);color:var(--amber);letter-spacing:.08em}
 .it-card h2{margin:8px 0 8px;font:700 18px/1.3 var(--mono);color:var(--text)}
 .it-card p{margin:0;color:var(--text-dim);font:500 13px/1.6 var(--sans)}
 .it-card .go{display:inline-block;margin-top:14px;font:600 12px var(--mono);color:var(--mint)}
 .it-note{margin-top:22px;font:500 12px/1.7 var(--mono);color:var(--text-mute)}
-
+.player-wrap{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:26px;align-items:start}
+@media(max-width:900px){.player-wrap{grid-template-columns:1fr}}
+.now{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel-2);padding:18px;position:sticky;top:86px}
+.now-cover{width:100%;aspect-ratio:1;border-radius:3px;background:var(--panel-3) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="%2367737f" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M8 9h8M8 15h8"/></svg>') center/48px no-repeat;object-fit:cover;display:block}
+.now-title{font:700 16px/1.4 var(--sans);margin:14px 0 3px;color:var(--text)}
+.now-artist{font:500 12px/1.4 var(--mono);color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seek{width:100%;accent-color:var(--amber);margin:14px 0 4px;cursor:pointer}
+.time-row{display:flex;justify-content:space-between;font:500 11px/1.4 var(--mono);color:var(--text-mute)}
+.ctrl-row{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:14px}
+.ctrl{border:1px solid var(--line);background:var(--panel-3);color:var(--text);width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font:600 15px/1 var(--sans);transition:border-color .15s,color .15s}
+.ctrl:hover{border-color:var(--amber-dim);color:var(--amber-hi)}
+.ctrl.play{width:48px;height:48px;background:var(--amber);color:#0a0c0f;border-color:var(--amber)}
+.ctrl.play:hover{background:var(--amber-hi)}
+.vol-row{display:flex;align-items:center;gap:8px;margin-top:14px;color:var(--text-mute);font:600 11px/1 var(--mono)}
+.vol-row input{flex:1;accent-color:var(--amber)}
+.now-links{display:flex;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line-soft)}
+.now-links a{flex:1;text-align:center;font:600 11px/1 var(--mono);color:var(--text-dim);text-decoration:none;border:1px solid var(--line);border-radius:2px;padding:8px 4px}
+.now-links a:hover{border-color:var(--amber-dim);color:var(--amber-hi)}
+.fx-row{display:flex;align-items:center;gap:8px;margin-top:12px;font:500 11px/1.4 var(--mono);color:var(--text-dim)}
+.fx-row input{accent-color:var(--amber)}
+.fx-row .tagfx{color:var(--amber);border:1px solid var(--amber-dim);padding:2px 5px;border-radius:2px;font-size:10px}
+.notch-badge{display:inline-block;margin-top:8px;font:600 10.5px/1.4 var(--mono);color:var(--text-mute);border:1px solid var(--line);border-radius:2px;padding:3px 7px}
+.notch-badge.on{color:var(--amber-hi);border-color:var(--amber-dim);background:rgba(245,165,36,.07)}
+.mlink{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:9px 14px;margin:0 0 20px;font:500 11.5px/1.5 var(--mono);color:var(--text-dim)}
+.mlink .ldot{width:8px;height:8px;border-radius:50%;background:#6b7280;flex:0 0 auto}
+.mlink.online .ldot{background:var(--green,#5cc98a);box-shadow:0 0 0 3px rgba(92,201,138,.15)}
+.mlink .lstate{color:var(--text);font-weight:600}
+.mlink .lsep{color:var(--line)}
+.mlink .lnotch{color:var(--text-dim)}
+.mlink .lnotch.on{color:var(--amber-hi)}
+.mlink a{color:var(--text-dim);text-decoration:none;margin-left:auto}
+.mlink a:hover{color:var(--amber-hi)}
+.search-box{display:flex;gap:10px;margin-bottom:8px}
+.search-box input{flex:1;background:var(--panel-2);border:1px solid var(--line);border-radius:2px;color:var(--text);padding:11px 13px;font:500 14px/1.4 var(--sans);outline:none}
+.search-box input:focus{border-color:var(--amber-dim)}
+.search-box button{white-space:nowrap}
+.hint{font:500 11px/1.5 var(--mono);color:var(--text-mute);margin:0 0 16px}
+.track{display:flex;align-items:center;gap:12px;padding:9px 10px;border:1px solid transparent;border-radius:2px;cursor:pointer;transition:background .12s}
+.track:hover{background:var(--panel-2)}
+.track.active{background:rgba(245,165,36,.07);border-color:var(--amber-dim)}
+.track-cover{width:44px;height:44px;border-radius:2px;background:var(--panel-3) center/44px no-repeat;flex:0 0 auto;object-fit:cover}
+.track-main{flex:1;min-width:0}
+.track-name{font:600 13.5px/1.4 var(--sans);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track-sub{font:500 11px/1.4 var(--mono);color:var(--text-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.track-dur{font:500 11px/1 var(--mono);color:var(--text-mute)}
+.track-play{color:var(--amber);font-size:12px;width:16px;text-align:center;flex:0 0 auto}
+.status{padding:26px 10px;text-align:center;font:500 12px/1.6 var(--mono);color:var(--text-mute)}
+.status.err{color:#e5484d}
+.list-head{font:600 10px/1 var(--mono);letter-spacing:.1em;color:var(--text-mute);text-transform:uppercase;padding:6px 10px 10px;border-bottom:1px solid var(--line-soft);margin-bottom:6px}
+#music.section{border-top:1px solid var(--line-soft)}
 </style>
 </head>
 <body>
-
 <div id="gate">
   <form class="gate-card" id="gateForm" autocomplete="off">
     <h3>内部工具 · 需要口令</h3>
-    <p>工牌、裁员通知与 AEZZ 联合项目文件均为内部使用。输入口令后解锁，本次会话有效。</p>
-    <input id="gateInput" type="password" placeholder="口令" autocomplete="current-password" spellcheck="false">
+    <p>工牌、裁员通知、AEZZ 联合项目文件与在线音乐均为内部使用。输入口令后解锁，本次会话有效。</p>
+    <input id="gateInput" type="password" placeholder="口令 / 密钥" autocomplete="off" spellcheck="false">
     <div class="gate-msg" id="gateMsg"></div>
     <button class="btn primary" type="submit" style="margin-top:14px;width:100%">解锁</button>
   </form>
 </div>
-
 <header class="nav">
   <div class="nav-in">
     <a class="brand" href="index.html"><img class="brand-mark" src="assets/brand/logo-mark-compact.svg" alt="" width="22" height="22" decoding="async">HBMZZ</a>
@@ -75,6 +118,7 @@
       <a href="addon.html">附加包</a>
       <a href="changelog.html">更新日志</a>
       <a href="ost.html">原声</a>
+      <a href="speech.html">语音合成</a>
       <a href="tools.html">工具</a>
       <a href="texmodel.html">贴图工坊</a>
       <a href="internal-tools.html" aria-current="page">内部工具</a>
@@ -90,7 +134,7 @@
       <div class="section-head">
         <div class="kicker">// 内部工具</div>
         <h1>内部工具</h1>
-        <p>站内内部使用工具，需口令解锁。全部在浏览器本地完成，<b>不上传任何数据</b>。</p>
+        <p>站内内部使用工具，需口令解锁。工牌类在浏览器本地完成，<b>不上传任何数据</b>；音乐走站内代理搜歌试听。</p>
       </div>
       <div class="it-grid">
         <a class="it-card" href="internal-badge.html">
@@ -111,20 +155,88 @@
           <p>录取通知书与工卡生成器，双章联合钢印、I2/5 条码，实时出图并导出 PNG；附保密协议文本。</p>
           <span class="go">进入 →</span>
         </a>
+        <a class="it-card" href="#music">
+          <div class="num">04 / NETEASE MUSIC</div>
+          <h2>网易云音乐</h2>
+          <p>在线搜歌与试听，接口与模组内播放器一致。可叠加破喇叭音效，并与「工具」页削频联动。</p>
+          <span class="go">本页播放器 →</span>
+        </a>
       </div>
       <p class="it-note">口令在本会话内有效，解锁后进入任一工具无需重复输入。</p>
     </div>
   </section>
-
+  <section class="section" id="music">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">// 内部工具 · 音乐</div>
+        <h1>网易云音乐</h1>
+        <p>在线搜歌与试听，接口与模组内的音乐播放器一致。部分歌曲受版权 / VIP / 地区限制无法播放——和游戏里表现相同。搜到即可点播，可叠加模组同款「破喇叭」音效。</p>
+      </div>
+      <div class="mlink" id="mlink">
+        <span class="ldot"></span>
+        <span>与「工具」页联动</span>
+        <span class="lstate" id="mLinkState">未连接</span>
+        <span class="lsep">·</span>
+        <span class="lnotch" id="mNotch">削频未启用</span>
+        <a href="tools.html">打开工作台 ↗</a>
+      </div>
+      <div class="player-wrap">
+        <aside class="now">
+          <img class="now-cover" id="cover" alt="封面">
+          <div class="now-title" id="nTitle">未在播放</div>
+          <div class="now-artist" id="nArtist">搜一首歌开始</div>
+          <input class="seek" id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="进度">
+          <div class="time-row"><span id="tCur">0:00</span><span id="tDur">0:00</span></div>
+          <div class="ctrl-row">
+            <button class="ctrl" id="btnPrev" type="button" title="上一首">⏮</button>
+            <button class="ctrl play" id="btnPlay" type="button" title="播放/暂停">▶</button>
+            <button class="ctrl" id="btnNext" type="button" title="下一首">⏭</button>
+          </div>
+          <div class="vol-row"><span>音量</span><input id="vol" type="range" min="0" max="100" value="80" aria-label="音量"></div>
+          <label class="fx-row"><input id="fx" type="checkbox"> 破喇叭音效 <span class="tagfx">REASIM</span></label>
+          <div class="notch-badge" id="notchBadge">削频：未启用（到「工具」页调）</div>
+          <div class="now-links">
+            <a id="lnNetease" href="#" target="_blank" rel="noopener">网易云 ↗</a>
+            <a id="lnWorker" href="#" target="_blank" rel="noopener">直链 ↗</a>
+          </div>
+        </aside>
+        <div>
+          <form class="search-box" id="searchForm">
+            <input id="q" type="search" placeholder="搜索歌曲、歌手…" autocomplete="off">
+            <button class="btn primary" type="submit">搜索</button>
+          </form>
+          <p class="hint">回车搜索 · 内置 20 首结果 · 点曲目播放</p>
+          <div class="list-head" id="listHead">搜索结果</div>
+          <div id="results"><div class="status">输入关键词开始搜歌</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
 </main>
 <footer class="foot">
   <div class="wrap">
-    <p>HBMZZ · 内部工具 · 生成在浏览器本地完成，不上传、不留存。</p>
+    <p>HBMZZ · 内部工具 · 工牌本地生成；音乐仅供内部试听。</p>
   </div>
 </footer>
-<script src="assets/data.js"></script>
-<script src="assets/site.js"></script>
+<audio id="audio" preload="metadata"></audio>
 <script src="assets/site-guard.js"></script>
-
+<script src="assets/data.js"></script>
+<script>
+(function(){
+  try{
+    var ver = (window.HBMZZ_DATA && window.HBMZZ_DATA.auto && window.HBMZZ_DATA.auto.version) || '';
+    if(ver){ var b=document.querySelector('.ver'); if(b) b.textContent='v'+ver; }
+  }catch(_){}
+  var btn=document.querySelector('.nav-toggle');
+  var menu=document.querySelector('.nav-links');
+  if(!btn||!menu) return;
+  btn.addEventListener('click', function(){
+    var open=menu.classList.toggle('open');
+    btn.setAttribute('aria-expanded', open?'true':'false');
+    btn.textContent=open?'关闭':'菜单';
+  });
+})();
+</script>
+<script src="assets/internal-music.js"></script>
 </body>
 </html>

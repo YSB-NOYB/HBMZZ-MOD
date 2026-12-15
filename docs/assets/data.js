@@ -68,16 +68,12 @@ window.HBMZZ_DATA = {
       "href": "tools.html"
     },
     {
-      "label": "音乐",
-      "href": "music.html"
-    },
-    {
       "label": "建模",
       "href": "texmodel.html"
     },
     {
       "label": "内部工具",
-      "href": "badge.html"
+      "href": "internal-tools.html"
     },
     {
       "label": "致谢",

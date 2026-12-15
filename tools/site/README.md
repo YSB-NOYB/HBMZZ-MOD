@@ -80,8 +80,10 @@ python tools/site/serve.py
 ## 语音合成
 
 `docs/speech.html` 打开就能合成 **lessac 女声** 和 **法斯男声广播**。
-Piper 模型在 `docs/assets/speech/voices/`。不用下仓库、不用起 Python。
-法斯在网页里走 Piper 底模 + 广播档 A/B/C + 变调 + 回声。
+点合成走 Cloudflare Worker（Workers AI Aura），浏览器不下载 63MB 模型。
+法斯在云端再套广播档 A/B/C + 变调 + 回声。
 
-本机 `run-speech.bat` 仍可选：那是完整 RVC 换音色。配置是同目录
-`speech.env.example`，复制成 `speech.env` 再改。不要进仓库根目录。
+本机若开着 `run-speech.bat`，页面仍优先走本机 `/speech-api`（完整 RVC）。
+配置是同目录 `speech.env.example`，复制成 `speech.env` 再改。不要进仓库根目录。
+
+Worker 脚本：`tools/site/speech-worker.js`（`hbmzz-speech`）。

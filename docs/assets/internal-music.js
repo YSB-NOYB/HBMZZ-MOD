@@ -1,12 +1,14 @@
 /* HBMZZ 内部工具 · 网易云播放器（从原 music.html 并入，无口令逻辑） */
 (function () {
   'use strict';
+  var NMC_DEV = 'https://hbmzz-nmc.3759424411.workers.dev';
+  // Live search can stay same-origin /music-api. Play still uses workers.dev
+  // because the zone route's outer/url 404s from Cloudflare IPs.
+  // Localhost / other hosts: both search and play go to workers.dev (CORS *).
   var API = (location.hostname === 'hbm-zz.ysbdwz.dpdns.org')
     ? '/music-api'
-    : 'https://hbm-zz.ysbdwz.dpdns.org/music-api';
-  // Zone /music-api outer/url returns music.163.com/404 from CF IPs. Playback
-  // uses hbmzz-nmc on workers.dev (/play resolves via meting, then streams).
-  var PLAY_API = 'https://hbmzz-nmc.3759424411.workers.dev';
+    : NMC_DEV;
+  var PLAY_API = NMC_DEV;
 
   var $ = function (id) { return document.getElementById(id); };
   var audio = $('audio');
@@ -177,6 +179,7 @@
     linkPost({ type: 'track', track: {
       title: t ? t.name : '未在播放',
       artist: t ? (t.artist || '') : '',
+      id: t && t.id ? t.id : null,
       playing: !!(t && current >= 0 && !audio.paused)
     }});
   }

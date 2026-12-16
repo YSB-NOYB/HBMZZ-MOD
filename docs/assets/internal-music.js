@@ -193,6 +193,13 @@
     if (bar) bar.classList.toggle('online', linked);
     if ($('mLinkState')) $('mLinkState').textContent = linked ? '已连接' : '未连接';
     document.body.setAttribute('data-linked', linked ? '1' : '0');
+    // Linked audio is the workbench ReasimDsp chain, not this page's 破喇叭.
+    audio.muted = linked;
+    if ($('fx')) {
+      $('fx').disabled = linked;
+      if (linked) $('fx').checked = false;
+      try { reroute(); } catch (_) {}
+    }
   }
   function linkUI() {
     var on = (Date.now() - linkPeerAt) < 8000;
@@ -210,43 +217,32 @@
   function applyNotch(p) {
     if (!p) return;
     curNotch = { enabled: !!p.enabled, freq: +p.freq || 1000, q: +p.q || 8, depth: (p.depth == null ? 1 : +p.depth) };
-    buildFX();
-    if (actx && notchNode) {
-      var t = actx.currentTime, d = curNotch.enabled ? curNotch.depth : 0;
-      notchNode.frequency.setTargetAtTime(curNotch.freq, t, 0.02);
-      notchNode.Q.setTargetAtTime(curNotch.q, t, 0.02);
-      dryGain.gain.setTargetAtTime(1 - d, t, 0.02);
-      wetGain.gain.setTargetAtTime(d, t, 0.02);
-    }
     var b = $('notchBadge');
-    if (!b) return;
-    if (curNotch.enabled) {
-      var hz = curNotch.freq >= 1000 ? (curNotch.freq / 1000).toFixed(2) + ' kHz' : Math.round(curNotch.freq) + ' Hz';
-      b.textContent = '削频：' + hz + ' · Q ' + curNotch.q.toFixed(1) + ' · ' + Math.round(curNotch.depth * 100) + '%';
-      b.classList.add('on');
-    } else { b.textContent = '削频：未启用（到工作台调）'; b.classList.remove('on'); }
+    if (b) {
+      if (linked) {
+        b.textContent = '工作台全链路处理（不是破喇叭）';
+        b.classList.add('on');
+      } else if (curNotch.enabled) {
+        var hz = curNotch.freq >= 1000 ? (curNotch.freq / 1000).toFixed(2) + ' kHz' : Math.round(curNotch.freq) + ' Hz';
+        b.textContent = '削频：' + hz + ' · Q ' + curNotch.q.toFixed(1) + ' · ' + Math.round(curNotch.depth * 100) + '%';
+        b.classList.add('on');
+      } else {
+        b.textContent = '削频：未启用（到工作台调）';
+        b.classList.remove('on');
+      }
+    }
     var nl = $('mNotch');
     if (nl) {
-      nl.textContent = curNotch.enabled ? ('削频 ' + Math.round(curNotch.freq) + 'Hz') : '削频未启用';
-      nl.classList.toggle('on', curNotch.enabled);
+      nl.textContent = linked ? 'reasim 全链路' : (curNotch.enabled ? ('削频 ' + Math.round(curNotch.freq) + 'Hz') : '削频未启用');
+      nl.classList.toggle('on', linked || curNotch.enabled);
     }
   }
   function applyMix(m) {
     if (!m) return;
+    // Never treat 破喇叭 / broadcast as the NetEase mix path.
+    if ($('fx')) $('fx').checked = false;
     if (m.notch) applyNotch(m.notch);
-    var p = m.params || {};
-    var on = p.enabled !== false;
-    buildFX();
-    if ($('fx')) $('fx').checked = on;
-    reroute();
-    if (!actx) return;
-    var t = actx.currentTime;
-    if (mixOut) mixOut.gain.setTargetAtTime(on ? (p.volume == null ? 1 : p.volume) : 1, t, 0.03);
-    if (delayGain) delayGain.gain.setTargetAtTime(on ? (p.echo || 0) : 0, t, 0.03);
-    if (delayNode) delayNode.delayTime.setTargetAtTime(0.09 + 0.19 * (p.echo || 0), t, 0.03);
-    if (delayFb) delayFb.gain.setTargetAtTime(on ? (0.2 + 0.45 * (p.echo || 0)) : 0, t, 0.03);
-    if (distGain) distGain.gain.setTargetAtTime(on ? (p.distortion || 0) : 0, t, 0.03);
-    if (noiseGain) noiseGain.gain.setTargetAtTime(on ? ((p.hiss || 0) * 0.04 + (p.staticNoise || 0) * 0.03) : 0, t, 0.03);
+    else applyNotch(curNotch);
   }
   function linkOnMessage(m) {
     if (!m || m.from !== 'tools') return;

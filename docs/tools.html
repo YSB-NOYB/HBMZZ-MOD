@@ -260,7 +260,7 @@ body.live-linked .live-only{display:block}
   <div class="wrap">
     <div class="linkbar" id="linkbar">
       <span class="ldot"></span>
-      <span>与内部工具「音乐」双向联动</span>
+      <span>与内部工具「音乐」双向联动 · 当前曲走本台全链路</span>
       <span class="lstate" id="linkState">未连接</span>
       <span class="lsep">·</span>
       <span class="ltrack" id="linkTrack">音乐页未在播放</span>
@@ -326,8 +326,8 @@ body.live-linked .live-only{display:block}
             <label class="switch on" id="swEnabled"><span class="box"></span>启用 reasim 效果</label>
 
             <div class="tunekeys live-only" id="tuneKeys">
-              <h4>联动调音键</h4>
-              <p class="room-hint">网易云已连接：WAV 导出关掉。改这些立刻送到音乐页，关任一端两边都变「未连接」。</p>
+              <h4>快捷键（可选）</h4>
+              <p class="room-hint">网易云已连接：下面整台工作台（回声、房间、混响、削频、预设、N 轨）都作用在当前曲。不是本页「破喇叭」开关。快捷键只是加减。</p>
               <div class="tk-grid" id="tkGrid">
                 <button type="button" class="tk" data-tk="vol-"><kbd>Q</kbd>音量 −</button>
                 <button type="button" class="tk" data-tk="vol+"><kbd>A</kbd>音量 +</button>
@@ -917,14 +917,29 @@ function encodeWav(floatChannels, sampleRate) {
     if (LINK_CH) { try { LINK_CH.postMessage(msg); } catch (e) {} }
     try { localStorage.setItem(LINK_KEY, JSON.stringify(msg)); } catch (e) {}
   }
-  function sendLiveMix() {
+  var lastLiveId = null;
+  var lastLivePlaying = false;
+  var liveImportGen = 0;
+  var liveReplayTimer = 0;
+  function liveReplay() {
+    if ((Date.now() - linkPeerAt) >= 8000) return;
+    if (!lastLiveId) return;
+    clearTimeout(liveReplayTimer);
+    liveReplayTimer = setTimeout(function () {
+      if ((Date.now() - linkPeerAt) >= 8000 || !lastLiveId) return;
+      playSource("live-mix");
+    }, 160);
+  }
+  function sendLiveMix(fromUser) {
     if ((Date.now() - linkPeerAt) >= 8000) return;
     try {
       var echoVal = params.echo;
       if (room && room.auto && typeof autoEcho === "function") echoVal = autoEcho();
       linkPost({
         type: "mix",
+        path: "reasim-dsp",
         notch: { enabled: notch.enabled, freq: notch.freq, q: notch.q, depth: notch.depth },
+        reverb: { enabled: reverb.enabled, mix: reverb.mix, decay: reverb.decay, tone: reverb.tone, preDelayMs: reverb.preDelayMs },
         params: {
           enabled: params.enabled,
           volume: params.volume,
@@ -935,8 +950,9 @@ function encodeWav(floatChannels, sampleRate) {
         }
       });
     } catch (_) {}
+    if (fromUser) liveReplay();
   }
-  function linkSendNotch() { sendLiveMix(); }
+  function linkSendNotch() { sendLiveMix(true); }
   function linkAnnounce() { linkPost({ type: "hello" }); }
   function linkBye() { try { linkPost({ type: "bye" }); } catch (e) {} }
   function linkUI() {
@@ -944,7 +960,11 @@ function encodeWav(floatChannels, sampleRate) {
     $("linkbar").classList.toggle("online", on);
     $("linkState").textContent = on ? "已连接" : "未连接";
     document.body.classList.toggle("live-linked", on);
-    if (!on) $("linkTrack").textContent = "音乐页未在播放";
+    if (!on) {
+      $("linkTrack").textContent = "音乐页未在播放";
+      lastLiveId = null;
+      lastLivePlaying = false;
+    }
   }
   function linkOnMessage(m) {
     if (!m || m.from !== "music") return;
@@ -959,16 +979,17 @@ function encodeWav(floatChannels, sampleRate) {
     else if (m.type === "track" && m.track) {
       var t = m.track;
       lastNmcTrack = t;
-      $("linkTrack").textContent = (t.playing ? "♪ " : "⏸ ") + (t.title || "未在播放") + (t.artist ? " — " + t.artist : "");
+      $("linkTrack").textContent = (t.playing ? "♪ " : "⏸ ") + (t.title || "未在播放") + (t.artist ? " — " + t.artist : "") + " · 工作台全链路";
+      onLiveTrack(t);
     }
   }
-  if (LINK_CH) LINK_CH.onmessage = function (e) { linkOnMessage(e.data); };
-  window.addEventListener("storage", function (e) {
-    if (e.key === LINK_KEY && e.newValue) { try { linkOnMessage(JSON.parse(e.newValue)); } catch (er) {} }
-  });
   window.addEventListener("pagehide", linkBye);
   window.addEventListener("beforeunload", linkBye);
   function linkStart() {
+    if (LINK_CH) LINK_CH.onmessage = function (e) { linkOnMessage(e.data); };
+    window.addEventListener("storage", function (e) {
+      if (e.key === LINK_KEY && e.newValue) { try { linkOnMessage(JSON.parse(e.newValue)); } catch (er) {} }
+    });
     linkAnnounce();
     linkUI();
     setInterval(function () {
@@ -985,6 +1006,7 @@ function encodeWav(floatChannels, sampleRate) {
     var update = function () {
       reverb[key] = parseFloat(el.value);
       $(valId).textContent = fmt(reverb[key]);
+      sendLiveMix(true);
     };
     el.addEventListener("input", update);
     update();
@@ -997,7 +1019,7 @@ function encodeWav(floatChannels, sampleRate) {
   bindReverbSlider("sRdecay", "vRdecay", "decay", function (v) { return v.toFixed(2) + "s"; });
   bindReverbSlider("sRtone", "vRtone", "tone", function (v) { return v.toFixed(2); });
   bindReverbSlider("sRpre", "vRpre", "preDelayMs", function (v) { return Math.round(v) + "ms"; });
-  $("swReverb").addEventListener("click", function () { reverb.enabled = !reverb.enabled; toggleReverbUI(); });
+  $("swReverb").addEventListener("click", function () { reverb.enabled = !reverb.enabled; toggleReverbUI(); sendLiveMix(true); });
   toggleReverbUI();
 
   /* ---- 房间模型：移植 ReasimEnvironment.autoEcho ---- */
@@ -1081,7 +1103,7 @@ function encodeWav(floatChannels, sampleRate) {
       params[key] = parseFloat(el.value);
       $(valId).textContent = fmt(params[key]);
       if (key === "echo") updateRoomUI();
-      sendLiveMix();
+      sendLiveMix(true);
     };
     el.addEventListener("input", update);
     update();
@@ -1096,7 +1118,7 @@ function encodeWav(floatChannels, sampleRate) {
     params.enabled = on;
     $("swEnabled").classList.toggle("on", on);
     document.querySelectorAll(".ctl:not(.rctl)").forEach(function (c) { c.classList.toggle("disabled", !on); });
-    sendLiveMix();
+    sendLiveMix(true);
   }
   $("swEnabled").addEventListener("click", function () { setEnabled(!params.enabled); });
   var SLIDERS = { volume: "sVolume", echo: "sEcho", distortion: "sDist", hiss: "sHiss", staticNoise: "sStatic" };
@@ -1435,11 +1457,12 @@ function encodeWav(floatChannels, sampleRate) {
         '<span class="mix-g">' + gv + "%</span>";
       row.querySelector(".mix-name").textContent = it.name;
       row.querySelector("input[type=checkbox]").addEventListener("change", function (e) {
-        mixInclude[k] = e.target.checked; refreshMixRead();
+        mixInclude[k] = e.target.checked; refreshMixRead(); liveReplay();
       });
       row.querySelector("input[type=range]").addEventListener("input", function (e) {
         mixGain[k] = parseFloat(e.target.value) / 100;
         row.querySelector(".mix-g").textContent = e.target.value + "%";
+        liveReplay();
       });
       box.appendChild(row);
     });
@@ -1552,9 +1575,9 @@ function encodeWav(floatChannels, sampleRate) {
       name: srcs.map(function (s) { return String(s.name || "").replace(/\.[^.]+$/, ""); }).join("+")
     };
   }
-  $("swMix").addEventListener("click", function () { mixOn = !mixOn; refreshMixUI(); });
-  $("btnMixOverlay").addEventListener("click", function () { mixMode = "overlay"; refreshMixUI(); });
-  $("btnMixXfade").addEventListener("click", function () { mixMode = "xfade"; refreshMixUI(); });
+  $("swMix").addEventListener("click", function () { mixOn = !mixOn; refreshMixUI(); liveReplay(); });
+  $("btnMixOverlay").addEventListener("click", function () { mixMode = "overlay"; refreshMixUI(); liveReplay(); });
+  $("btnMixXfade").addEventListener("click", function () { mixMode = "xfade"; refreshMixUI(); liveReplay(); });
   $("btnMixAll").addEventListener("click", function () {
     files.forEach(function (it, i) {
       if (!it.decoded) return;
@@ -1562,6 +1585,7 @@ function encodeWav(floatChannels, sampleRate) {
     });
     mixOn = true;
     refreshMixUI();
+    liveReplay();
   });
 
   /* ---- 文件拖入 / 选择 ---- */
@@ -1956,7 +1980,47 @@ function encodeWav(floatChannels, sampleRate) {
     el.textContent = t;
     el.style.color = isErr ? "var(--red, #e85d5d)" : "";
   }
-  async function nmcImport(id, title, artist) {
+  function isolateLiveItem(item) {
+    selected = files.indexOf(item);
+    mixInclude = {};
+    mixGain = {};
+    files.forEach(function (it, i) {
+      mixInclude[String(i)] = it === item;
+      mixGain[String(i)] = 1;
+    });
+    mixOn = true;
+    refreshSelection();
+    refreshMixUI();
+  }
+  function onLiveTrack(t) {
+    lastLivePlaying = !!(t && t.playing);
+    if (!t || !t.id) {
+      if (!lastLivePlaying) stop();
+      return;
+    }
+    if (String(t.id) === String(lastLiveId)) {
+      if (lastLivePlaying) {
+        if (!playNodes.length) playSource("live");
+      } else {
+        stop();
+      }
+      return;
+    }
+    lastLiveId = t.id;
+    var gen = ++liveImportGen;
+    stop();
+    nmcImport(t.id, t.title, t.artist, true).then(function (item) {
+      if (gen !== liveImportGen) return;
+      isolateLiveItem(item);
+      nmcStatus("已拉入 · " + item.name + " · 工作台全链路（不是破喇叭）");
+      if (lastLivePlaying) playSource("live");
+      else stop();
+    }).catch(function (err) {
+      if (gen !== liveImportGen) return;
+      nmcStatus("拉入失败：" + err.message, true);
+    });
+  }
+  async function nmcImport(id, title, artist, live) {
     if (!id) throw new Error("没有歌曲 id");
     nmcStatus("拉取中… " + (title || id));
     var r = await fetch(NMC + "/play?id=" + encodeURIComponent(id), { cache: "no-store", mode: "cors" });
@@ -1974,8 +2038,11 @@ function encodeWav(floatChannels, sampleRate) {
     item.ncmId = id;
     mixOn = true;
     selected = files.indexOf(item);
-    refreshSelection();
-    refreshMixUI();
+    if (live) isolateLiveItem(item);
+    else {
+      refreshSelection();
+      refreshMixUI();
+    }
     nmcStatus("已拉入 · " + name + " · 进同一条合成");
     return item;
   }

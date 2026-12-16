@@ -179,13 +179,47 @@
   var linkPeerAt = 0;
   var linked = false;
   var curNotch = { enabled: false, freq: 1000, q: 8, depth: 1 };
+  var LINK_ROOM = 'hbmzz';
+  var LINK_BUSES = [
+    'https://hbmzz-link.3759424411.workers.dev',
+    NMC_DEV
+  ];
+  function linkBuses() {
+    var out = LINK_BUSES.slice();
+    try {
+      if (location.protocol !== 'https:') {
+        out.push(location.origin);
+        out.push('http://127.0.0.1:8780');
+        out.push('http://localhost:8780');
+      }
+    } catch (e) {}
+    var seen = {}, uniq = [];
+    for (var i = 0; i < out.length; i++) {
+      var u = out[i] && String(out[i]).replace(/\/+$/, '');
+      if (!u || u === 'null' || u.indexOf('file:') === 0 || seen[u]) continue;
+      seen[u] = 1;
+      uniq.push(u);
+    }
+    return uniq;
+  }
   function linkPost(msg) {
     msg.from = 'music';
     msg.role = 'netease';
     msg.name = '网易云音乐';
     msg.ts = Date.now();
+    msg.room = LINK_ROOM;
     if (LINK_CH) { try { LINK_CH.postMessage(msg); } catch (e) {} }
     try { localStorage.setItem(LINK_KEY, JSON.stringify(msg)); } catch (e) {}
+    var body = JSON.stringify(msg);
+    linkBuses().forEach(function (base) {
+      try {
+        fetch(base + '/link?room=' + encodeURIComponent(LINK_ROOM), {
+          method: 'POST', mode: 'cors', cache: 'no-store',
+          headers: { 'Content-Type': 'application/json' },
+          body: body
+        }).catch(function () {});
+      } catch (e) {}
+    });
   }
   function setLinked(on) {
     linked = !!on;
@@ -260,12 +294,19 @@
   function linkPoll() {
     try {
       var raw = localStorage.getItem(LINK_KEY);
-      if (!raw) return;
-      var m = JSON.parse(raw);
-      if (!m || m.from !== 'tools' || m.type === 'bye' || !m.ts) return;
-      if (Date.now() - m.ts >= 8000) return;
-      linkOnMessage(m);
+      if (raw) {
+        var m = JSON.parse(raw);
+        if (m && m.from === 'tools' && m.type !== 'bye' && m.ts && Date.now() - m.ts < 8000) linkOnMessage(m);
+      }
     } catch (_) {}
+    linkBuses().forEach(function (base) {
+      fetch(base + '/link?room=' + encodeURIComponent(LINK_ROOM) + '&from=tools', { cache: 'no-store', mode: 'cors' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (m) {
+          if (m && m.from === 'tools' && m.type !== 'bye' && m.ts && Date.now() - m.ts < 8000) linkOnMessage(m);
+        })
+        .catch(function () {});
+    });
   }
   if (LINK_CH) LINK_CH.onmessage = function (e) { linkOnMessage(e.data); };
   window.addEventListener('storage', function (e) {

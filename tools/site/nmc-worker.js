@@ -24,10 +24,11 @@ const REFERER = 'https://music.163.com/';
 const CN_IP = '211.161.244.70';
 const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Range',
   'Access-Control-Expose-Headers': 'Content-Length, Content-Range, Accept-Ranges',
 };
+const LINK_CACHE_URL = 'https://hbmzz-link.invalid/';
 
 const SEARCH_API = 'https://music.163.com/api/search/get';
 const OUTER_URL = 'https://music.163.com/song/media/outer/url';
@@ -229,6 +230,26 @@ async function handle(req) {
   const path = url.pathname.replace(/\/+$/, '');
 
   try {
+    if (path.endsWith('/link')) {
+      const room = (url.searchParams.get('room') || 'hbmzz').replace(/[^a-zA-Z0-9._:-]/g, '').slice(0, 64) || 'hbmzz';
+      if (req.method === 'POST') {
+        var msg = await req.json();
+        if (!msg || typeof msg !== 'object') return json({ error: 'bad json' }, 400);
+        if (msg.from !== 'tools' && msg.from !== 'music') return json({ error: 'bad from' }, 400);
+        msg.ts = Date.now();
+        msg.room = room;
+        await caches.default.put(LINK_CACHE_URL + room + '/' + msg.from, new Response(JSON.stringify(msg), {
+          headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=30' },
+        }));
+        return json({ ok: true, ts: msg.ts });
+      }
+      const from = url.searchParams.get('from') === 'tools' ? 'tools' : 'music';
+      const hit = await caches.default.match(LINK_CACHE_URL + room + '/' + from);
+      if (!hit) return json(null);
+      return new Response(await hit.text(), {
+        headers: Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, CORS),
+      });
+    }
     if (path.endsWith('/search')) {
       const kw = (url.searchParams.get('s') || '').trim();
       if (!kw) return json({ songs: [] });

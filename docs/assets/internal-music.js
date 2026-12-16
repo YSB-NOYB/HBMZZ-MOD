@@ -257,15 +257,25 @@
     else if (m.type === 'notch') applyNotch(m.notch);
     else if (m.type === 'hello') { linkPost({ type: 'hello' }); sendTrack(); }
   }
+  function linkPoll() {
+    try {
+      var raw = localStorage.getItem(LINK_KEY);
+      if (!raw) return;
+      var m = JSON.parse(raw);
+      if (!m || m.from !== 'tools' || m.type === 'bye' || !m.ts) return;
+      if (Date.now() - m.ts >= 8000) return;
+      linkOnMessage(m);
+    } catch (_) {}
+  }
   if (LINK_CH) LINK_CH.onmessage = function (e) { linkOnMessage(e.data); };
   window.addEventListener('storage', function (e) {
     if (e.key === LINK_KEY && e.newValue) { try { linkOnMessage(JSON.parse(e.newValue)); } catch (_) {} }
   });
   function linkBye() { try { linkPost({ type: 'bye' }); } catch (_) {} }
-  window.addEventListener('pagehide', linkBye);
+  window.addEventListener('pagehide', function (e) { if (!e.persisted) linkBye(); });
   window.addEventListener('beforeunload', linkBye);
-  setInterval(function () { linkPost({ type: 'hello' }); sendTrack(); linkUI(); }, 3500);
-  linkPost({ type: 'hello' }); linkUI();
+  setInterval(function () { linkPost({ type: 'hello' }); sendTrack(); linkPoll(); linkUI(); }, 2000);
+  linkPost({ type: 'hello' }); linkPoll(); linkUI();
 
   $('searchForm').addEventListener('submit', async function (e) {
     e.preventDefault();

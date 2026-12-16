@@ -124,7 +124,11 @@
 
   var unlocked = false;
   try { unlocked = sessionStorage.getItem(SKEY) === '1'; } catch (e) {}
-  if (unlocked) unlock();
+  var localHost = /^(127\.0\.0\.1|localhost)$/i.test(location.hostname);
+  if (localHost) {
+    try { sessionStorage.setItem(SKEY, '1'); } catch (e) {}
+    unlock();
+  } else if (unlocked) unlock();
 
   setInterval(function () {
     if (!gate || !gate.parentNode || !gateForm || !gateInput) return;

@@ -124,10 +124,21 @@
 
   var unlocked = false;
   try { unlocked = sessionStorage.getItem(SKEY) === '1'; } catch (e) {}
-  if (unlocked) unlock();
+  function isLocalPreview() {
+    var h = String(location.hostname || '').toLowerCase();
+    if (!h || h === 'localhost' || h === '127.0.0.1' || h === '::1' || h === '[::1]') return true;
+    if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[0-1])\.)/.test(h)) return true;
+    if (h.indexOf('.') === -1) return true;
+    return false;
+  }
+  if (isLocalPreview()) {
+    try { sessionStorage.setItem(SKEY, '1'); } catch (e) {}
+    unlock();
+  } else if (unlocked) unlock();
 
   setInterval(function () {
     if (!gate || !gate.parentNode || !gateForm || !gateInput) return;
+    if (isLocalPreview()) { if (!gate.classList.contains('hidden')) unlock(); return; }
     var u = false;
     try { u = sessionStorage.getItem(SKEY) === '1'; } catch (e) {}
     if (!u && gate.classList.contains('hidden')) gate.classList.remove('hidden');

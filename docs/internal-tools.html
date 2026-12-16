@@ -158,7 +158,7 @@
         <a class="it-card" href="#music">
           <div class="num">04 / NETEASE MUSIC</div>
           <h2>网易云音乐</h2>
-          <p>在线搜歌与试听，接口与模组内播放器一致。可叠加破喇叭音效，并与「工具」页削频联动。</p>
+          <p>在线搜歌与试听，接口与模组内播放器一致。与 reasim 工作台联动后由工作台全链路处理。</p>
           <span class="go">本页播放器 →</span>
         </a>
       </div>
@@ -170,15 +170,15 @@
       <div class="section-head">
         <div class="kicker">// 内部工具 · 音乐</div>
         <h1>网易云音乐</h1>
-        <p>在线搜歌与试听，接口与模组内的音乐播放器一致。部分歌曲受版权 / VIP / 地区限制无法播放——和游戏里表现相同。搜到即可点播，可叠加模组同款「破喇叭」音效。</p>
+        <p>在线搜歌与试听，接口与模组内的音乐播放器一致。部分歌曲受版权 / VIP / 地区限制无法播放——和游戏里表现相同。连上 reasim 工作台后，当前曲走工作台全链路（回声、房间、混响、削频、预设、N 轨），不是本页「破喇叭」开关。</p>
       </div>
       <div class="mlink" id="mlink">
         <span class="ldot"></span>
-        <span>与「工具」页联动</span>
+        <span>与 reasim 工作台双向联动</span>
         <span class="lstate" id="mLinkState">未连接</span>
         <span class="lsep">·</span>
-        <span class="lnotch" id="mNotch">削频未启用</span>
-        <a href="tools.html">打开工作台 ↗</a>
+        <span class="lnotch" id="mNotch">未走工作台</span>
+        <a href="tools.html" target="_blank" rel="noopener">打开工作台 ↗</a>
       </div>
       <div class="player-wrap">
         <aside class="now">
@@ -194,7 +194,7 @@
           </div>
           <div class="vol-row"><span>音量</span><input id="vol" type="range" min="0" max="100" value="80" aria-label="音量"></div>
           <label class="fx-row"><input id="fx" type="checkbox"> 破喇叭音效 <span class="tagfx">REASIM</span></label>
-          <div class="notch-badge" id="notchBadge">削频：未启用（到「工具」页调）</div>
+          <div class="notch-badge" id="notchBadge">未连接工作台 · 本页破喇叭默认关</div>
           <div class="now-links">
             <a id="lnNetease" href="#" target="_blank" rel="noopener">网易云 ↗</a>
             <a id="lnWorker" href="#" target="_blank" rel="noopener">直链 ↗</a>
@@ -205,7 +205,7 @@
             <input id="q" type="search" placeholder="搜索歌曲、歌手…" autocomplete="off">
             <button class="btn primary" type="submit">搜索</button>
           </form>
-          <p class="hint">回车搜索 · 内置 20 首结果 · 点曲目播放</p>
+          <p class="hint">回车搜索 · 最多 40 首 · 点曲目播放 · 关工作台则本页变未连接</p>
           <div class="list-head" id="listHead">搜索结果</div>
           <div id="results"><div class="status">输入关键词开始搜歌</div></div>
         </div>
@@ -219,7 +219,7 @@
   </div>
 </footer>
 <audio id="audio" preload="metadata" crossorigin="anonymous"></audio>
-<script src="assets/site-guard.js"></script>
+<script src="assets/site-guard.js?v=reasim-n6"></script>
 <script src="assets/data.js"></script>
 <script>
 (function(){
@@ -237,6 +237,6 @@
   });
 })();
 </script>
-<script src="assets/internal-music.js?v=cc9218e"></script>
+<script src="assets/internal-music.js?v=reasim-n6"></script>
 </body>
 </html>

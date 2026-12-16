@@ -1,12 +1,11 @@
 /* HBMZZ 内部工具 · 网易云播放器（从原 music.html 并入，无口令逻辑） */
 (function () {
   'use strict';
-  var API = (location.hostname === 'hbm-zz.ysbdwz.dpdns.org')
-    ? '/music-api'
-    : 'https://hbm-zz.ysbdwz.dpdns.org/music-api';
-  // Zone /music-api outer/url returns music.163.com/404 from CF IPs. Playback
-  // uses hbmzz-nmc on workers.dev (/play resolves via meting, then streams).
-  var PLAY_API = 'https://hbmzz-nmc.3759424411.workers.dev';
+  // Full catalog search + play both go through hbmzz-nmc (CORS *).
+  // Zone /music-api play still 404s from Cloudflare IPs.
+  var NMC_DEV = 'https://hbmzz-nmc.3759424411.workers.dev';
+  var API = NMC_DEV;
+  var PLAY_API = NMC_DEV;
 
   var $ = function (id) { return document.getElementById(id); };
   var audio = $('audio');
@@ -144,6 +143,24 @@
     hp.connect(lp); lp.connect(sh); sh.connect(g);
     fxChain = { in: hp, out: g };
     srcNode.connect(audioIn);
+    delayNode = actx.createDelay(0.4);
+    delayNode.delayTime.value = 0.15;
+    delayGain = actx.createGain(); delayGain.gain.value = 0;
+    delayFb = actx.createGain(); delayFb.gain.value = 0.3;
+    audioIn.connect(delayNode);
+    delayNode.connect(delayFb); delayFb.connect(delayNode);
+    delayNode.connect(delayGain); delayGain.connect(mixOut);
+    distGain = actx.createGain(); distGain.gain.value = 0;
+    fxChain.out.connect(distGain); distGain.connect(mixOut);
+    var nlen = Math.max(1, Math.round(actx.sampleRate * 2));
+    var nbuf = actx.createBuffer(1, nlen, actx.sampleRate);
+    var nd = nbuf.getChannelData(0);
+    for (var ni = 0; ni < nlen; ni++) nd[ni] = Math.random() * 2 - 1;
+    var noise = actx.createBufferSource();
+    noise.buffer = nbuf; noise.loop = true;
+    noiseGain = actx.createGain(); noiseGain.gain.value = 0;
+    noise.connect(noiseGain); noiseGain.connect(mixOut);
+    try { noise.start(); } catch (_) {}
   }
   function reroute() {
     if (!actx || !audioIn) return;
@@ -153,69 +170,153 @@
     else { audioIn.connect(dryGain); audioIn.connect(notchNode); }
     try { actx.resume(); } catch (_) {}
   }
+  var delayNode = null, delayGain = null, delayFb = null, noiseGain = null, distGain = null;
   $('fx').addEventListener('change', function () { buildFX(); reroute(); });
 
   var LINK_KEY = 'hbmzz-audio-link';
   var LINK_CH = null;
   try { if (window.BroadcastChannel) LINK_CH = new BroadcastChannel('hbmzz-music-link'); } catch (e) {}
   var linkPeerAt = 0;
+  var linked = false;
   var curNotch = { enabled: false, freq: 1000, q: 8, depth: 1 };
+  var LINK_ROOM = 'hbmzz';
+  var LINK_BUSES = [
+    'https://hbmzz-link.3759424411.workers.dev',
+    NMC_DEV
+  ];
+  function linkBuses() {
+    var out = LINK_BUSES.slice();
+    try {
+      if (location.protocol !== 'https:') {
+        out.push(location.origin);
+        out.push('http://127.0.0.1:8780');
+        out.push('http://localhost:8780');
+      }
+    } catch (e) {}
+    var seen = {}, uniq = [];
+    for (var i = 0; i < out.length; i++) {
+      var u = out[i] && String(out[i]).replace(/\/+$/, '');
+      if (!u || u === 'null' || u.indexOf('file:') === 0 || seen[u]) continue;
+      seen[u] = 1;
+      uniq.push(u);
+    }
+    return uniq;
+  }
   function linkPost(msg) {
-    msg.from = 'music'; msg.ts = Date.now();
+    msg.from = 'music';
+    msg.role = 'netease';
+    msg.name = '网易云音乐';
+    msg.ts = Date.now();
+    msg.room = LINK_ROOM;
     if (LINK_CH) { try { LINK_CH.postMessage(msg); } catch (e) {} }
     try { localStorage.setItem(LINK_KEY, JSON.stringify(msg)); } catch (e) {}
+    var body = JSON.stringify(msg);
+    linkBuses().forEach(function (base) {
+      try {
+        fetch(base + '/link?room=' + encodeURIComponent(LINK_ROOM), {
+          method: 'POST', mode: 'cors', cache: 'no-store',
+          headers: { 'Content-Type': 'application/json' },
+          body: body
+        }).catch(function () {});
+      } catch (e) {}
+    });
+  }
+  function setLinked(on) {
+    linked = !!on;
+    var bar = $('mlink');
+    if (bar) bar.classList.toggle('online', linked);
+    if ($('mLinkState')) $('mLinkState').textContent = linked ? '已连接' : '未连接';
+    document.body.setAttribute('data-linked', linked ? '1' : '0');
+    // Linked audio is the workbench ReasimDsp chain, not this page's 破喇叭.
+    audio.muted = linked;
+    if ($('fx')) {
+      $('fx').disabled = linked;
+      if (linked) $('fx').checked = false;
+      try { reroute(); } catch (_) {}
+    }
   }
   function linkUI() {
     var on = (Date.now() - linkPeerAt) < 8000;
-    var bar = $('mlink');
-    if (!bar) return;
-    bar.classList.toggle('online', on);
-    $('mLinkState').textContent = on ? '已连接' : '未连接';
+    setLinked(on);
   }
   function sendTrack() {
     var t = tracks[current];
     linkPost({ type: 'track', track: {
       title: t ? t.name : '未在播放',
       artist: t ? (t.artist || '') : '',
+      id: t && t.id ? t.id : null,
       playing: !!(t && current >= 0 && !audio.paused)
     }});
   }
   function applyNotch(p) {
     if (!p) return;
     curNotch = { enabled: !!p.enabled, freq: +p.freq || 1000, q: +p.q || 8, depth: (p.depth == null ? 1 : +p.depth) };
-    buildFX();
-    if (actx && notchNode) {
-      var t = actx.currentTime, d = curNotch.enabled ? curNotch.depth : 0;
-      notchNode.frequency.setTargetAtTime(curNotch.freq, t, 0.02);
-      notchNode.Q.setTargetAtTime(curNotch.q, t, 0.02);
-      dryGain.gain.setTargetAtTime(1 - d, t, 0.02);
-      wetGain.gain.setTargetAtTime(d, t, 0.02);
-    }
     var b = $('notchBadge');
-    if (!b) return;
-    if (curNotch.enabled) {
-      var hz = curNotch.freq >= 1000 ? (curNotch.freq / 1000).toFixed(2) + ' kHz' : Math.round(curNotch.freq) + ' Hz';
-      b.textContent = '削频：' + hz + ' · Q ' + curNotch.q.toFixed(1) + ' · ' + Math.round(curNotch.depth * 100) + '%';
-      b.classList.add('on');
-    } else { b.textContent = '削频：未启用（到「工具」页调）'; b.classList.remove('on'); }
+    if (b) {
+      if (linked) {
+        b.textContent = '工作台全链路处理（不是破喇叭）';
+        b.classList.add('on');
+      } else if (curNotch.enabled) {
+        var hz = curNotch.freq >= 1000 ? (curNotch.freq / 1000).toFixed(2) + ' kHz' : Math.round(curNotch.freq) + ' Hz';
+        b.textContent = '削频：' + hz + ' · Q ' + curNotch.q.toFixed(1) + ' · ' + Math.round(curNotch.depth * 100) + '%';
+        b.classList.add('on');
+      } else {
+        b.textContent = '削频：未启用（到工作台调）';
+        b.classList.remove('on');
+      }
+    }
     var nl = $('mNotch');
     if (nl) {
-      nl.textContent = curNotch.enabled ? ('削频 ' + Math.round(curNotch.freq) + 'Hz') : '削频未启用';
-      nl.classList.toggle('on', curNotch.enabled);
+      nl.textContent = linked ? 'reasim 全链路' : (curNotch.enabled ? ('削频 ' + Math.round(curNotch.freq) + 'Hz') : '削频未启用');
+      nl.classList.toggle('on', linked || curNotch.enabled);
     }
+  }
+  function applyMix(m) {
+    if (!m) return;
+    // Never treat 破喇叭 / broadcast as the NetEase mix path.
+    if ($('fx')) $('fx').checked = false;
+    if (m.notch) applyNotch(m.notch);
+    else applyNotch(curNotch);
   }
   function linkOnMessage(m) {
     if (!m || m.from !== 'tools') return;
-    linkPeerAt = Date.now(); linkUI();
-    if (m.type === 'notch') applyNotch(m.notch);
-    else if (m.type === 'hello') linkPost({ type: 'hello' });
+    if (m.type === 'bye') {
+      linkPeerAt = 0;
+      setLinked(false);
+      return;
+    }
+    linkPeerAt = Date.now();
+    setLinked(true);
+    if (m.type === 'mix') applyMix(m);
+    else if (m.type === 'notch') applyNotch(m.notch);
+    else if (m.type === 'hello') { linkPost({ type: 'hello' }); sendTrack(); }
+  }
+  function linkPoll() {
+    try {
+      var raw = localStorage.getItem(LINK_KEY);
+      if (raw) {
+        var m = JSON.parse(raw);
+        if (m && m.from === 'tools' && m.type !== 'bye' && m.ts && Date.now() - m.ts < 8000) linkOnMessage(m);
+      }
+    } catch (_) {}
+    linkBuses().forEach(function (base) {
+      fetch(base + '/link?room=' + encodeURIComponent(LINK_ROOM) + '&from=tools', { cache: 'no-store', mode: 'cors' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (m) {
+          if (m && m.from === 'tools' && m.type !== 'bye' && m.ts && Date.now() - m.ts < 8000) linkOnMessage(m);
+        })
+        .catch(function () {});
+    });
   }
   if (LINK_CH) LINK_CH.onmessage = function (e) { linkOnMessage(e.data); };
   window.addEventListener('storage', function (e) {
     if (e.key === LINK_KEY && e.newValue) { try { linkOnMessage(JSON.parse(e.newValue)); } catch (_) {} }
   });
-  setInterval(function () { linkPost({ type: 'hello' }); sendTrack(); linkUI(); }, 3500);
-  linkPost({ type: 'hello' }); linkUI();
+  function linkBye() { try { linkPost({ type: 'bye' }); } catch (_) {} }
+  window.addEventListener('pagehide', function (e) { if (!e.persisted) linkBye(); });
+  window.addEventListener('beforeunload', linkBye);
+  setInterval(function () { linkPost({ type: 'hello' }); sendTrack(); linkPoll(); linkUI(); }, 2000);
+  linkPost({ type: 'hello' }); linkPoll(); linkUI();
 
   $('searchForm').addEventListener('submit', async function (e) {
     e.preventDefault();
@@ -223,7 +324,7 @@
     if (!kw) return;
     setStatus('搜索中…');
     try {
-      var r = await fetch(API + '/search?s=' + encodeURIComponent(kw) + '&limit=20', { cache: 'no-store' });
+      var r = await fetch(API + '/search?s=' + encodeURIComponent(kw) + '&limit=40', { cache: 'no-store' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       var d = await r.json();
       tracks = d.songs || [];

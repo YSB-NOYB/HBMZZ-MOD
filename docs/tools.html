@@ -918,18 +918,23 @@ function encodeWav(floatChannels, sampleRate) {
     try { localStorage.setItem(LINK_KEY, JSON.stringify(msg)); } catch (e) {}
   }
   function sendLiveMix() {
-    linkPost({
-      type: "mix",
-      notch: { enabled: notch.enabled, freq: notch.freq, q: notch.q, depth: notch.depth },
-      params: {
-        enabled: params.enabled,
-        volume: params.volume,
-        echo: (typeof room !== "undefined" && room.auto && typeof autoEcho === "function") ? autoEcho() : params.echo,
-        distortion: params.distortion,
-        hiss: params.hiss,
-        staticNoise: params.staticNoise
-      }
-    });
+    if ((Date.now() - linkPeerAt) >= 8000) return;
+    try {
+      var echoVal = params.echo;
+      if (room && room.auto && typeof autoEcho === "function") echoVal = autoEcho();
+      linkPost({
+        type: "mix",
+        notch: { enabled: notch.enabled, freq: notch.freq, q: notch.q, depth: notch.depth },
+        params: {
+          enabled: params.enabled,
+          volume: params.volume,
+          echo: echoVal,
+          distortion: params.distortion,
+          hiss: params.hiss,
+          staticNoise: params.staticNoise
+        }
+      });
+    } catch (_) {}
   }
   function linkSendNotch() { sendLiveMix(); }
   function linkAnnounce() { linkPost({ type: "hello" }); }
@@ -963,8 +968,15 @@ function encodeWav(floatChannels, sampleRate) {
   });
   window.addEventListener("pagehide", linkBye);
   window.addEventListener("beforeunload", linkBye);
-  setInterval(function () { linkAnnounce(); if ((Date.now() - linkPeerAt) < 8000) sendLiveMix(); linkUI(); }, 3500);
-  linkAnnounce(); linkUI();
+  function linkStart() {
+    linkAnnounce();
+    linkUI();
+    setInterval(function () {
+      linkAnnounce();
+      if ((Date.now() - linkPeerAt) < 8000) sendLiveMix();
+      linkUI();
+    }, 3500);
+  }
 
   /* ---- 混响（⑥ 网页版附加后级，独立开关，不写进 params/预设） ---- */
   var reverb = { enabled: false, mix: 0, decay: 1.5, tone: 0.7, preDelayMs: 10 };
@@ -1027,7 +1039,6 @@ function encodeWav(floatChannels, sampleRate) {
     $("swOpenSky").classList.toggle("on", room.openSky);
     $("roomBox").style.opacity = room.auto ? "" : ".45";
     if (room.auto) { $("sEcho").value = e; $("vEcho").textContent = e.toFixed(2); }
-    if (typeof sendLiveMix === "function") sendLiveMix();
   }
   function initRoomUI() {
     var box = $("roomSliders");
@@ -1105,7 +1116,7 @@ function encodeWav(floatChannels, sampleRate) {
     else if (tk === "hiss-") nudgeParam("hiss", -0.05, 0, 1);
     else if (tk === "hiss+") nudgeParam("hiss", 0.05, 0, 1);
   }
-  $("tkGrid").addEventListener("click", function (e) {
+  if ($("tkGrid")) $("tkGrid").addEventListener("click", function (e) {
     var b = e.target.closest("[data-tk]");
     if (!b) return;
     applyTuneKey(b.getAttribute("data-tk"));
@@ -2012,6 +2023,8 @@ function encodeWav(floatChannels, sampleRate) {
       nmcStatus("拉入失败：" + err.message, true);
     });
   });
+
+  linkStart();
 
   if (/\bselftest=1\b/.test(location.search)) {
     try {

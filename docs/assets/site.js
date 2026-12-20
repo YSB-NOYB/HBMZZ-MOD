@@ -133,7 +133,11 @@
     { id: "clsys", title: "clsys", secs: 245.8,
       src: "assets/audio/clsys.mp3" },
     { id: "the-ending-of-melting-vocal", title: "The ending of melting（作者演唱版）", secs: 193.8,
-      src: "assets/audio/the-ending-of-melting-vocal.mp3" }
+      src: "assets/audio/the-ending-of-melting-vocal.mp3" },
+    { id: "meltdown", title: "meltdown", secs: 180.0,
+      src: "assets/audio/meltdown.mp3" },
+    { id: "startup", title: "startup", secs: 120.0,
+      src: "assets/audio/startup.mp3" }
   ];
 
   var OST = {

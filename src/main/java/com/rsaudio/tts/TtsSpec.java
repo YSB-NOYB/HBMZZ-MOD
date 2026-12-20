@@ -20,7 +20,12 @@ public final class TtsSpec {
     public static final String ESPEAK_EXE_WIN = "espeak-ng.exe";
     public static final String ESPEAK_EXE_ALT = "espeak.exe";
     public static final String PIPER_EXE_NIX = "piper";
-    public static final String DEFAULT_MODEL = "zh_CN-huayan-medium.onnx";
+    /**
+     * 默认音色：贾维斯（J.A.R.V.I.S. 风格）英文音色，来自 MIT 的 piper-jarvis-high。
+     * 玩家需把 en_GB-jarvis-high.onnx 与同名 .json 放进 tts 目录（随 jarvis-voice 分发包附带）。
+     * 注意这是英文模型，中文文本请使用中文模型（见 jarvis-voice/NOTICE.md）。
+     */
+    public static final String DEFAULT_MODEL = "en_GB-jarvis-high.onnx";
     /**
      * 模型配置文件的扩展名，拼在 onnx 全名<b>之后</b>。
      * <p>
@@ -166,6 +171,36 @@ public final class TtsSpec {
     public static final int DEFAULT_NOTICE_TICKS = 200;
     public static final int MIN_NOTICE_TICKS = 40;
     public static final int MAX_NOTICE_TICKS = 2400;
+
+    /** 弹窗强调条默认颜色（青蓝，0xRRGGBB） */
+    public static final int DEFAULT_NOTICE_COLOR = 0x3AA0FF;
+
+    /**
+     * 解析玩家输入的十六进制颜色（支持 6 位 "RRGGBB" 或带 0x/# 前缀）。
+     * 输入非法时返回 {@code fallback}。只取低 24 位，alpha 由渲染器按淡出叠加。
+     */
+    public static int parseColor(String text, int fallback) {
+        if (text == null) {
+            return fallback;
+        }
+        String s = text.trim();
+        if (s.startsWith("0x") || s.startsWith("0X") || s.startsWith("#")) {
+            s = s.substring(s.startsWith("#") ? 1 : 2);
+        }
+        if (s.length() != 6) {
+            return fallback;
+        }
+        try {
+            return Integer.parseInt(s, 16) & 0xFFFFFF;
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
+    }
+
+    /** 把颜色格式化成 6 位大写 hex，给输入框回填用 */
+    public static String formatColor(int color) {
+        return String.format(java.util.Locale.ROOT, "%06X", color & 0xFFFFFF);
+    }
 
     // ------------------------------------------------------------------ 缓存
 

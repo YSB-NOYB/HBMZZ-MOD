@@ -67,10 +67,12 @@ public class GuiAnnouncer extends GuiScreen {
     private GuiTextField titleField;
     private GuiTextField contentField;
     private GuiTextField ttsField;
+    private GuiTextField colorField;
 
     private int range = TtsSpec.DEFAULT_RANGE;
     private int noticeTicks = TtsSpec.DEFAULT_NOTICE_TICKS;
     private double lengthScale = TtsSpec.DEFAULT_LENGTH_SCALE;
+    private int color = TtsSpec.DEFAULT_NOTICE_COLOR;
 
     private String status = "";
     private int statusColor = 0xAAAAAA;
@@ -97,6 +99,7 @@ public class GuiAnnouncer extends GuiScreen {
         String keepTitle = resized ? this.titleField.getText() : "";
         String keepContent = resized ? this.contentField.getText() : "";
         String keepTts = resized ? this.ttsField.getText() : "";
+        String keepColor = resized ? this.colorField.getText() : "";
 
         int panelWidth = Math.min(300, this.width - 20);
         int left = (this.width - panelWidth) / 2;
@@ -107,19 +110,21 @@ public class GuiAnnouncer extends GuiScreen {
         this.titleField = makeField(100, fieldX, 22, fieldWidth, TtsSpec.MAX_TITLE_CHARS);
         this.contentField = makeField(101, fieldX, 40, fieldWidth, TtsSpec.MAX_CONTENT_CHARS);
         this.ttsField = makeField(102, fieldX, 58, fieldWidth, TtsSpec.MAX_TTS_CHARS);
+        this.colorField = makeField(103, fieldX, 76, fieldWidth, 7);
         this.titleField.setFocused(true);
 
         if (resized) {
             this.titleField.setText(keepTitle);
             this.contentField.setText(keepContent);
             this.ttsField.setText(keepTts);
+            this.colorField.setText(keepColor);
         }
 
         // ---- 六个参数按钮，平分成一行
         int gap = 4;
         int paramWidth = Math.max(30, (panelWidth - gap * 5) / 6);
         int paramsX = left;
-        int paramsY = 100;
+        int paramsY = 118;
         this.buttonList.add(new GuiButton(ID_RANGE_MINUS, paramsX, paramsY, paramWidth, 20,
                 I18n.format("gui.rsaudio.announcer.range_minus")));
         this.buttonList.add(new GuiButton(ID_RANGE_PLUS, paramsX + (paramWidth + gap), paramsY, paramWidth, 20,
@@ -174,9 +179,11 @@ public class GuiAnnouncer extends GuiScreen {
         this.range = tile.getRange();
         this.noticeTicks = tile.getNoticeTicks();
         this.lengthScale = tile.getLengthScale();
+        this.color = tile.getColor();
         this.titleField.setText(tile.getTitle());
         this.contentField.setText(tile.getContent());
         this.ttsField.setText(tile.getTtsText());
+        this.colorField.setText(TtsSpec.formatColor(this.color));
         this.synced = true;
     }
 
@@ -269,7 +276,7 @@ public class GuiAnnouncer extends GuiScreen {
     }
 
     private GuiTextField[] fields() {
-        return new GuiTextField[]{this.titleField, this.contentField, this.ttsField};
+        return new GuiTextField[]{this.titleField, this.contentField, this.ttsField, this.colorField};
     }
 
     private void cycleFocus() {
@@ -329,10 +336,11 @@ public class GuiAnnouncer extends GuiScreen {
         String title = TtsSpec.sanitizeTitle(this.titleField.getText());
         String content = TtsSpec.sanitizeContent(this.contentField.getText());
         String tts = TtsSpec.sanitizeTts(this.ttsField.getText());
+        this.color = TtsSpec.parseColor(this.colorField.getText(), this.color);
         try {
             PacketHandler.INSTANCE.sendToServer(new PacketSetAnnouncer(
                     this.pos, title, content, tts, this.range, this.noticeTicks,
-                    this.lengthScale, broadcast));
+                    this.lengthScale, this.color, broadcast));
         } catch (Throwable t) {
             RsAudio.warn("广播器设置发送失败（可能已断开连接）: " + t);
             this.status = I18n.format("gui.rsaudio.announcer.send_failed");
@@ -369,13 +377,19 @@ public class GuiAnnouncer extends GuiScreen {
                 "gui.rsaudio.announcer.hint.content");
         drawFieldRow(this.ttsField, left, 58, labelWidth, "gui.rsaudio.announcer.label.tts",
                 "gui.rsaudio.announcer.hint.tts");
+        drawFieldRow(this.colorField, left, 76, labelWidth, "gui.rsaudio.announcer.label.color",
+                "gui.rsaudio.announcer.hint.color");
+        // 颜色输入框右侧画一个当前颜色的色块，所见即所得
+        int swatch = TtsSpec.parseColor(this.colorField.getText(), this.color);
+        drawRect(this.colorField.x + this.colorField.width - 18, 78,
+                this.colorField.x + this.colorField.width - 2, 92, 0xFF000000 | swatch);
 
         drawCenteredString(this.fontRenderer, I18n.format("gui.rsaudio.announcer.params",
                         String.valueOf(this.range),
                         String.format(Locale.ROOT, "%.1f", this.noticeTicks / 20.0D),
                         String.format(Locale.ROOT, "%.1f", this.lengthScale)),
-                this.width / 2, 80, 0xFFFF80);
-        drawCenteredString(this.fontRenderer, this.engineStatus, this.width / 2, 90, 0xAAAAAA);
+                this.width / 2, 96, 0xFFFF80);
+        drawCenteredString(this.fontRenderer, this.engineStatus, this.width / 2, 108, 0xAAAAAA);
 
         drawPreview(left, panelWidth);
 
@@ -410,9 +424,9 @@ public class GuiAnnouncer extends GuiScreen {
      * 预览不参与淡出（alpha 恒为 1）。
      */
     private void drawPreview(int left, int panelWidth) {
-        int top = 138;
+        int top = 154;
         int bottom = this.height - 44;
-        int labelY = 126;
+        int labelY = 142;
 
         this.fontRenderer.drawStringWithShadow(I18n.format("gui.rsaudio.announcer.preview_label"),
                 left, labelY, 0xE0E0E0);
@@ -425,8 +439,9 @@ public class GuiAnnouncer extends GuiScreen {
         }
 
         int right = left + panelWidth;
+        int previewColor = TtsSpec.parseColor(this.colorField.getText(), this.color);
         drawRect(left, top, right, bottom, 0xC0000000);
-        drawRect(left, top, left + 3, bottom, 0xFF3AA0FF);
+        drawRect(left, top, left + 3, bottom, 0xFF000000 | previewColor);
         drawRect(left, top, right, top + 1, 0x40FFFFFF);
         drawRect(left, bottom - 1, right, bottom, 0x40FFFFFF);
 

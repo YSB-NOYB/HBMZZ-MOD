@@ -292,9 +292,10 @@ tooltip.rsaudio.announcer.4=A redstone rising edge also broadcasts once (hook it
 gui.rsaudio.announcer.title=Announcer - Send Notice
 gui.rsaudio.announcer.label.title=Title:
 gui.rsaudio.announcer.label.content=Content:
-gui.rsaudio.announcer.label.tts=Spoken text:
+gui.rsaudio.announcer.label.color=Popup color:/ngui.rsaudio.announcer.label.tts=Spoken text:
 gui.rsaudio.announcer.hint.title=Shown on the first line of the popup (optional)
 gui.rsaudio.announcer.hint.content=Popup body; long text wraps automatically (optional)
+gui.rsaudio.announcer.hint.color=6-digit hex RRGGBB, e.g. 3AA0FF (cyan)
 gui.rsaudio.announcer.hint.tts=Synthesized by TTS; leave empty for popup only (keep it short, 100 chars max)
 gui.rsaudio.announcer.params=Range %s blocks - Popup %s s - Speed %s
 gui.rsaudio.announcer.engine=Local TTS engine: %s

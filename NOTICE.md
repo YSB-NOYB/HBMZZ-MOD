@@ -87,6 +87,13 @@ PolyForm 的条款传给接收者。
   `PacketPlaySound` 增加 reasim 分支。新增的 reasim 文件
   （`com/rsaudio/audio/*`、`client/Reasim*`、`client/GuiSlider`、`client/GuiReasim`、
   `network/PacketSetReasim`）带 GPL-3.0 文件头。
+- **TTS 默认音色（jarvis-voice）**：6.1.7 起，rsaudio 的 TTS 默认模型名改为
+  `en_GB-jarvis-high.onnx`（贾维斯风格英文音色）。该模型来自
+  `piper-jarvis-high`（Copyright (c) vishalrao8，MIT License，
+  <https://huggingface.co/vishalrao8/piper-jarvis-high>），**模型文件不随本 jar 打包**，
+  由玩家自行按 `config/rsaudio/tts/README.txt` 放入。MIT 组件并入 GPL-3.0 项目时保留上游署名，
+  完整声明见随附的 `jarvis-voice/NOTICE.md`。（IndexTTS2.5 为 bilibili Model Use License，
+  非商业、不可再分发，**未**纳入本工程。）
 - **播放链路**：reasim 通过反射调用 Minecraft 自带的 `paulscode` 声音库
   （`SoundSystem.rawDataStream` / `feedRawAudioData`）与 `CodecJOrbis` 解码器。
   这两者随 Minecraft 分发，本项目**不打包也不修改**它们；`paulscode` 的许可证见

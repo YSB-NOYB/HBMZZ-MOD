@@ -229,6 +229,12 @@ public final class HBMZZConfig {
      */
     public static int dfcShutdownFallbackTicks = 1200;
     /**
+     * Calm ticks after a completed shutdown before the plan re-arms. A core that
+     * flickers in and out of collapse would otherwise restart the procedure on
+     * every other tick and fire the implosion cue dozens of times. 200 = 10 s.
+     */
+    public static int dfcShutdownRearmTicks = 200;
+    /**
      * Try to clear the core's own collapse state once the temperature has been
      * brought to zero. Best effort: the field names belong to another mod, and
      * only a short explicit list is ever written. Off means the procedure only
@@ -454,6 +460,8 @@ public final class HBMZZConfig {
                     "Seconds the core is held at 0 C after the ramp finishes, before the procedure releases it.");
             dfcShutdownFallbackTicks = cfg.getInt("fallbackTicks", "dfcShutdown", 1200, 40, 24000,
                     "If the core never reports a countdown while collapsing, start the retraction after this many ticks anyway. 1200 = one minute.");
+            dfcShutdownRearmTicks = cfg.getInt("rearmTicks", "dfcShutdown", 200, 20, 24000,
+                    "Calm ticks before a finished shutdown re-arms. Raising it stops a flickering core from restarting the procedure repeatedly. 200 = 10 seconds.");
             dfcShutdownForceStop = cfg.getBoolean("forceStop", "dfcShutdown", true,
                     "After the core reaches 0 C, also clear its own collapse flag if the upstream mod exposes it. Best effort: only a short explicit list of setter methods and numeric fields is ever written. Off means the procedure only cools the core.");
             dfcShutdownAuraTicks = cfg.getInt("auraTicks", "dfcShutdown", 5, 1, 40,

@@ -18,6 +18,7 @@ public final class ClientNotice {
 
     private static String title = "";
     private static String content = "";
+    private static int color = TtsSpec.DEFAULT_NOTICE_COLOR;
     private static int duration;
     private static int elapsed;
     private static boolean active;
@@ -27,8 +28,13 @@ public final class ClientNotice {
     private ClientNotice() {
     }
 
-    /** 显示一条通知。标题和正文都为空时忽略（广播器那边已经挡过一次，这里再挡一次） */
+    /** 显示一条通知（默认颜色）。标题和正文都为空时忽略。 */
     public static void show(String newTitle, String newContent, int noticeTicks) {
+        show(newTitle, newContent, noticeTicks, TtsSpec.DEFAULT_NOTICE_COLOR);
+    }
+
+    /** 显示一条通知。标题和正文都为空时忽略（广播器那边已经挡过一次，这里再挡一次） */
+    public static void show(String newTitle, String newContent, int noticeTicks, int noticeColor) {
         // ★ 客户端也要自己清洗一遍：服务端发来的东西同样按"不可信"处理，
         //   否则一个改过的服务端就能让别人的 HUD 上出现几十屏长的文字。
         String t = TtsSpec.sanitizeTitle(newTitle);
@@ -38,6 +44,7 @@ public final class ClientNotice {
         }
         title = t;
         content = c;
+        color = noticeColor & 0xFFFFFF;
         duration = Math.max(1, noticeTicks);
         elapsed = 0;
         active = true;
@@ -80,6 +87,10 @@ public final class ClientNotice {
 
     public static String getContent() {
         return content;
+    }
+
+    public static int getColor() {
+        return color;
     }
 
     /** 剩余多少刻 */

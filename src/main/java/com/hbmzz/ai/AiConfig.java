@@ -40,12 +40,13 @@ public final class AiConfig {
     /**
      * Voice engine label. The AI does not bring its own TTS: it speaks through
      * the rsaudio embedded Piper engine ({@link com.rsaudio.util.TtsServer}), so
-     * the real voice model is whatever {@code .onnx} the server has installed,
-     * not a separate FAAS-REMIX asset. This field is a human-readable label for
+     * the real voice model is whatever {@code .onnx} the server has installed
+     * (default: jarvis-voice / en_GB-jarvis-high, an English voice), not a separate
+     * FAAS-REMIX asset. This field is a human-readable label for
      * {@code /ai status} only - it is never sent to the engine. Kept (rather
      * than deleted) so older hbmzz-ai.cfg files keep loading.
      */
-    public static String ttsModel = "rsaudio内嵌(Piper)";
+    public static String ttsModel = "jarvis-voice(Piper/en_GB)";
     /** Seconds between two polls of the bound machine. */
     public static int pollSeconds = 5;
     /** Wall-clock timeout for one HTTP call, milliseconds. */
@@ -128,7 +129,8 @@ public final class AiConfig {
             }
             ttsModel = cfg.getString("ttsModel", "ai", ttsModel,
                     "Voice engine label for /ai status. AI speech uses the rsaudio embedded Piper engine, "
-                            + "which picks the installed .onnx model on the server; this value is not sent to the engine.");
+                            + "which picks the installed .onnx model on the server (default: jarvis-voice en_GB, "
+                            + "an English voice); this value is not sent to the engine.");
             pollSeconds = cfg.getInt("pollSeconds", "ai", 5, 1, 300,
                     "Seconds between two samples of the bound machine.");
             httpTimeoutMs = cfg.getInt("httpTimeoutMs", "ai", 8000, 1000, 60000,

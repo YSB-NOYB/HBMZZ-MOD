@@ -33,13 +33,14 @@ public class PacketSetAnnouncer implements IMessage {
     private int range = TtsSpec.DEFAULT_RANGE;
     private int noticeTicks = TtsSpec.DEFAULT_NOTICE_TICKS;
     private double lengthScale = TtsSpec.DEFAULT_LENGTH_SCALE;
+    private int color = TtsSpec.DEFAULT_NOTICE_COLOR;
     private boolean broadcast;
 
     public PacketSetAnnouncer() {
     }
 
     public PacketSetAnnouncer(BlockPos pos, String title, String content, String ttsText,
-                             int range, int noticeTicks, double lengthScale, boolean broadcast) {
+                             int range, int noticeTicks, double lengthScale, int color, boolean broadcast) {
         this.pos = pos == null ? BlockPos.ORIGIN : pos;
         this.title = title == null ? "" : title;
         this.content = content == null ? "" : content;
@@ -47,6 +48,7 @@ public class PacketSetAnnouncer implements IMessage {
         this.range = range;
         this.noticeTicks = noticeTicks;
         this.lengthScale = lengthScale;
+        this.color = color & 0xFFFFFF;
         this.broadcast = broadcast;
     }
 
@@ -59,6 +61,7 @@ public class PacketSetAnnouncer implements IMessage {
         this.range = buf.readInt();
         this.noticeTicks = buf.readInt();
         this.lengthScale = buf.readDouble();
+        this.color = buf.readInt() & 0xFFFFFF;
         this.broadcast = buf.readBoolean();
     }
 
@@ -71,6 +74,7 @@ public class PacketSetAnnouncer implements IMessage {
         buf.writeInt(range);
         buf.writeInt(noticeTicks);
         buf.writeDouble(lengthScale);
+        buf.writeInt(color);
         buf.writeBoolean(broadcast);
     }
 
@@ -97,7 +101,7 @@ public class PacketSetAnnouncer implements IMessage {
                     }
                     TileAnnouncer tile = (TileAnnouncer) te;
                     tile.applySettings(message.title, message.content, message.ttsText,
-                            message.range, message.noticeTicks, message.lengthScale);
+                            message.range, message.noticeTicks, message.lengthScale, message.color);
                     if (message.broadcast) {
                         tile.broadcast(player);
                     }

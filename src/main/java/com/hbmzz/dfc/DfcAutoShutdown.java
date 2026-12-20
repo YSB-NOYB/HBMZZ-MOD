@@ -344,7 +344,7 @@ public final class DfcAutoShutdown {
                     HBMZZConfig.dfcShutdownRetractSeconds * 20,
                     HBMZZConfig.dfcShutdownHoldSeconds * 20,
                     HBMZZConfig.dfcShutdownFallbackTicks,
-                    200);
+                    HBMZZConfig.dfcShutdownRearmTicks);
         }
     }
 }

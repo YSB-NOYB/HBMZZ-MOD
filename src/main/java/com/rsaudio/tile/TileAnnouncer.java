@@ -44,6 +44,8 @@ public class TileAnnouncer extends TileEntity implements ITickable {
     private int range = TtsSpec.DEFAULT_RANGE;
     private int noticeTicks = TtsSpec.DEFAULT_NOTICE_TICKS;
     private double lengthScale = TtsSpec.DEFAULT_LENGTH_SCALE;
+    /** 弹窗强调条颜色（0xRRGGBB） */
+    private int color = TtsSpec.DEFAULT_NOTICE_COLOR;
 
     /** 上一 tick 的红石状态（用来找上升沿） */
     private boolean lastPowered;
@@ -76,17 +78,22 @@ public class TileAnnouncer extends TileEntity implements ITickable {
         return lengthScale;
     }
 
+    public int getColor() {
+        return color;
+    }
+
     // ---------------------------------------------------------------- 写入
 
     /** 服务端权威入口：来自网络包或界面保存 */
     public void applySettings(String title, String content, String ttsText,
-                              int range, int noticeTicks, double lengthScale) {
+                              int range, int noticeTicks, double lengthScale, int color) {
         this.title = TtsSpec.sanitizeTitle(title);
         this.content = TtsSpec.sanitizeContent(content);
         this.ttsText = TtsSpec.sanitizeTts(ttsText);
         this.range = TtsSpec.clampRange(range);
         this.noticeTicks = TtsSpec.clampNoticeTicks(noticeTicks);
         this.lengthScale = TtsSpec.clampLengthScale(lengthScale);
+        this.color = color & 0xFFFFFF;
         markDirty();
         syncToClient();
         // ★ 保存就先合成一遍：合成有十几秒的固定开销，把它挪到"玩家还在填表"的时候，
@@ -123,7 +130,7 @@ public class TileAnnouncer extends TileEntity implements ITickable {
             for (EntityPlayerMP player : targets) {
                 try {
                     PacketHandler.INSTANCE.sendTo(
-                            new PacketAnnounce(title, content, noticeTicks), player);
+                            new PacketAnnounce(title, content, noticeTicks, color), player);
                 } catch (Throwable t) {
                     // 单个玩家掉线不该影响其他人
                 }
@@ -218,6 +225,7 @@ public class TileAnnouncer extends TileEntity implements ITickable {
                 tag.hasKey("NoticeTicks") ? tag.getInteger("NoticeTicks") : TtsSpec.DEFAULT_NOTICE_TICKS);
         this.lengthScale = TtsSpec.clampLengthScale(
                 tag.hasKey("LengthScale") ? tag.getDouble("LengthScale") : TtsSpec.DEFAULT_LENGTH_SCALE);
+        this.color = (tag.hasKey("Color") ? tag.getInteger("Color") : TtsSpec.DEFAULT_NOTICE_COLOR) & 0xFFFFFF;
     }
 
     private void save(NBTTagCompound tag) {
@@ -227,6 +235,7 @@ public class TileAnnouncer extends TileEntity implements ITickable {
         tag.setInteger("Range", range);
         tag.setInteger("NoticeTicks", noticeTicks);
         tag.setDouble("LengthScale", lengthScale);
+        tag.setInteger("Color", color);
     }
 
     @Override

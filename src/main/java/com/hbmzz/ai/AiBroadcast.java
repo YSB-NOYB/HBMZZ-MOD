@@ -89,7 +89,8 @@ public final class AiBroadcast {
 
         String message = verdict.message == null ? "" : verdict.message.trim();
         if (message.isEmpty()) {
-            message = "设施数值异常：" + (verdict.reason == null ? "AI 检测到异常" : verdict.reason);
+            // Spoken by the en_GB jarvis voice: keep the fallback in English so it reads clearly.
+            message = "Facility anomaly detected";
         }
         // TTS has a hard char cap; keep the spoken part short and let the chat line carry detail.
         final String spoken = message;
@@ -135,7 +136,7 @@ public final class AiBroadcast {
         AiClient.Verdict v = new AiClient.Verdict();
         v.abnormal = true;
         v.level = "TEST";
-        v.message = "AI 控制节点自检，语音广播正常";
+        v.message = "AI control node self test. Voice broadcast is online.";
         lastAnnounceMs = 0L;
         return announce(source, v, false, false);
     }

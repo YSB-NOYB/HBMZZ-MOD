@@ -1,6 +1,6 @@
 {
   "_comment": "官网手工维护的内容。自动数据（版本号、代码规模、文件数）不写在这里，由 sync_site.py 从 build.gradle 与源码扫描后合并生成 docs/assets/data.js。",
-  "siteVersion": "6.1.6",
+  "siteVersion": "6.1.7",
   "site": {
     "name": "HBMZZ",
     "fullName": "HBMZZ — DFC 监控屏 / 机器控制面板 / 制式枪械",
@@ -276,6 +276,17 @@
     }
   ],
   "timeline": [
+    {
+      "version": "6.1.7",
+      "title": "可调时序、弹窗颜色与贾维斯音色",
+      "items": [
+        "<strong>RBMK 跳棒时长可调：</strong><code>config/hbmzz/rbmk.cfg</code> 的 <code>jumpTicks</code>（默认 1200 = 1 分钟，范围 20–24000）控制蒸汽爆满后跳棒到掀盖的时间。",
+        "<strong>DFC 融毁阶段时长可调：</strong><code>dfcShutdown.cfg</code> 新增 <code>rearmTicks</code>（默认 200 = 10 秒），加上已有的 <code>retractSeconds</code> / <code>holdSeconds</code> / <code>fallbackTicks</code>，四个阶段全部可配。",
+        "<strong>广播器弹窗颜色：</strong>界面新增颜色输入框（6 位十六进制 RRGGBB），红石上升沿触发的右下角弹窗按所选颜色显示强调条，并用 TTS 念出预设文本。",
+        "<strong>贾维斯音色：</strong>rsaudio/AI 广播默认 TTS 模型改为 MIT 的 <code>en_GB-jarvis-high</code>（英文音色），以 GPL-3.0 分发并保留上游署名，详见随附 <code>jarvis-voice/NOTICE.md</code>。",
+        "<strong>官网 OST：</strong>新增 meltdown、startup 两首曲目（HBMZZ 创作，含 ID3 曲名与封面）。"
+      ]
+    },
     {
       "version": "6.1.6",
       "title": "模组列表图标：六个容器共用一套品牌标识",

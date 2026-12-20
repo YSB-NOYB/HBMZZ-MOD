@@ -87,8 +87,8 @@ public class ClientNoticeRenderer {
         // 影子（先画，稍微偏移一格）+ 半透明底板
         Gui.drawRect(left + 1, top + 1, right + 1, bottom + 1, Math.min(a, 0x60) << 24);
         Gui.drawRect(left, top, right, bottom, Math.min(a, 0xD0) << 24);
-        // 左侧强调条
-        Gui.drawRect(left, top, left + ACCENT_WIDTH, bottom, (a << 24) | ACCENT_COLOR);
+        // 左侧强调条（颜色由广播器在 GUI 中设置，随包传来）
+        Gui.drawRect(left, top, left + ACCENT_WIDTH, bottom, (a << 24) | ClientNotice.getColor());
         // 顶部一条淡淡的高光，让面板不像一块死黑
         Gui.drawRect(left, top, right, top + 1, Math.min(a, 0x40) << 24 | 0xFFFFFF);
 

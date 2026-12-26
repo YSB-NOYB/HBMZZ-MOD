@@ -137,7 +137,9 @@
     { id: "meltdown", title: "meltdown", secs: 180.0,
       src: "assets/audio/meltdown.mp3" },
     { id: "startup", title: "startup", secs: 120.0,
-      src: "assets/audio/startup.mp3" }
+      src: "assets/audio/startup.mp3" },
+    { id: "eight-seconds-on-watch", title: "Eight Seconds on Watch", secs: 210.0,
+      src: "assets/audio/Eight%20Seconds%20on%20Watch.mp3" }
   ];
 
   var OST = {

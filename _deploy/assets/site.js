@@ -133,7 +133,13 @@
     { id: "clsys", title: "clsys", secs: 245.8,
       src: "assets/audio/clsys.mp3" },
     { id: "the-ending-of-melting-vocal", title: "The ending of melting（作者演唱版）", secs: 193.8,
-      src: "assets/audio/the-ending-of-melting-vocal.mp3" }
+      src: "assets/audio/the-ending-of-melting-vocal.mp3" },
+    { id: "meltdown", title: "meltdown", secs: 180.0,
+      src: "assets/audio/meltdown.mp3" },
+    { id: "startup", title: "startup", secs: 120.0,
+      src: "assets/audio/startup.mp3" },
+    { id: "eight-seconds-on-watch", title: "Eight Seconds on Watch", secs: 210.0,
+      src: "assets/audio/Eight%20Seconds%20on%20Watch.mp3" }
   ];
 
   var OST = {
@@ -551,6 +557,8 @@
     function onGesture(e) {
       if (!muted) return;
       if (dock.contains(e.target)) return;
+      /* 合成按钮也是一次点击：别把这次手势拿去给原声解静音，否则 TTS 抢不到播放权 */
+      if (e.target && e.target.closest && e.target.closest("#speech-form, #speech-audio, #speech-panel")) return;
       unmute();
     }
     document.addEventListener("pointerdown", onGesture, true);

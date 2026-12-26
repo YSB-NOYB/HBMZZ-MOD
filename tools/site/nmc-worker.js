@@ -10,7 +10,6 @@
  * 端点：
  *   GET /music-api/search?s=<关键词>&limit=<条数>   搜歌
  *   GET /music-api/url?id=<歌曲id>                  取可播放 mp3 直链
- *   GET /music-api/play?id=<歌曲id>                 解析并流式代理音频
  *   GET /music-api/audio?u=<直链(编码)>             流式代理音频（支持 Range）
  *   GET /music-api/img?u=<封面直链(编码)>           流式代理封面图（http→https）
  *
@@ -21,7 +20,6 @@
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 const REFERER = 'https://music.163.com/';
-const CN_IP = '211.161.244.70';
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, OPTIONS',
@@ -30,10 +28,9 @@ const CORS = {
 };
 
 const SEARCH_API = 'https://music.163.com/api/search/get';
+const PLAY_API = 'https://music.163.com/api/song/enhance/player/url';
 const OUTER_URL = 'https://music.163.com/song/media/outer/url';
 const DETAIL_API = 'https://music.163.com/api/song/detail';
-const PLAY_API = 'https://music.163.com/api/song/enhance/player/url';
-const METING = 'https://api.injahow.cn/meting/?server=netease&type=url&id=';
 const BR = 128000;
 
 function json(body, status) {
@@ -44,38 +41,7 @@ function json(body, status) {
 }
 
 function neteaseHeaders() {
-  return {
-    'User-Agent': UA,
-    'Referer': REFERER,
-    'Origin': 'https://music.163.com',
-    'Accept': 'application/json, text/plain, */*',
-    'Cookie': 'os=pc; appver=8.10.35',
-    'X-Real-IP': CN_IP,
-    'X-Forwarded-For': CN_IP,
-  };
-}
-
-function isCdnUrl(loc) {
-  if (!loc) return false;
-  var u = String(loc).trim();
-  if (u.indexOf('//') === 0) u = 'https:' + u;
-  if (!/^https?:\/\//i.test(u)) return false;
-  if (/music\.163\.com\/404/i.test(u)) return false;
-  if (/\/404\/?(?:\?|$)/.test(u)) return false;
-  return /music\.126\.net/i.test(u);
-}
-
-function pickPlay(data, via) {
-  if (!data || !data.url || data.url === 'null') return null;
-  if (!isCdnUrl(data.url)) return null;
-  return {
-    url: data.url,
-    code: 200,
-    br: data.br || 0,
-    size: data.size || 0,
-    via: via,
-    trial: !!(data.freeTrialInfo),
-  };
+  return { 'User-Agent': UA, 'Referer': REFERER, 'Accept': 'application/json, text/plain, */*' };
 }
 
 async function search(kw, limit) {
@@ -123,85 +89,52 @@ async function search(kw, limit) {
   return { songs };
 }
 
-function fetchOpts(headers, redirect) {
-  var opts = { headers: headers || neteaseHeaders(), redirect: redirect || 'follow' };
-  if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) {
-    opts.signal = AbortSignal.timeout(8000);
-  }
-  return opts;
-}
-
-async function enhanceGet(id) {
-  const url = PLAY_API + '?ids=[' + id + ']&id=' + id + '&br=' + BR;
-  const r = await fetch(url, fetchOpts());
-  if (!r.ok) return { url: null, code: r.status };
-  const root = await r.json();
-  const data = (root.data && root.data[0]) || {};
-  const hit = pickPlay(data, 'api');
-  if (hit) return hit;
-  return { url: null, code: data.code == null ? (root.code == null ? -1 : root.code) : data.code };
-}
-
-async function metingUrl(id) {
-  const r = await fetch(METING + id, fetchOpts({ 'User-Agent': UA, 'Accept': '*/*' }, 'manual'));
-  const loc = r.headers.get('Location');
-  if (isCdnUrl(loc)) return { url: loc, code: 200, via: 'meting' };
-  if (r.ok) {
-    const ct = r.headers.get('Content-Type') || '';
-    if (/json/i.test(ct)) {
-      const d = await r.json();
-      const u = d.url || (typeof d.data === 'string' ? d.data : '') || '';
-      if (isCdnUrl(u)) return { url: u, code: 200, via: 'meting' };
-    }
-  }
-  return null;
-}
-
 async function playUrl(id) {
-  // Cloudflare IP 上 outer/url 几乎总是 Location: http://music.163.com/404。
-  // 绝不能把 404 当成成功。enhance 在 CF 上也常被网易按 IP 拒绝。
-  // injahow meting 从国内源解析出 https 126.net 直链，再由本 Worker 流式代理。
+  // 主路径：outer/url 是一个 302，NetEase 会把免费歌曲直接重定向到 mp3 CDN。
+  // 它不依赖登录 cookie，比 enhance/player/url 在服务器 IP 上稳定得多。
   try {
-    const viaMeting = await metingUrl(id);
-    if (viaMeting && viaMeting.url) return viaMeting;
-  } catch (e) {
-    // fall through
-  }
-
-  try {
-    const outer = await fetch(OUTER_URL + '?id=' + id + '.mp3', fetchOpts(neteaseHeaders(), 'manual'));
+    const outer = await fetch(OUTER_URL + '?id=' + id + '.mp3', {
+      headers: neteaseHeaders(),
+      redirect: 'manual',
+    });
     const loc = outer.headers.get('Location');
-    if (isCdnUrl(loc)) return { url: loc, code: 200, via: 'outer' };
+    if (loc && /^https?:\/\//i.test(loc)) {
+      return { url: loc, code: 200, via: 'outer' };
+    }
   } catch (e) {
     // fall through
   }
 
+  // 回退：enhance/player/url（部分歌曲 outer 不给直链时可试）
   try {
-    const got = await enhanceGet(id);
-    if (got && got.url) return got;
-    return { url: null, code: (got && got.code) || 404 };
+    const url = PLAY_API + '?ids=[' + id + ']&br=' + BR;
+    const r = await fetch(url, { headers: neteaseHeaders() });
+    if (r.ok) {
+      const root = await r.json();
+      const data = (root.data && root.data[0]) || {};
+      if (data.code === 200 && data.url && data.url !== 'null') {
+        return { url: data.url, code: 200, br: data.br || 0, size: data.size || 0, via: 'api' };
+      }
+      return { url: null, code: data.code == null ? -1 : data.code };
+    }
   } catch (e) {
-    return { url: null, code: 404 };
+    // fall through
   }
+  return { url: null, code: 404 };
 }
 
 async function stream(req, rawUrl, isAudio) {
   let link;
   try { link = decodeURIComponent(rawUrl); } catch (e) { link = rawUrl; }
   if (!/^https?:\/\//i.test(link)) return json({ error: 'bad url' }, 400);
-  if (isAudio && !isCdnUrl(link)) return json({ error: 'not a cdn url' }, 400);
 
   const headers = { 'User-Agent': UA, 'Referer': REFERER };
   const range = req.headers.get('Range');
   if (range && isAudio) headers['Range'] = range;
 
   const upstream = await fetch(link, { headers, redirect: 'follow' });
-  const ct = upstream.headers.get('Content-Type') || '';
-  if (isAudio && (upstream.status >= 400 || /html/i.test(ct))) {
-    return json({ error: 'upstream ' + upstream.status, type: ct }, 502);
-  }
-
   const outHeaders = new Headers(CORS);
+  const ct = upstream.headers.get('Content-Type') || '';
   if (isAudio) {
     outHeaders.set('Content-Type', ct.indexOf('audio') >= 0 ? ct : 'audio/mpeg');
     outHeaders.set('Accept-Ranges', 'bytes');
@@ -241,13 +174,6 @@ async function handle(req) {
       const id = (url.searchParams.get('id') || '').trim();
       if (!/^\d+$/.test(id)) return json({ url: null, code: -1 });
       return json(await playUrl(id));
-    }
-    if (path.endsWith('/play')) {
-      const id = (url.searchParams.get('id') || '').trim();
-      if (!/^\d+$/.test(id)) return json({ error: 'bad id' }, 400);
-      const got = await playUrl(id);
-      if (!got.url) return json({ error: 'no url', code: got.code }, 404);
-      return await stream(req, got.url, true);
     }
     if (path.endsWith('/audio')) {
       const u = url.searchParams.get('u');

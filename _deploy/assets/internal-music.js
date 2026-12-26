@@ -4,9 +4,6 @@
   var API = (location.hostname === 'hbm-zz.ysbdwz.dpdns.org')
     ? '/music-api'
     : 'https://hbm-zz.ysbdwz.dpdns.org/music-api';
-  // Zone /music-api outer/url returns music.163.com/404 from CF IPs. Playback
-  // uses hbmzz-nmc on workers.dev (/play resolves via meting, then streams).
-  var PLAY_API = 'https://hbmzz-nmc.3759424411.workers.dev';
 
   var $ = function (id) { return document.getElementById(id); };
   var audio = $('audio');
@@ -62,7 +59,9 @@
   }
 
   function playSrc(id) {
-    return PLAY_API + '/play?id=' + id;
+    // 浏览器直连网易云 outer/url 302 取真实 mp3 直链（跟随访客自己的 IP），
+    // 不经过 wzh 的 /play Worker，也不经过任何音频代理。
+    return 'https://music.163.com/song/media/outer/url?id=' + id + '.mp3';
   }
 
   function play(i) {
